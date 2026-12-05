@@ -1,0 +1,19 @@
+{
+  "name": "jasolar-corporate-website",
+  "version": "1.0.0",
+  "private": true,
+  "description": "JASOLAR corporate solar energy & EPC website development tooling and QA suite",
+  "scripts": {
+    "assets:optimize": "python scripts/optimize-assets.py",
+    "vendor:sync": "node scripts/sync-vendor.mjs",
+    "build:release": "node scripts/build-release.mjs",
+    "serve:preview": "php -S 127.0.0.1:8123 -t public public/router.php",
+    "test:e2e": "playwright test --config=tests/playwright.config.mjs"
+  },
+  "devDependencies": {
+    "@fontsource/inter": "5.2.6",
+    "@fontsource/manrope": "5.2.6",
+    "@playwright/test": "1.52.0",
+    "gsap": "3.13.0"
+  }
+}

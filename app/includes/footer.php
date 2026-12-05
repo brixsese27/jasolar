@@ -1,0 +1,172 @@
+<?php
+declare(strict_types=1);
+
+/**
+ * Shared pre-footer CTA band (optional per page), architectural white corporate footer,
+ * midnight navy bottom legal strip, and mobile quick action bar.
+ *
+ * Uses $_ftr* variable names to prevent shadowing view-level variables.
+ */
+
+$showCtaBand = $showCtaBand ?? true;
+$_ftrSite = site_config();
+$_ftrCompany = $_ftrSite['company'] ?? [];
+$_ftrContact = $_ftrSite['contact'] ?? [];
+$_ftrBranding = $_ftrSite['branding'] ?? [];
+$_ftrNavItems = require APP_PATH . '/includes/navigation.php';
+$_ftrServicesData = load_content('services');
+$_ftrActiveServices = array_filter($_ftrServicesData['items'] ?? [], static fn(array $s): bool => !empty($s['enabled']));
+$_ftrSocialLinks = get_active_social_links();
+?>
+<?php if ($showCtaBand): ?>
+        <section class="cta-band" aria-labelledby="cta-band-heading">
+            <div class="cta-band__pattern" aria-hidden="true"></div>
+            <div class="container">
+                <div class="cta-band__card">
+                    <div class="cta-band__inner">
+                        <div class="cta-band__copy" data-animate="reveal">
+                            <span class="eyebrow eyebrow--light">Turnkey Solar Consultation</span>
+                            <h2 id="cta-band-heading" class="cta-band__title">Let&rsquo;s Build Your Energy Future.</h2>
+                            <p class="cta-band__lead">Schedule a free on-site load audit and receive fixed, transparent pricing for hybrid, grid-tie, or custom solar EPC systems.</p>
+                            <div class="cta-band__meta">
+                                <span class="cta-band__meta-item"><?= icon('check-circle') ?><span>Free On-Site Load Audit</span></span>
+                                <span class="cta-band__meta-item"><?= icon('shield-check') ?><span>Fixed, Transparent Pricing</span></span>
+                                <span class="cta-band__meta-item"><?= icon('map-pin') ?><span>Naga City &amp; Nearby Areas</span></span>
+                            </div>
+                        </div>
+                        <div class="cta-band__actions" data-animate="reveal">
+                            <a class="btn btn--gold btn--lg" href="<?= e(url('/request-quote')) ?>" data-cta="quote">
+                                <span>Request a Free Quotation</span>
+                                <?= icon('arrow-right') ?>
+                            </a>
+                            <a class="btn btn--outline-light btn--lg tabular-nums" href="<?= e((string) $_ftrContact['globe_href']) ?>">
+                                <?= icon('phone') ?>
+                                <span>Call <?= e((string) $_ftrContact['globe_display']) ?></span>
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+<?php endif; ?>
+    </main>
+
+    <footer class="site-footer">
+        <div class="container site-footer__main">
+            <div class="site-footer__brand">
+                <a class="site-footer__logo-link" href="<?= e(url('/')) ?>" aria-label="<?= e((string) $_ftrCompany['name']) ?> Home">
+                    <picture>
+                        <source type="image/webp" srcset="<?= e(asset_url((string) $_ftrBranding['logo_full'])) ?>">
+                        <img class="site-footer__logo-img" src="<?= e(asset_url((string) $_ftrBranding['logo_full_fallback'])) ?>" alt="<?= e((string) $_ftrCompany['name']) ?> — <?= e((string) $_ftrCompany['tagline']) ?>" width="640" height="490" loading="lazy" decoding="async">
+                    </picture>
+                </a>
+                <p class="site-footer__desc"><?= e((string) $_ftrCompany['short_description']) ?></p>
+                <span class="site-footer__est">
+                    <?= icon('shield-check') ?>
+                    <span>Est. <?= (int) ($_ftrCompany['established'] ?? 2018) ?> &bull; Turnkey Solar EPC</span>
+                </span>
+            </div>
+
+            <div>
+                <h2 class="site-footer__heading">Company</h2>
+                <ul class="site-footer__links">
+<?php foreach ($_ftrNavItems as $_ftrItem): ?>
+                    <li>
+                        <a class="site-footer__link" href="<?= e(url($_ftrItem['path'])) ?>"><?= e($_ftrItem['label']) ?></a>
+                    </li>
+<?php endforeach; ?>
+                    <li>
+                        <a class="site-footer__link" href="<?= e(url('/request-quote')) ?>" data-cta="quote">Request a Quote</a>
+                    </li>
+                </ul>
+            </div>
+
+            <div>
+                <h2 class="site-footer__heading">Solar Solutions</h2>
+                <ul class="site-footer__links">
+                    <li>
+                        <a class="site-footer__link" href="<?= e(url('/packages#hybrid-packages')) ?>">Hybrid Solar Packages</a>
+                    </li>
+                    <li>
+                        <a class="site-footer__link" href="<?= e(url('/packages#grid-tie-packages')) ?>">Grid-Tie Solar Packages</a>
+                    </li>
+                    <li>
+                        <a class="site-footer__link" href="<?= e(url('/packages#custom-epc')) ?>">Custom Commercial &amp; Farm EPC</a>
+                    </li>
+<?php foreach ($_ftrActiveServices as $_ftrSvc): ?>
+                    <li>
+                        <a class="site-footer__link" href="<?= e(url('/services#' . $_ftrSvc['slug'])) ?>"><?= e($_ftrSvc['name']) ?></a>
+                    </li>
+<?php endforeach; ?>
+                </ul>
+            </div>
+
+            <div>
+                <h2 class="site-footer__heading">Contact</h2>
+                <ul class="site-footer__contact-list">
+                    <li class="site-footer__contact-item">
+                        <?= icon('mail') ?>
+                        <a href="mailto:<?= e((string) $_ftrContact['email']) ?>"><?= e((string) $_ftrContact['email']) ?></a>
+                    </li>
+                    <li class="site-footer__contact-item tabular-nums">
+                        <?= icon('phone') ?>
+                        <span>Smart: <a href="<?= e((string) $_ftrContact['smart_href']) ?>"><?= e((string) $_ftrContact['smart_display']) ?></a></span>
+                    </li>
+                    <li class="site-footer__contact-item tabular-nums">
+                        <?= icon('phone') ?>
+                        <span>Globe: <a href="<?= e((string) $_ftrContact['globe_href']) ?>"><?= e((string) $_ftrContact['globe_display']) ?></a></span>
+                    </li>
+                    <li class="site-footer__contact-item tabular-nums">
+                        <?= icon('phone') ?>
+                        <span>Landline: <a href="<?= e((string) $_ftrContact['landline_href']) ?>"><?= e((string) $_ftrContact['landline_display']) ?></a></span>
+                    </li>
+<?php foreach ($_ftrContact['addresses'] ?? [] as $_ftrAddr): ?>
+                    <li class="site-footer__contact-item">
+                        <?= icon('map-pin') ?>
+                        <span><?= e((string) $_ftrAddr['full']) ?></span>
+                    </li>
+<?php endforeach; ?>
+<?php if (!empty($_ftrContact['address'])): ?>
+                    <li class="site-footer__contact-item">
+                        <?= icon('building-2') ?>
+                        <span><?= e((string) $_ftrContact['address']) ?></span>
+                    </li>
+<?php endif; ?>
+<?php if (!empty($_ftrContact['operating_hours'])): ?>
+                    <li class="site-footer__contact-item">
+                        <?= icon('clock') ?>
+                        <span><?= e((string) $_ftrContact['operating_hours']) ?></span>
+                    </li>
+<?php endif; ?>
+                </ul>
+
+<?php if (!empty($_ftrSocialLinks)): ?>
+                <div class="site-footer__social">
+<?php foreach ($_ftrSocialLinks as $_ftrSocial): ?>
+                    <a class="site-footer__social-link" href="<?= e($_ftrSocial['url']) ?>" target="_blank" rel="noopener noreferrer" data-social-link="<?= e($_ftrSocial['key']) ?>">
+                        <?= icon($_ftrSocial['key'] === 'facebook' ? 'facebook' : 'external-link') ?>
+                        <span><?= e($_ftrSocial['label']) ?></span>
+                    </a>
+<?php endforeach; ?>
+                </div>
+<?php endif; ?>
+            </div>
+        </div>
+
+        <div class="site-footer__legal">
+            <div class="container site-footer__legal-inner">
+                <p>&copy; <?= date('Y') ?> <?= e((string) $_ftrCompany['name']) ?>. All rights reserved.</p>
+                <div class="site-footer__legal-links">
+                    <a href="<?= e(url('/privacy-policy')) ?>">Privacy Policy</a>
+                    <span class="site-footer__credit">Developed by: <a href="https://www.facebook.com/profile.php?id=61595029408513" target="_blank" rel="noopener noreferrer">Smart Keepsake</a></span>
+<?php if (is_preview()): ?>
+                    <span class="site-footer__preview-note">Preview Build &mdash; Subject to Client Approval</span>
+<?php endif; ?>
+                </div>
+            </div>
+        </div>
+    </footer>
+
+<?php require APP_PATH . '/includes/mobile-action-bar.php'; ?>
+</body>
+</html>

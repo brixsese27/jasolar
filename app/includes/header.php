@@ -1,0 +1,191 @@
+<?php
+declare(strict_types=1);
+
+/**
+ * Shared document <head>, top utility bar, sticky white corporate header,
+ * and accessible mobile navigation drawer.
+ *
+ * Uses $_hdr* variable names to prevent shadowing view-level variables.
+ */
+
+$routeKey = $routeKey ?? 'home';
+$pageMeta = $pageMeta ?? seo_route_defaults($routeKey);
+$extraSchemas = $extraSchemas ?? [];
+$preloadHero = !empty($preloadHero);
+
+$_hdrSite = site_config();
+$_hdrCompany = $_hdrSite['company'] ?? [];
+$_hdrContact = $_hdrSite['contact'] ?? [];
+$_hdrBranding = $_hdrSite['branding'] ?? [];
+$_hdrAnalytics = $_hdrSite['analytics'] ?? [];
+$_hdrNavItems = require APP_PATH . '/includes/navigation.php';
+
+$_hdrAnalyticsEnabled = !empty($_hdrAnalytics['enabled']) && !empty($_hdrAnalytics['measurement_id']);
+$_hdrHeroManifest = $preloadHero ? media_info((string) ($heroPreloadKey ?? 'hero-jasolar-model')) : null;
+?>
+<!DOCTYPE html>
+<html lang="en-PH">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <?= render_seo_head($pageMeta, $extraSchemas) ?>
+
+    <link rel="preload" href="<?= e(asset_url('assets/fonts/manrope-700.woff2')) ?>" as="font" type="font/woff2" crossorigin>
+    <link rel="preload" href="<?= e(asset_url('assets/fonts/inter-400.woff2')) ?>" as="font" type="font/woff2" crossorigin>
+<?php if ($_hdrHeroManifest !== null && !empty($_hdrHeroManifest['variants'])): ?>
+<?php
+    $_hdrHeroSrcset = [];
+    foreach ($_hdrHeroManifest['variants'] as $_hdrW => $_hdrRel) {
+        $_hdrHeroSrcset[] = asset_url($_hdrRel) . ' ' . (int) $_hdrW . 'w';
+    }
+?>
+    <link rel="preload" as="image" href="<?= e(asset_url($_hdrHeroManifest['src'])) ?>" imagesrcset="<?= e(implode(', ', $_hdrHeroSrcset)) ?>" imagesizes="100vw" fetchpriority="high">
+<?php endif; ?>
+
+    <link rel="stylesheet" href="<?= e(asset_url('assets/css/tokens.css')) ?>">
+    <link rel="stylesheet" href="<?= e(asset_url('assets/css/base.css')) ?>">
+    <link rel="stylesheet" href="<?= e(asset_url('assets/css/layouts.css')) ?>">
+    <link rel="stylesheet" href="<?= e(asset_url('assets/css/components.css')) ?>">
+    <link rel="stylesheet" href="<?= e(asset_url('assets/css/pages.css')) ?>">
+    <link rel="stylesheet" href="<?= e(asset_url('assets/css/responsive.css')) ?>">
+
+    <script src="<?= e(asset_url('assets/vendor/gsap/gsap.min.js')) ?>" defer></script>
+    <script src="<?= e(asset_url('assets/vendor/gsap/ScrollTrigger.min.js')) ?>" defer></script>
+    <script src="<?= e(asset_url('assets/js/navigation.js')) ?>" defer></script>
+    <script src="<?= e(asset_url('assets/js/animations.js')) ?>" defer></script>
+    <script src="<?= e(asset_url('assets/js/forms.js')) ?>" defer></script>
+    <script src="<?= e(asset_url('assets/js/gallery.js')) ?>" defer></script>
+    <script src="<?= e(asset_url('assets/js/analytics.js')) ?>" defer></script>
+    <script src="<?= e(asset_url('assets/js/main.js')) ?>" defer></script>
+</head>
+<body data-env="<?= e(site_config('environment', 'production')) ?>" data-analytics-enabled="<?= $_hdrAnalyticsEnabled ? 'true' : 'false' ?>" data-ga-id="<?= $_hdrAnalyticsEnabled ? e((string) $_hdrAnalytics['measurement_id']) : '' ?>" data-analytics-consent="<?= !empty($_hdrAnalytics['require_consent']) ? 'required' : 'granted' ?>">
+    <a class="skip-link" href="#main-content">Skip to main content</a>
+
+    <div class="site-utility-bar">
+        <div class="container site-utility-bar__inner">
+            <div class="site-utility-bar__group">
+                <a class="site-utility-bar__item" href="mailto:<?= e((string) $_hdrContact['email']) ?>">
+                    <?= icon('mail') ?>
+                    <span><?= e((string) $_hdrContact['email']) ?></span>
+                </a>
+                <a class="site-utility-bar__item tabular-nums" href="<?= e((string) $_hdrContact['globe_href']) ?>">
+                    <?= icon('phone') ?>
+                    <span>Globe: <?= e((string) $_hdrContact['globe_display']) ?></span>
+                </a>
+            </div>
+            <div class="site-utility-bar__group">
+                <span class="site-utility-bar__item">
+                    <?= icon('map-pin') ?>
+                    <span>Serving <?= e((string) ($_hdrCompany['service_area'] ?? 'Naga City and nearby areas')) ?></span>
+                </span>
+<?php if (is_preview()): ?>
+                <span class="badge badge--preview">Development Preview</span>
+<?php endif; ?>
+            </div>
+        </div>
+    </div>
+
+    <header class="site-header" id="site-header">
+        <div class="container site-header__inner">
+            <a class="site-logo" href="<?= e(url('/')) ?>" aria-label="<?= e((string) $_hdrCompany['name']) ?> &mdash; Powering a brighter, Sustainable future (Home)">
+                <picture class="site-logo__mark">
+                    <source type="image/webp" srcset="<?= e(asset_url((string) $_hdrBranding['logo_mark'])) ?>">
+                    <img class="site-logo__img" src="<?= e(asset_url((string) $_hdrBranding['logo_mark_fallback'])) ?>" alt="<?= e((string) $_hdrCompany['name']) ?> emblem" width="440" height="256" decoding="sync">
+                </picture>
+                <span class="site-logo__text">
+                    <span class="site-logo__name"><?= e((string) $_hdrCompany['name']) ?></span>
+                    <span class="site-logo__tagline">Powering a brighter,<br>Sustainable future</span>
+                </span>
+            </a>
+
+            <nav class="site-nav" aria-label="Primary Navigation">
+                <ul class="site-nav__list">
+<?php foreach ($_hdrNavItems as $_hdrItem): ?>
+<?php $_hdrIsCurrent = ($routeKey === $_hdrItem['key']); ?>
+                    <li>
+                        <a class="site-nav__link" href="<?= e(url($_hdrItem['path'])) ?>"<?= $_hdrIsCurrent ? ' aria-current="page"' : '' ?>>
+                            <?= e($_hdrItem['label']) ?>
+                        </a>
+                    </li>
+<?php endforeach; ?>
+                </ul>
+            </nav>
+
+            <div class="site-header__actions">
+                <a class="btn btn--gold btn--sm" href="<?= e(url('/request-quote')) ?>" data-cta="quote">
+                    <span>Get a Quote</span>
+                    <?= icon('arrow-right') ?>
+                </a>
+            </div>
+
+            <button
+                type="button"
+                class="menu-toggle"
+                id="mobile-menu-toggle"
+                aria-expanded="false"
+                aria-controls="mobile-nav-drawer"
+                aria-label="Open navigation menu"
+            >
+                <?= icon('menu') ?>
+            </button>
+        </div>
+        <div class="site-header__progress" aria-hidden="true">
+            <span class="site-header__progress-bar" id="header-progress-bar"></span>
+        </div>
+    </header>
+
+    <div class="mobile-drawer" id="mobile-nav-drawer" aria-hidden="true" hidden>
+        <div class="mobile-drawer__backdrop" data-drawer-close></div>
+        <div class="mobile-drawer__panel" role="dialog" aria-modal="true" aria-label="Mobile Navigation">
+            <div>
+                <div class="mobile-drawer__top">
+                    <a class="site-logo site-logo--drawer" href="<?= e(url('/')) ?>" aria-label="<?= e((string) $_hdrCompany['name']) ?> Home">
+                        <picture class="site-logo__mark">
+                            <source type="image/webp" srcset="<?= e(asset_url((string) $_hdrBranding['logo_mark'])) ?>">
+                            <img class="mobile-drawer__logo" src="<?= e(asset_url((string) $_hdrBranding['logo_mark_fallback'])) ?>" alt="<?= e((string) $_hdrCompany['name']) ?> emblem" width="440" height="256">
+                        </picture>
+                        <span class="site-logo__text">
+                            <span class="site-logo__name"><?= e((string) $_hdrCompany['name']) ?></span>
+                            <span class="site-logo__tagline">Powering a brighter,<br>Sustainable future</span>
+                        </span>
+                    </a>
+                    <button type="button" class="menu-toggle" id="mobile-menu-close" aria-label="Close navigation menu" data-drawer-close>
+                        <?= icon('x') ?>
+                    </button>
+                </div>
+
+                <nav class="mobile-drawer__nav" aria-label="Mobile Navigation Links">
+<?php foreach ($_hdrNavItems as $_hdrItem): ?>
+<?php $_hdrIsCurrent = ($routeKey === $_hdrItem['key']); ?>
+                    <a class="mobile-drawer__link" href="<?= e(url($_hdrItem['path'])) ?>"<?= $_hdrIsCurrent ? ' aria-current="page"' : '' ?>>
+                        <span><?= e($_hdrItem['label']) ?></span>
+                        <?= icon('chevron-right') ?>
+                    </a>
+<?php endforeach; ?>
+                </nav>
+            </div>
+
+            <div class="mobile-drawer__footer">
+                <a class="btn btn--gold btn--full" href="<?= e(url('/request-quote')) ?>" data-cta="quote">
+                    <span>Request a Free Quotation</span>
+                    <?= icon('arrow-right') ?>
+                </a>
+                <div class="mobile-drawer__contact">
+                    <a class="tabular-nums" href="<?= e((string) $_hdrContact['globe_href']) ?>">
+                        <?= icon('phone') ?>
+                        <span>Globe: <?= e((string) $_hdrContact['globe_display']) ?></span>
+                    </a>
+                    <a class="tabular-nums" href="<?= e((string) $_hdrContact['smart_href']) ?>">
+                        <?= icon('phone') ?>
+                        <span>Smart: <?= e((string) $_hdrContact['smart_display']) ?></span>
+                    </a>
+                    <a href="mailto:<?= e((string) $_hdrContact['email']) ?>">
+                        <?= icon('mail') ?>
+                        <span><?= e((string) $_hdrContact['email']) ?></span>
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <main id="main-content" tabindex="-1">

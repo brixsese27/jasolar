@@ -1,0 +1,245 @@
+<?php
+declare(strict_types=1);
+
+/**
+ * Centralized SEO metadata, Open Graph tags, canonical URLs, and verified-only JSON-LD structured data.
+ */
+
+function seo_route_defaults(string $routeKey): array
+{
+    $routes = [
+        'home' => [
+            'path' => '/',
+            'title' => 'Solar Installation in Naga City | JASOLAR',
+            'description' => 'Established in 2018, JASOLAR delivers Turnkey Solar EPC, hybrid and grid-tie solar packages, and commercial solar solutions in Naga City and nearby areas.',
+            'crumb' => 'Home',
+            'indexable' => true,
+        ],
+        'about' => [
+            'path' => '/about',
+            'title' => 'About JASOLAR | Turnkey Solar EPC Since 2018',
+            'description' => 'Learn about JASOLAR, established in 2018 to deliver complete in-house solar engineering, Tier-1 photovoltaic systems, and fixed upfront quotations in Naga City and Camarines Sur.',
+            'crumb' => 'About Us',
+            'indexable' => true,
+        ],
+        'services' => [
+            'path' => '/services',
+            'title' => 'Solar Energy Services & Turnkey EPC | JASOLAR Naga City',
+            'description' => 'Residential solar installation, commercial solar EPC (15 kW–500 kW+), and LiFePO4 energy storage solutions in Naga City and nearby areas.',
+            'crumb' => 'Services',
+            'indexable' => true,
+        ],
+        'packages' => [
+            'path' => '/packages',
+            'title' => 'Hybrid & Grid-Tie Solar Packages in Naga City | JASOLAR',
+            'description' => 'Compare JASOLAR Hybrid (3.7 kW–10 kW+) and Grid-Tie solar packages plus custom commercial, farm, and off-grid solar EPC solutions in Naga City and Camarines Sur.',
+            'crumb' => 'Solar Packages',
+            'indexable' => true,
+        ],
+        'projects' => [
+            'path' => '/projects',
+            'title' => 'Solar Project Portfolio & Capabilities | JASOLAR',
+            'description' => 'Explore JASOLAR\'s solar installation portfolio capabilities and request a site assessment for residential, commercial, farm, or off-grid properties.',
+            'crumb' => 'Projects',
+            'indexable' => true,
+        ],
+        'contact' => [
+            'path' => '/contact',
+            'title' => 'Contact JASOLAR | Naga City & Sipocot',
+            'description' => 'Contact JASOLAR in Naga City (17 Dayangdang) or Sipocot, Camarines Sur (26 Malubago) by phone, email, or direct inquiry for solar panel installation.',
+            'crumb' => 'Contact Us',
+            'indexable' => true,
+        ],
+        'request-quote' => [
+            'path' => '/request-quote',
+            'title' => 'Get a Free Custom Solar Quote | JASOLAR Naga City',
+            'description' => 'Request a free custom quotation for JASOLAR Hybrid, Grid-Tie, commercial, agricultural farm, or off-grid solar EPC systems.',
+            'crumb' => 'Get a Quote',
+            'indexable' => true,
+        ],
+        'privacy-policy' => [
+            'path' => '/privacy-policy',
+            'title' => 'Privacy Policy | JASOLAR',
+            'description' => 'Understand how JASOLAR collects, processes, and protects customer inquiry information in accordance with Philippine data privacy principles.',
+            'crumb' => 'Privacy Policy',
+            'indexable' => true,
+        ],
+        '404' => [
+            'path' => '/404',
+            'title' => 'Page Not Found | JASOLAR',
+            'description' => 'The requested page could not be found on the JASOLAR website.',
+            'crumb' => 'Page Not Found',
+            'indexable' => false,
+        ],
+    ];
+
+    return $routes[$routeKey] ?? $routes['404'];
+}
+
+function build_base_schemas(array $pageMeta): array
+{
+    $company = site_config('company', []);
+    $contact = site_config('contact', []);
+    $branding = site_config('branding', []);
+    $orgId = absolute_url('/') . '#organization';
+    $siteId = absolute_url('/') . '#website';
+
+    $socialSameAs = [];
+    foreach (get_active_social_links() as $item) {
+        $socialSameAs[] = $item['url'];
+    }
+
+    $orgSchema = [
+        '@context' => 'https://schema.org',
+        '@type' => 'Organization',
+        '@id' => $orgId,
+        'name' => (string) ($company['name'] ?? 'JASOLAR'),
+        'foundingDate' => (string) ($company['established'] ?? '2018'),
+        'url' => absolute_url('/'),
+        'description' => (string) ($company['short_description'] ?? ''),
+        'email' => (string) ($contact['email'] ?? ''),
+        'areaServed' => [
+            '@type' => 'AdministrativeArea',
+            'name' => 'Naga City and nearby areas, Camarines Sur, Philippines',
+        ],
+        'contactPoint' => [
+            [
+                '@type' => 'ContactPoint',
+                'telephone' => '+639187777776',
+                'contactType' => 'customer service',
+                'areaServed' => 'PH',
+                'availableLanguage' => ['English', 'Filipino'],
+            ],
+            [
+                '@type' => 'ContactPoint',
+                'telephone' => '+639278888881',
+                'contactType' => 'customer service',
+                'areaServed' => 'PH',
+                'availableLanguage' => ['English', 'Filipino'],
+            ],
+            [
+                '@type' => 'ContactPoint',
+                'telephone' => '+63548849421',
+                'contactType' => 'customer service',
+                'areaServed' => 'PH',
+                'availableLanguage' => ['English', 'Filipino'],
+            ],
+        ],
+    ];
+
+    if (!empty($contact['addresses']) && is_array($contact['addresses'])) {
+        $orgSchema['location'] = [];
+        foreach ($contact['addresses'] as $addr) {
+            $orgSchema['location'][] = [
+                '@type' => 'Place',
+                'address' => [
+                    '@type' => 'PostalAddress',
+                    'streetAddress' => (string) $addr['street'],
+                    'addressLocality' => (string) $addr['locality'],
+                    'postalCode' => (string) $addr['postal'],
+                    'addressCountry' => 'PH',
+                ],
+            ];
+        }
+    }
+
+    if (!empty($branding['logo_full_fallback'])) {
+        $orgSchema['logo'] = request_origin() . asset_url((string) $branding['logo_full_fallback']);
+    }
+    if (!empty($socialSameAs)) {
+        $orgSchema['sameAs'] = $socialSameAs;
+    }
+
+    $websiteSchema = [
+        '@context' => 'https://schema.org',
+        '@type' => 'WebSite',
+        '@id' => $siteId,
+        'url' => absolute_url('/'),
+        'name' => (string) ($company['name'] ?? 'JASOLAR'),
+        'description' => (string) ($company['tagline'] ?? ''),
+        'publisher' => ['@id' => $orgId],
+    ];
+
+    $schemas = [$orgSchema, $websiteSchema];
+
+    if (($pageMeta['path'] ?? '/') !== '/' && !empty($pageMeta['indexable'])) {
+        $schemas[] = [
+            '@context' => 'https://schema.org',
+            '@type' => 'BreadcrumbList',
+            'itemListElement' => [
+                [
+                    '@type' => 'ListItem',
+                    'position' => 1,
+                    'name' => 'Home',
+                    'item' => absolute_url('/'),
+                ],
+                [
+                    '@type' => 'ListItem',
+                    'position' => 2,
+                    'name' => (string) ($pageMeta['crumb'] ?? ''),
+                    'item' => absolute_url((string) $pageMeta['path']),
+                ],
+            ],
+        ];
+    }
+
+    return $schemas;
+}
+
+function render_seo_head(array $pageMeta, array $extraSchemas = []): string
+{
+    $title = (string) ($pageMeta['title'] ?? 'JASOLAR');
+    $description = (string) ($pageMeta['description'] ?? '');
+    $canonicalPath = (string) ($pageMeta['path'] ?? '/');
+    $canonicalUrl = absolute_url($canonicalPath);
+    $indexable = !empty($pageMeta['indexable'])
+        && is_production()
+        && (bool) site_config('seo.indexing_enabled', false);
+
+    $robotsContent = $indexable ? 'index, follow' : 'noindex, nofollow, noarchive';
+    $ogImage = request_origin() . asset_url((string) site_config('branding.og_image', 'assets/images/brand/og-jasolar.jpg'));
+    $locale = (string) site_config('seo.default_locale', 'en_PH');
+
+    $lines = [];
+    $lines[] = '<title>' . e($title) . '</title>';
+    $lines[] = '<meta name="description" content="' . e($description) . '">';
+    $lines[] = '<meta name="robots" content="' . e($robotsContent) . '">';
+    if (!empty($pageMeta['indexable'])) {
+        $lines[] = '<link rel="canonical" href="' . e($canonicalUrl) . '">';
+    }
+
+    $lines[] = '<meta property="og:type" content="website">';
+    $lines[] = '<meta property="og:site_name" content="' . e((string) site_config('company.name', 'JASOLAR')) . '">';
+    $lines[] = '<meta property="og:locale" content="' . e($locale) . '">';
+    $lines[] = '<meta property="og:title" content="' . e($title) . '">';
+    $lines[] = '<meta property="og:description" content="' . e($description) . '">';
+    if (!empty($pageMeta['indexable'])) {
+        $lines[] = '<meta property="og:url" content="' . e($canonicalUrl) . '">';
+    }
+    $lines[] = '<meta property="og:image" content="' . e($ogImage) . '">';
+    $lines[] = '<meta property="og:image:width" content="1200">';
+    $lines[] = '<meta property="og:image:height" content="630">';
+    $lines[] = '<meta name="twitter:card" content="summary_large_image">';
+    $lines[] = '<meta name="twitter:title" content="' . e($title) . '">';
+    $lines[] = '<meta name="twitter:description" content="' . e($description) . '">';
+    $lines[] = '<meta name="twitter:image" content="' . e($ogImage) . '">';
+
+    $lines[] = '<link rel="icon" href="' . e(url('/' . ltrim((string) site_config('branding.favicon_ico', 'favicon.ico'), '/'))) . '" sizes="any">';
+    $lines[] = '<link rel="icon" type="image/png" sizes="32x32" href="' . e(asset_url((string) site_config('branding.favicon_32'))) . '">';
+    $lines[] = '<link rel="icon" type="image/png" sizes="16x16" href="' . e(asset_url((string) site_config('branding.favicon_16'))) . '">';
+    $lines[] = '<link rel="apple-touch-icon" sizes="180x180" href="' . e(asset_url((string) site_config('branding.apple_touch_icon'))) . '">';
+    $lines[] = '<link rel="manifest" href="' . e(url('/' . ltrim((string) site_config('branding.webmanifest', 'site.webmanifest'), '/'))) . '">';
+    $lines[] = '<meta name="theme-color" content="#0B192C">';
+
+    if (!empty($pageMeta['indexable'])) {
+        $allSchemas = array_merge(build_base_schemas($pageMeta), $extraSchemas);
+        foreach ($allSchemas as $schema) {
+            $json = json_encode($schema, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);
+            if ($json !== false) {
+                $lines[] = '<script type="application/ld+json">' . $json . '</script>';
+            }
+        }
+    }
+
+    return implode("\n    ", $lines);
+}

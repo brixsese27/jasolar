@@ -1,0 +1,158 @@
+<?php
+declare(strict_types=1);
+
+$companyContent = load_content('company');
+$aboutOfficial = $companyContent['about_official'] ?? [];
+$siteCompany = site_config('company', []);
+$showCtaBand = true;
+
+require APP_PATH . '/includes/header.php';
+?>
+        <!-- Split Editorial Hero -->
+        <section class="page-hero" aria-labelledby="about-hero-heading">
+            <div class="container">
+                <nav class="breadcrumb" aria-label="Breadcrumb">
+                    <a href="<?= e(url('/')) ?>">Home</a>
+                    <span aria-hidden="true">/</span>
+                    <span aria-current="page">About Us</span>
+                </nav>
+                <div class="page-hero__split">
+                    <div>
+                        <span class="eyebrow eyebrow--light">About JASOLAR</span>
+                        <h1 id="about-hero-heading" class="page-hero__title"><?= e((string) ($aboutOfficial['heading'] ?? 'Powering Bicol with Clean, Reliable Energy')) ?></h1>
+                        <p class="page-hero__lead"><?= e((string) ($siteCompany['industry'] ?? 'Solar Energy Solutions and Turnkey EPC')) ?> serving <?= e((string) ($siteCompany['service_area'] ?? 'Naga City and nearby areas')) ?>.</p>
+                    </div>
+                    <aside class="page-hero__aside" aria-label="Company highlights">
+                        <h2 class="page-hero__aside-title"><?= e((string) ($aboutOfficial['established_label'] ?? 'Established in 2018')) ?></h2>
+                        <ul class="page-hero__aside-list">
+                            <li><?= icon('check-circle') ?><span>Complete In-House Execution</span></li>
+                            <li><?= icon('check-circle') ?><span>Global Tier-1 Technology</span></li>
+                            <li><?= icon('check-circle') ?><span>Fixed, Transparent Pricing</span></li>
+                            <li><?= icon('map-pin') ?><span>Naga City &amp; Sipocot, Camarines Sur</span></li>
+                        </ul>
+                    </aside>
+                </div>
+            </div>
+        </section>
+
+        <!-- Editorial Storytelling Two-Column Section -->
+        <section class="section" aria-labelledby="company-profile-heading">
+            <div class="container">
+                <div class="solution-feature" data-animate="reveal">
+                    <div class="solution-feature__media" data-animate="media-reveal">
+                        <?= render_picture('solar-engineers', 'Illustrative solar engineering inspection of rooftop photovoltaic modules', [
+                            'priority' => true,
+                            'sizes' => '(max-width: 959px) 100vw, 620px',
+                            'img_class' => 'media-cover object-pos-top',
+                        ]) ?>
+                        <span class="media-tag">Est. 2018 &middot; Naga City &amp; Nearby Areas</span>
+                    </div>
+                    <div class="solution-feature__body">
+                        <span class="eyebrow"><?= e((string) ($aboutOfficial['established_label'] ?? 'Established in 2018')) ?></span>
+                        <h2 id="company-profile-heading" class="about-subhead">Turning Bicol Rooftops Into Reliable Energy Assets</h2>
+                        <p><?= e((string) ($aboutOfficial['intro'] ?? '')) ?></p>
+                        <p><?= e((string) ($aboutOfficial['accountability_lead'] ?? '')) ?></p>
+                        <div class="hero__actions">
+                            <a class="btn btn--gold" href="<?= e(url('/packages')) ?>">
+                                <span>Explore Solar Packages</span>
+                                <?= icon('arrow-right') ?>
+                            </a>
+                            <a class="btn btn--outline" href="<?= e(url('/request-quote')) ?>" data-cta="quote">
+                                <span>Get a Free Custom Quote</span>
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Three Official Corporate Value Propositions + Manifesto Callout -->
+        <section class="section section--surface" aria-labelledby="accountability-heading">
+            <div class="container">
+                <div class="section-header" data-animate="reveal">
+                    <span class="eyebrow">Our Commitment</span>
+                    <h2 id="accountability-heading">Full Accountability From Day One</h2>
+                    <p class="section-lead"><?= e((string) ($aboutOfficial['accountability_lead'] ?? '')) ?></p>
+                </div>
+
+                <div class="editorial-three-col" data-animate="stagger-group">
+<?php foreach (array_values($aboutOfficial['pillars'] ?? []) as $idx => $pillar): ?>
+                    <article class="editorial-pillar" data-animate="stagger-item">
+                        <div class="editorial-pillar__head">
+                            <div class="value-cell__icon"><?= icon((string) $pillar['icon']) ?></div>
+                            <span class="editorial-pillar__num tabular-nums"><?= e(sprintf('%02d', $idx + 1)) ?></span>
+                        </div>
+                        <h3><?= e((string) $pillar['title']) ?></h3>
+                        <p><?= e((string) $pillar['description']) ?></p>
+                    </article>
+<?php endforeach; ?>
+                </div>
+
+                <div class="about-manifesto" data-animate="reveal">
+                    <p class="about-manifesto__quote">&ldquo;<?= e((string) ($aboutOfficial['closing'] ?? '')) ?>&rdquo;</p>
+<?php if (!empty($aboutOfficial['disclaimer'])): ?>
+                    <p class="about-manifesto__note"><?= e((string) $aboutOfficial['disclaimer']) ?></p>
+<?php endif; ?>
+                </div>
+            </div>
+        </section>
+
+        <!-- Turnkey EPC Discipline (Dark Architectural Band) -->
+        <section class="section section--navy" aria-labelledby="about-epc-heading">
+            <div class="container">
+                <div class="epc-split">
+                    <div data-animate="reveal">
+                        <span class="eyebrow eyebrow--light">Methodology</span>
+                        <h2 id="about-epc-heading"><?= e((string) ($companyContent['epc_overview']['title'] ?? 'Turnkey Solar EPC Built for Long-Term Performance')) ?></h2>
+                        <p class="section-lead"><?= e((string) ($companyContent['epc_overview']['lead'] ?? '')) ?></p>
+                    </div>
+                    <div class="epc-media" data-animate="media-reveal">
+                        <?= render_picture('solar-installation', 'Illustrative solar photovoltaic installation team mounting rooftop solar panels', [
+                            'sizes' => '(max-width: 959px) 100vw, 620px',
+                            'img_class' => 'media-cover object-pos-top',
+                        ]) ?>
+                    </div>
+                </div>
+
+                <div class="epc-pillars" data-animate="stagger-group">
+<?php foreach (array_values($companyContent['epc_overview']['pillars'] ?? []) as $idx => $pillar): ?>
+                    <article class="epc-pillar" data-animate="stagger-item">
+                        <div class="epc-pillar__head">
+                            <span class="epc-pillar__code" aria-hidden="true"><?= e((string) $pillar['code']) ?></span>
+                            <span class="epc-pillar__phase tabular-nums">Phase <?= e(sprintf('%02d', $idx + 1)) ?></span>
+                        </div>
+                        <h3 class="epc-pillar__title"><?= e((string) $pillar['name']) ?></h3>
+                        <p class="epc-pillar__desc"><?= e((string) $pillar['description']) ?></p>
+                    </article>
+<?php endforeach; ?>
+                </div>
+            </div>
+        </section>
+
+        <!-- Electrical Safety & Commissioning -->
+        <section class="section section--warm" aria-labelledby="commissioning-heading">
+            <div class="container">
+                <div class="inspection-card" data-animate="reveal">
+                    <div class="inspection-card__media">
+                        <?= render_picture('solar-maintenance', 'Illustrative technical inspection of wall-mounted solar inverter and electrical protection gear', [
+                            'sizes' => '(max-width: 859px) 100vw, 620px',
+                            'img_class' => 'media-cover object-pos-top',
+                        ]) ?>
+                    </div>
+                    <div>
+                        <span class="eyebrow">Quality Assurance</span>
+                        <h2 id="commissioning-heading">Electrical Safety &amp; System Commissioning</h2>
+                        <p class="section-lead">Every photovoltaic and storage deployment requires careful attention to DC/AC protection, inverter configuration, and site verification before handover.</p>
+                        <p>During our on-site load audit and roof inspection, JASOLAR reviews roof suitability, electrical capacity, and protective switchgear requirements so property owners receive transparent upfront proposals.</p>
+                        <div class="hero__actions">
+                            <a class="link-arrow" href="<?= e(url('/request-quote')) ?>" data-cta="quote">
+                                <span>Schedule a Free On-Site Audit</span>
+                                <?= icon('arrow-right') ?>
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+<?php
+require APP_PATH . '/includes/footer.php';

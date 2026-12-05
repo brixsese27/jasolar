@@ -1,0 +1,11 @@
+node_modules/
+dist/
+test-results/
+playwright-report/
+blob-report/
+.lighthouseci/
+reference-assets/
+app/config/environment.local.php
+*.log
+.DS_Store
+Thumbs.db

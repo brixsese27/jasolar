@@ -1,0 +1,140 @@
+import { test, expect } from '@playwright/test';
+
+const PUBLIC_ROUTES = ['/', '/about', '/services', '/packages', '/projects', '/contact', '/request-quote', '/privacy-policy'];
+
+test.describe('SEO & Security Verification', () => {
+  test('All public pages have unique titles, unique descriptions, single H1, canonical, and valid JSON-LD', async ({ page }) => {
+    const titles = new Set();
+    const descriptions = new Set();
+
+    for (const route of PUBLIC_ROUTES) {
+      await page.goto(route);
+
+      const title = await page.title();
+      expect(title.length).toBeGreaterThan(10);
+      expect(titles.has(title), `Duplicate title on ${route}: ${title}`).toBe(false);
+      titles.add(title);
+
+      const desc = await page.locator('meta[name="description"]').getAttribute('content');
+      expect(desc?.length).toBeGreaterThan(30);
+      expect(descriptions.has(desc), `Duplicate description on ${route}`).toBe(false);
+      descriptions.add(desc);
+
+      await expect(page.locator('h1')).toHaveCount(1);
+      await expect(page.locator('link[rel="canonical"]')).toHaveCount(1);
+
+      // Preview mode must enforce noindex
+      const robots = await page.locator('meta[name="robots"]').getAttribute('content');
+      expect(robots).toContain('noindex');
+
+      // Validate every JSON-LD block parses cleanly and does not fabricate LocalBusiness coordinates/ratings
+      const schemas = await page.locator('script[type="application/ld+json"]').allTextContents();
+      expect(schemas.length).toBeGreaterThanOrEqual(2);
+      for (const raw of schemas) {
+        const parsed = JSON.parse(raw);
+        expect(parsed['@type']).not.toBe('LocalBusiness');
+        expect(parsed.aggregateRating).toBeUndefined();
+      }
+    }
+  });
+
+  test('sitemap.xml and robots.txt are valid and preview robots.txt allows reading noindex', async ({ request }) => {
+    const sitemapRes = await request.get('/sitemap.xml');
+    expect(sitemapRes.status()).toBe(200);
+    expect(sitemapRes.headers()['content-type']).toContain('application/xml');
+    const xml = await sitemapRes.text();
+    for (const route of PUBLIC_ROUTES) {
+      expect(xml).toContain(route === '/' ? '<loc>http://127.0.0.1:8126/</loc>' : `${route}</loc>`);
+    }
+
+    const robotsRes = await request.get('/robots.txt');
+    expect(robotsRes.status()).toBe(200);
+    const robotsTxt = await robotsRes.text();
+    expect(robotsTxt).toContain('Allow: /');
+    expect(robotsTxt).not.toContain('Disallow: /');
+  });
+
+  test('Security headers present, CSP forbids unsafe-inline, and private directories return 403', async ({ request }) => {
+    const res = await request.get('/');
+    const headers = res.headers();
+
+    expect(headers['x-content-type-options']).toBe('nosniff');
+    expect(headers['x-frame-options']).toBe('SAMEORIGIN');
+    expect(headers['referrer-policy']).toBe('strict-origin-when-cross-origin');
+    expect(headers['x-robots-tag']).toContain('noindex');
+    expect(headers['content-security-policy']).toContain("default-src 'self'");
+    expect(headers['content-security-policy']).not.toContain('unsafe-inline');
+    expect(headers['content-security-policy']).toContain('https://formsubmit.co');
+
+    for (const forbidden of ['/app/config/site.php', '/app/content/company.php', '/.htaccess', '/router.php']) {
+      const privRes = await request.get(forbidden);
+      expect([403, 404]).toContain(privRes.status());
+    }
+  });
+
+  test('Contact page and footer display both confirmed addresses and functional phone/email links', async ({ page }) => {
+    await page.goto('/contact');
+    const mainText = await page.locator('main').innerText();
+    expect(mainText).toContain('17 Dayangdang, Naga City 4400');
+    expect(mainText).toContain('26 Malubago, Sipocot, Camarines Sur 4408');
+
+    const footerText = await page.locator('footer').innerText();
+    expect(footerText).toContain('17 Dayangdang, Naga City 4400');
+    expect(footerText).toContain('26 Malubago, Sipocot, Camarines Sur 4408');
+
+    await expect(page.locator('main a[href="tel:+639187777776"]')).toBeVisible();
+    await expect(page.locator('main a[href="tel:+639278888881"]')).toBeVisible();
+    await expect(page.locator('main a[href="tel:+63548849421"]')).toBeVisible();
+    await expect(page.locator('main a[href="mailto:alontok@jasolarph.com"]')).toBeVisible();
+  });
+
+  test('Reflected parameter XSS attempt is safely escaped/rejected', async ({ page }) => {
+    let dialogFired = false;
+    page.on('dialog', () => {
+      dialogFired = true;
+    });
+    await page.goto('/request-quote?package=%22%3E%3Cscript%3Ealert(1)%3C/script%3E');
+    expect(dialogFired).toBe(false);
+    const bodyText = await page.locator('body').innerHTML();
+    expect(bodyText).not.toContain('<script>alert(1)</script>');
+  });
+
+  test('Zero-config default production boot enables public SEO, FormSubmit, and hides preview notices', async ({ request }) => {
+    const homeRes = await request.get('http://127.0.0.1:8125/');
+    expect(homeRes.status()).toBe(200);
+    expect(homeRes.headers()['x-robots-tag']).toBeUndefined();
+    const homeHtml = await homeRes.text();
+    expect(homeHtml).toContain('data-env="production"');
+    expect(homeHtml).toContain('<meta name="robots" content="index, follow">');
+    expect(homeHtml).toContain('href="https://jasolarph.com/"');
+    expect(homeHtml).not.toContain('Development Preview');
+    expect(homeHtml).not.toContain('Preview Build');
+    expect(homeHtml).not.toContain('Illustrative Layout Preview');
+
+    const robotsRes = await request.get('http://127.0.0.1:8125/robots.txt');
+    expect(robotsRes.status()).toBe(200);
+    expect(await robotsRes.text()).toContain('Sitemap: https://jasolarph.com/sitemap.xml');
+
+    const sitemapRes = await request.get('http://127.0.0.1:8125/sitemap.xml');
+    expect(sitemapRes.status()).toBe(200);
+    const sitemapXml = await sitemapRes.text();
+    expect(sitemapXml).toContain('<loc>https://jasolarph.com/</loc>');
+    expect(sitemapXml).toContain('<loc>https://jasolarph.com/packages</loc>');
+
+    const contactRes = await request.get('http://127.0.0.1:8125/contact');
+    expect(contactRes.status()).toBe(200);
+    const contactHtml = await contactRes.text();
+    expect(contactHtml).toContain('data-form-mode="active"');
+    expect(contactHtml).toContain('data-form-endpoint="https://formsubmit.co/ajax/alontok@jasolarph.com"');
+
+    const privacyRes = await request.get('http://127.0.0.1:8125/privacy-policy');
+    expect(privacyRes.status()).toBe(200);
+    expect(await privacyRes.text()).not.toContain('Draft Policy Notice');
+
+    const projRes = await request.get('http://127.0.0.1:8125/projects');
+    expect(projRes.status()).toBe(200);
+    const projectsHtml = await projRes.text();
+    expect(projectsHtml).toContain('Project Portfolio Entries Pending Verification');
+    expect(projectsHtml).not.toContain('Illustrative Layout Preview');
+  });
+});

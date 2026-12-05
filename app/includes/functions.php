@@ -1,0 +1,312 @@
+<?php
+declare(strict_types=1);
+
+/**
+ * Core application helper functions: escaping, URL generation, responsive WebP rendering,
+ * input allowlisting, and FormSubmit integration configuration.
+ */
+
+function site_config(?string $dotPath = null, mixed $default = null): mixed
+{
+    $site = $GLOBALS['jasolar_site'] ?? [];
+    if ($dotPath === null || $dotPath === '') {
+        return $site;
+    }
+
+    $segments = explode('.', $dotPath);
+    $cursor = $site;
+    foreach ($segments as $segment) {
+        if (!is_array($cursor) || !array_key_exists($segment, $cursor)) {
+            return $default;
+        }
+        $cursor = $cursor[$segment];
+    }
+    return $cursor;
+}
+
+function e(?string $value): string
+{
+    return htmlspecialchars($value ?? '', ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+}
+
+function is_preview(): bool
+{
+    return site_config('environment', 'production') !== 'production';
+}
+
+function is_production(): bool
+{
+    return site_config('environment', 'production') === 'production';
+}
+
+function base_path(): string
+{
+    return rtrim((string) site_config('base_path', ''), '/');
+}
+
+function url(string $path = '/'): string
+{
+    $bp = base_path();
+    if ($path === '' || $path === '/') {
+        return $bp === '' ? '/' : $bp . '/';
+    }
+
+    $hashPos = strpos($path, '#');
+    $fragment = '';
+    if ($hashPos !== false) {
+        $fragment = substr($path, $hashPos);
+        $path = substr($path, 0, $hashPos);
+    }
+
+    $qPos = strpos($path, '?');
+    $query = '';
+    if ($qPos !== false) {
+        $query = substr($path, $qPos);
+        $path = substr($path, 0, $qPos);
+    }
+
+    $cleanPath = '/' . ltrim($path, '/');
+    return ($bp === '' ? '' : $bp) . $cleanPath . $query . $fragment;
+}
+
+function request_origin(): string
+{
+    if (is_production()) {
+        return rtrim((string) site_config('urls.production', 'https://jasolarph.com'), '/');
+    }
+
+    $host = (string) ($_SERVER['HTTP_HOST'] ?? '');
+    if ($host !== '' && preg_match('/^[a-zA-Z0-9.\-:]+$/', $host) === 1) {
+        $isHttps = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off')
+            || (($_SERVER['HTTP_X_FORWARDED_PROTO'] ?? '') === 'https');
+        $scheme = $isHttps ? 'https' : 'http';
+        return $scheme . '://' . $host;
+    }
+
+    return rtrim((string) site_config('urls.local', 'http://127.0.0.1:8123'), '/');
+}
+
+function absolute_url(string $path = '/'): string
+{
+    return request_origin() . url($path);
+}
+
+function asset_url(string $relativePath): string
+{
+    $clean = ltrim($relativePath, '/');
+    $version = (string) site_config('assets.version', '1.0.0');
+    $bp = base_path();
+    return ($bp === '' ? '' : $bp) . '/' . $clean . '?v=' . rawurlencode($version);
+}
+
+function load_content(string $name): array
+{
+    static $cache = [];
+    if (isset($cache[$name])) {
+        return $cache[$name];
+    }
+
+    $allowed = ['company', 'services', 'packages', 'projects', 'faq', 'testimonials'];
+    if (!in_array($name, $allowed, true)) {
+        return [];
+    }
+
+    $path = APP_PATH . '/content/' . $name . '.php';
+    if (!is_file($path)) {
+        return [];
+    }
+
+    $data = require $path;
+    $cache[$name] = is_array($data) ? $data : [];
+    return $cache[$name];
+}
+
+function media_info(string $key): ?array
+{
+    $manifest = $GLOBALS['jasolar_media'] ?? [];
+    return isset($manifest[$key]) && is_array($manifest[$key]) ? $manifest[$key] : null;
+}
+
+/**
+ * Render an optimized responsive WebP <picture> element with explicit dimensions
+ * to prevent CLS, or a graceful architectural fallback if an asset is missing.
+ */
+function render_picture(string $key, string $alt, array $options = []): string
+{
+    $info = media_info($key);
+    $class = trim((string) ($options['class'] ?? ''));
+    $imgClass = trim((string) ($options['img_class'] ?? ''));
+    $sizes = (string) ($options['sizes'] ?? '(max-width: 767px) 100vw, (max-width: 1200px) 50vw, 720px');
+    $priority = !empty($options['priority']);
+    $loading = $priority ? 'eager' : (string) ($options['loading'] ?? 'lazy');
+    $decoding = $priority ? 'sync' : 'async';
+
+    if ($info === null) {
+        $classes = trim('media-fallback ' . $class);
+        return '<div class="' . e($classes) . '" role="img" aria-label="' . e($alt) . '">'
+            . icon('sun', 'media-fallback__icon')
+            . '<span class="media-fallback__label">' . e($alt) . '</span>'
+            . '</div>';
+    }
+
+    $posClass = (string) ($options['object_position'] ?? ($info['object_position'] ?? 'object-pos-center'));
+    $combinedImgClass = trim($imgClass . ' ' . $posClass);
+
+    $srcsetParts = [];
+    if (!empty($info['variants']) && is_array($info['variants'])) {
+        foreach ($info['variants'] as $width => $relPath) {
+            $srcsetParts[] = asset_url($relPath) . ' ' . (int) $width . 'w';
+        }
+    }
+
+    $pictureAttr = $class !== '' ? ' class="' . e($class) . '"' : '';
+    $html = '<picture' . $pictureAttr . '>';
+
+    if (!empty($srcsetParts)) {
+        $html .= '<source type="image/webp" srcset="' . e(implode(', ', $srcsetParts)) . '" sizes="' . e($sizes) . '">';
+    }
+
+    $imgAttrs = [
+        'src="' . e(asset_url($info['src'])) . '"',
+        'alt="' . e($alt) . '"',
+        'width="' . (int) $info['width'] . '"',
+        'height="' . (int) $info['height'] . '"',
+        'loading="' . e($loading) . '"',
+        'decoding="' . e($decoding) . '"',
+    ];
+    if ($priority) {
+        $imgAttrs[] = 'fetchpriority="high"';
+    }
+    if ($combinedImgClass !== '') {
+        $imgAttrs[] = 'class="' . e($combinedImgClass) . '"';
+    }
+
+    $html .= '<img ' . implode(' ', $imgAttrs) . '>';
+    $html .= '</picture>';
+
+    return $html;
+}
+
+/**
+ * Validate and return an allowlisted quotation package slug from URL query input.
+ * Safely maps legacy `?service=` parameters if `?package=` is omitted.
+ */
+function resolve_allowed_package(?string $rawPackage, ?string $legacyService = null): string
+{
+    $packagesData = load_content('packages');
+    $options = $packagesData['quote_package_options'] ?? [];
+
+    if ($rawPackage !== null && $rawPackage !== '') {
+        $clean = strtolower(trim($rawPackage));
+        if (array_key_exists($clean, $options)) {
+            return $clean;
+        }
+    }
+
+    if ($legacyService !== null && $legacyService !== '') {
+        $legacyMap = [
+            'residential-solar' => 'hybrid-6kw',
+            'commercial-solar' => 'commercial-epc',
+            'energy-storage' => 'energy-storage',
+            'general-consultation' => 'general-consultation',
+        ];
+        $cleanLegacy = strtolower(trim($legacyService));
+        if (isset($legacyMap[$cleanLegacy]) && array_key_exists($legacyMap[$cleanLegacy], $options)) {
+            return $legacyMap[$cleanLegacy];
+        }
+    }
+
+    return '';
+}
+
+function resolve_allowed_service(?string $raw): string
+{
+    return resolve_allowed_package(null, $raw);
+}
+
+/**
+ * Determine FormSubmit AJAX runtime mode and sanitized public attributes.
+ * Never exposes private tokens or sends live inquiries from unconfigured/preview builds.
+ */
+function get_form_config(string $formType): array
+{
+    $fs = site_config('formsubmit', []);
+    $override = $fs['test_mode_override'] ?? null;
+    $subjects = $fs['subjects'] ?? [];
+    $subject = (string) ($subjects[$formType] ?? 'New Website Inquiry — JASOLAR');
+    $timeoutMs = (int) ($fs['timeout_ms'] ?? 15000);
+
+    $token = trim((string) ($fs['endpoint_token'] ?? ''));
+    $email = trim((string) ($fs['inquiry_email'] ?? ''));
+    $activated = !empty($fs['activated']);
+
+    if ($override === 'active-test') {
+        $mode = 'active';
+        $safeTarget = ($token !== '' && preg_match('/^[a-zA-Z0-9._-]+$/', $token) === 1) ? $token : 'jasolar-test-endpoint';
+        $endpoint = 'https://formsubmit.co/ajax/' . $safeTarget;
+        $action = 'https://formsubmit.co/' . $safeTarget;
+    } elseif ($override === 'unconfigured') {
+        $mode = 'unconfigured';
+        $endpoint = '';
+        $action = '';
+    } elseif ($override === 'preview-disabled') {
+        $mode = 'preview-disabled';
+        $endpoint = '';
+        $action = '';
+    } elseif (is_preview() && empty($fs['allow_preview_submission'])) {
+        $mode = 'preview-disabled';
+        $endpoint = '';
+        $action = '';
+    } elseif (!$activated || ($token === '' && $email === '')) {
+        $mode = 'unconfigured';
+        $endpoint = '';
+        $action = '';
+    } else {
+        $rawIdentifier = $token !== '' ? $token : $email;
+        $isValidEmail = filter_var($rawIdentifier, FILTER_VALIDATE_EMAIL) !== false;
+        $isValidToken = preg_match('/^[a-zA-Z0-9._-]+$/', $rawIdentifier) === 1;
+        if (!$isValidEmail && !$isValidToken) {
+            $mode = 'unconfigured';
+            $endpoint = '';
+            $action = '';
+        } else {
+            $mode = 'active';
+            $endpoint = 'https://formsubmit.co/ajax/' . $rawIdentifier;
+            $action = 'https://formsubmit.co/' . $rawIdentifier;
+        }
+    }
+
+    return [
+        'mode' => $mode,
+        'endpoint' => $endpoint,
+        'action' => $action,
+        'subject' => $subject,
+        'timeout_ms' => $timeoutMs,
+    ];
+}
+
+/**
+ * Return only valid, confirmed https:// social media links.
+ */
+function get_active_social_links(): array
+{
+    $labels = [
+        'facebook' => 'Facebook',
+        'messenger' => 'Messenger',
+        'instagram' => 'Instagram',
+        'linkedin' => 'LinkedIn',
+    ];
+    $configured = site_config('social', []);
+    $active = [];
+    foreach ($labels as $key => $label) {
+        $rawUrl = trim((string) ($configured[$key] ?? ''));
+        if ($rawUrl !== '' && filter_var($rawUrl, FILTER_VALIDATE_URL) !== false && str_starts_with($rawUrl, 'https://')) {
+            $active[$key] = [
+                'key' => $key,
+                'label' => $label,
+                'url' => $rawUrl,
+            ];
+        }
+    }
+    return $active;
+}
