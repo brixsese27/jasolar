@@ -1,14 +1,6 @@
 <?php
 declare(strict_types=1);
 
-/**
- * Environment detection & safe PHP runtime defaults.
- * Supports:
- *  - Local PHP built-in server (`php -S 127.0.0.1:8123 -t public public/router.php`)
- *  - Local XAMPP subdirectory (e.g., `/JaSolar/public` or `/jasolar`)
- *  - Production Z.com cPanel domain root (`/`)
- */
-
 $localOverrides = [];
 $localOverrideFile = __DIR__ . '/environment.local.php';
 if (is_file($localOverrideFile)) {
@@ -24,12 +16,10 @@ $envRaw = $_SERVER['JASOLAR_ENV']
 
 $environment = in_array($envRaw, ['preview', 'production'], true) ? $envRaw : 'production';
 
-// Never leak PHP errors to browser HTML output
 ini_set('display_errors', '0');
 ini_set('display_startup_errors', '0');
 error_reporting($environment === 'production' ? (E_ALL & ~E_DEPRECATED & ~E_STRICT) : E_ALL);
 
-// Auto-detect subdirectory base path from SCRIPT_NAME (handles root `/`, Hostinger Git root rewrite -> `public/`, and XAMPP `/JaSolar/public`)
 $scriptName = str_replace('\\', '/', (string) ($_SERVER['SCRIPT_NAME'] ?? '/index.php'));
 $scriptDir = rtrim(str_replace('\\', '/', dirname($scriptName)), '/');
 $requestPath = (string) (parse_url((string) ($_SERVER['REQUEST_URI'] ?? '/'), PHP_URL_PATH) ?: '/');
@@ -45,7 +35,6 @@ if (isset($localOverrides['base_path']) && is_string($localOverrides['base_path'
     $detectedBasePath = rtrim($localOverrides['base_path'], '/');
 }
 
-// Detect FormSubmit mode override (strictly ignored in production mode)
 $formsubmitTestMode = null;
 if ($environment !== 'production') {
     $fsRaw = $_SERVER['JASOLAR_FORMSUBMIT_MODE']

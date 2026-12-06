@@ -1,11 +1,6 @@
 <?php
 declare(strict_types=1);
 
-/**
- * Centralized company profile, official client About Us copy (subject to final publication approval),
- * Turnkey EPC breakdown, and factual solar benefits.
- */
-
 return [
     'hero' => [
         'eyebrow' => 'Turnkey Solar EPC · Established 2018',
@@ -45,7 +40,6 @@ return [
         'image_alt' => 'Illustrative lifestyle photograph of a smiling Filipino family relaxing together in a sunlit living room with a rooftop solar installation visible outside the window',
     ],
 
-    // Official client-provided About Us narrative (requires final publication approval before launch)
     'about_official' => [
         'heading' => 'Powering Bicol with Clean, Reliable Energy',
         'established_label' => 'Established in 2018',

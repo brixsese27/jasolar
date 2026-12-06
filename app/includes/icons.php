@@ -1,11 +1,6 @@
 <?php
 declare(strict_types=1);
 
-/**
- * Consistent Lucide-style inline SVG icon system (stroke-width="1.75").
- * Keeps zero external icon font requests and strict CSP compliance.
- */
-
 function icon(string $name, string $class = 'icon', ?string $ariaLabel = null): string
 {
     $paths = [
@@ -34,8 +29,6 @@ function icon(string $name, string $class = 'icon', ?string $ariaLabel = null): 
         'maximize-2' => '<polyline points="15 3 21 3 21 9"/><polyline points="9 21 3 21 3 15"/><line x1="21" x2="14" y1="3" y2="10"/><line x1="3" x2="10" y1="21" y2="14"/>',
         'facebook' => '<path d="M18 2h-3a5 5 0 0 0-5 5v3H7v4h3v8h4v-8h3l1-4h-4V7a1 1 0 0 1 1-1h3z"/>',
         'globe' => '<circle cx="12" cy="12" r="10"/><path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20"/><path d="M2 12h20"/>',
-        'pause' => '<rect x="14" y="4" width="4" height="16" rx="1"/><rect x="6" y="4" width="4" height="16" rx="1"/>',
-        'play' => '<polygon points="6 3 20 12 6 21 6 3"/>',
     ];
 
     if (!isset($paths[$name])) {

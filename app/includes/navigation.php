@@ -1,9 +1,6 @@
 <?php
 declare(strict_types=1);
 
-/**
- * Shared navigation item list used by desktop navbar, mobile drawer, and corporate footer.
- */
 $navItems = [
     ['key' => 'home', 'label' => 'Home', 'path' => '/'],
     ['key' => 'about', 'label' => 'About Us', 'path' => '/about'],

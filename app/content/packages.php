@@ -1,16 +1,6 @@
 <?php
 declare(strict_types=1);
 
-/**
- * Centralized JASOLAR Turnkey Solar Packages, Custom EPC categories, Inclusions,
- * FAQs, and allowlisted quotation package slugs.
- *
- * Client note: Nominal package labels (e.g., 3.7 kW, 6 kW, 8 kW, 10 kW, 10 kW+)
- * reflect inverter/package tiers; calculated panel totals (6x620W=3.72kW, 10x620W=6.20kW,
- * 14x620W=8.68kW, 16x620W=9.92kW, 16-20x620W=9.92-12.40kW) are preserved verbatim and flagged
- * for client confirmation in LAUNCH-CHECKLIST.md.
- */
-
 $hybridPackages = [
     [
         'slug' => 'hybrid-3-7kw',
@@ -182,7 +172,6 @@ $packageFaq = [
     ],
 ];
 
-// Exact allowlisted package identifiers for /request-quote?package=<slug>
 $quotePackageOptions = [
     'hybrid-3-7kw' => '3.7 kW Hybrid — Starter Home',
     'hybrid-6kw' => '6 kW Hybrid — Most Popular',

@@ -1,8 +1,3 @@
-/**
- * Refined GSAP & ScrollTrigger motion choreography.
- * Progressive enhancement: elements are visible by default in CSS so content
- * remains readable if JS or GSAP fails to load or if reduced motion is enabled.
- */
 (function () {
   'use strict';
 
@@ -19,7 +14,7 @@
   const mm = gsap.matchMedia();
 
   mm.add('(prefers-reduced-motion: no-preference)', function () {
-    // Choreographed Hero Entrance (immediate usability, smooth vertical settle)
+
     const heroItems = document.querySelectorAll('[data-animate="hero-item"]');
     if (heroItems.length > 0) {
       gsap.from(heroItems, {
@@ -49,7 +44,6 @@
       return;
     }
 
-    // Header reading-progress hairline
     const progressBar = document.getElementById('header-progress-bar');
     if (progressBar) {
       gsap.to(progressBar, {
@@ -63,7 +57,6 @@
       });
     }
 
-    // Desktop-only subtle parallax for featured editorial photography & curtain media reveals
     mm.add('(min-width: 860px)', function () {
       const parallaxImgs = document.querySelectorAll('[data-animate="parallax-img"]');
       parallaxImgs.forEach(function (img) {
@@ -85,7 +78,6 @@
         );
       });
 
-      // Subtle architectural zoom on desktop/tablet frames (no clipping delay)
       const mediaContainers = document.querySelectorAll('[data-animate="media-reveal"]');
       mediaContainers.forEach(function (box) {
         const img = box.querySelector('img');
@@ -106,7 +98,6 @@
       });
     });
 
-    // Editorial section reveals
     const revealEls = document.querySelectorAll('[data-animate="reveal"]');
     revealEls.forEach(function (el) {
       gsap.from(el, {
@@ -124,7 +115,6 @@
       });
     });
 
-    // Staggered groups (value grid, EPC pillars, process steps, benefit rows, inclusions)
     const staggerGroups = document.querySelectorAll('[data-animate="stagger-group"]');
     staggerGroups.forEach(function (group) {
       const items = group.querySelectorAll('[data-animate="stagger-item"]');
@@ -145,7 +135,6 @@
       });
     });
 
-    // Process track progress hairline on desktop
     const processLine = document.querySelector('[data-animate="process-line"]');
     if (processLine) {
       gsap.from(processLine, {

@@ -12,7 +12,7 @@ $enableFilters = (count($verifiedProjects) >= 4 && count($verifiedCategories) >=
 $showCtaBand = true;
 require APP_PATH . '/includes/header.php';
 ?>
-        <!-- Split Editorial Hero -->
+
         <section class="page-hero" aria-labelledby="projects-hero-heading">
             <div class="container">
                 <nav class="breadcrumb" aria-label="Breadcrumb">
@@ -191,7 +191,6 @@ require APP_PATH . '/includes/header.php';
             </div>
         </section>
 
-        <!-- Accessible Image Lightbox -->
         <div class="lightbox" id="project-lightbox" role="dialog" aria-modal="true" aria-labelledby="lightbox-title" aria-hidden="true" hidden>
             <div class="lightbox__dialog">
                 <div class="lightbox__toolbar">

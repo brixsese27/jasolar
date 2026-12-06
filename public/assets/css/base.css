@@ -1,7 +1,3 @@
-/* ==========================================================================
-   JASOLAR Base Styles, Local Fonts & Browser Surface Polish
-   ========================================================================== */
-
 @font-face {
   font-family: 'Manrope';
   src: url('../fonts/manrope-500.woff2') format('woff2');
@@ -97,7 +93,6 @@ main {
   flex: 1 0 auto;
 }
 
-/* Browser Surface Cohesion */
 ::selection {
   background-color: var(--color-navy-900);
   color: var(--color-gold-400);
@@ -114,7 +109,6 @@ select {
   outline-offset: 2px;
 }
 
-/* Typography Hierarchy */
 h1, h2, h3, h4 {
   margin: 0;
   font-family: var(--font-display);
@@ -204,7 +198,6 @@ button {
   font-variant-numeric: tabular-nums;
 }
 
-/* Utilities */
 .sr-only {
   position: absolute;
   width: 1px;
@@ -250,7 +243,6 @@ button {
   box-shadow: var(--shadow-elevated);
 }
 
-/* CSP-safe honeypot hiding (replaces inline style="display:none") */
 .hp-field {
   position: absolute;
   left: -9999px;
@@ -266,7 +258,6 @@ button {
   display: none !important;
 }
 
-/* Object fit & crop helpers */
 .media-cover {
   width: 100%;
   height: 100%;
@@ -285,16 +276,12 @@ button {
   object-position: 62% 50%;
 }
 
-.object-pos-model {
-  object-position: 76% 12%;
-}
-
 .object-pos-family {
   object-position: 68% 35%;
 }
 
-.object-pos-about-model {
-  object-position: 78% 14%;
+.object-pos-bottom {
+  object-position: bottom center;
 }
 
 .icon {

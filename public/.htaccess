@@ -4,22 +4,14 @@ ServerSignature Off
 <IfModule mod_rewrite.c>
     RewriteEngine On
 
-    # Production HTTPS + canonical host redirect (uncomment ONLY after trusted SSL certificate is confirmed on Z.com)
-    # RewriteCond %{HTTPS} !=on
-    # RewriteRule ^ https://%{HTTP_HOST}%{REQUEST_URI} [L,R=301]
-
-    # Normalize trailing slash on non-directory URLs
     RewriteCond %{REQUEST_FILENAME} !-d
     RewriteCond %{REQUEST_URI} (.+)/$
     RewriteRule ^ %1 [R=301,L]
 
-    # Route sitemap.xml and robots.txt through PHP for environment-aware output
     RewriteRule ^(sitemap\.xml|robots\.txt)$ index.php [L]
 
-    # Block direct access to router.php (used only for PHP built-in dev server)
     RewriteRule ^router\.php$ - [F,L]
 
-    # Route all non-file/non-directory requests cleanly to index.php
     RewriteCond %{REQUEST_FILENAME} !-f
     RewriteCond %{REQUEST_FILENAME} !-d
     RewriteRule ^ index.php [L]

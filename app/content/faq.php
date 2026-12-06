@@ -1,11 +1,6 @@
 <?php
 declare(strict_types=1);
 
-/**
- * Centralized Frequently Asked Questions.
- * Factual, informative explanations free of unverified pricing, timelines, or warranty commitments.
- */
-
 return [
     [
         'id' => 'how-solar-works',

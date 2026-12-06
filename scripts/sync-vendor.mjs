@@ -19,13 +19,11 @@ function copyFile(src, dest) {
   console.log(`Copied: ${path.relative(root, dest)}`);
 }
 
-// 1. GSAP + ScrollTrigger
 const gsapDir = path.join(root, 'node_modules', 'gsap', 'dist');
 const gsapOut = path.join(root, 'public', 'assets', 'vendor', 'gsap');
 copyFile(path.join(gsapDir, 'gsap.min.js'), path.join(gsapOut, 'gsap.min.js'));
 copyFile(path.join(gsapDir, 'ScrollTrigger.min.js'), path.join(gsapOut, 'ScrollTrigger.min.js'));
 
-// 2. Local WOFF2 fonts (latin subset only for performance)
 const fontsOut = path.join(root, 'public', 'assets', 'fonts');
 const fontSpecs = [
   { pkg: '@fontsource/manrope', weights: [500, 600, 700, 800], prefix: 'manrope' },

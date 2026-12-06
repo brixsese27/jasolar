@@ -1,8 +1,3 @@
-/**
- * Optional, privacy-respecting Google Analytics 4 conversion tracking.
- * Inactive by default until measurement ID and privacy consent are configured.
- * Strictly zero PII (never transmits names, emails, phones, addresses, or messages).
- */
 (function () {
   'use strict';
 

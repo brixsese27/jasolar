@@ -1,11 +1,6 @@
-/**
- * Shared interactive controls: accessible FAQ accordion, click-to-load map trigger,
- * and reduced-motion-safe smooth anchor navigation.
- */
 (function () {
   'use strict';
 
-  // Accessible FAQ Accordion
   document.querySelectorAll('[data-accordion]').forEach(function (accordion) {
     const triggers = Array.from(accordion.querySelectorAll('.accordion__trigger'));
 
@@ -54,7 +49,6 @@
     });
   });
 
-  // Optional click-to-load map integration (activates only when verified map URL is configured)
   document.querySelectorAll('[data-map-container]').forEach(function (container) {
     const loadBtn = container.querySelector('[data-map-load-btn]');
     const mapSrc = container.dataset.mapSrc || '';
@@ -73,8 +67,6 @@
     });
   });
 
-  // Pre-warm lazy images quietly after initial page load so rapid scrolling,
-  // anchor jumps, and full-page screenshots never show blank image frames.
   window.addEventListener('load', function () {
     window.setTimeout(function () {
       document.querySelectorAll('img[loading="lazy"]').forEach(function (img) {
@@ -83,7 +75,6 @@
     }, 150);
   });
 
-  // Subnav scroll-spy active pill highlights (Services & Solar Packages pages)
   const subnavLinks = Array.from(document.querySelectorAll('.packages-subnav__link[href^="#"]'));
   if (subnavLinks.length > 0 && 'IntersectionObserver' in window) {
     const sections = subnavLinks
@@ -112,7 +103,6 @@
     }
   }
 
-  // Interactive Monthly Bill Tier Recommender on /packages
   const billFinder = document.querySelector('[data-bill-finder]');
   if (billFinder) {
     const buttons = Array.from(billFinder.querySelectorAll('[data-bill-filter]'));

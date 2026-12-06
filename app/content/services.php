@@ -1,10 +1,6 @@
 <?php
 declare(strict_types=1);
 
-/**
- * Centralized solar services and quotation property types.
- */
-
 $services = [
     'residential-solar' => [
         'slug' => 'residential-solar',

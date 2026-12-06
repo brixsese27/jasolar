@@ -1,12 +1,6 @@
 <?php
 declare(strict_types=1);
 
-/**
- * Front Controller for JASOLAR multi-page corporate website.
- * Supports root deployment and subdirectory XAMPP setups, clean URL routing,
- * dynamic robots.txt & sitemap.xml, and custom 404 responses.
- */
-
 $candidatePaths = [
     dirname(__DIR__) . '/app',
     __DIR__ . '/app',
@@ -43,14 +37,12 @@ if ($bp !== '' && str_starts_with($routePath, $bp)) {
     }
 }
 
-// Redirect /index.php to canonical root
 if ($routePath === '/index.php') {
     $target = url('/') . ($parsedQuery !== '' ? '?' . $parsedQuery : '');
     header('Location: ' . $target, true, 301);
     exit;
 }
 
-// Enforce trailing-slash consistency (strip trailing slash on non-root paths)
 if ($routePath !== '/' && str_ends_with($routePath, '/')) {
     $normalized = rtrim($routePath, '/');
     $target = url($normalized) . ($parsedQuery !== '' ? '?' . $parsedQuery : '');
@@ -58,11 +50,10 @@ if ($routePath !== '/' && str_ends_with($routePath, '/')) {
     exit;
 }
 
-// Dynamic robots.txt
 if ($routePath === '/robots.txt') {
     jasolar_send_security_headers($site, false);
     header('Content-Type: text/plain; charset=utf-8');
-    // Do not block crawling in preview mode so search engines can read meta noindex directives.
+
     echo "User-agent: *\n";
     echo "Allow: /\n";
     if (is_production() && !empty($site['seo']['indexing_enabled'])) {
@@ -71,7 +62,6 @@ if ($routePath === '/robots.txt') {
     exit;
 }
 
-// Dynamic XML sitemap
 if ($routePath === '/sitemap.xml') {
     jasolar_send_security_headers($site, false);
     header('Content-Type: application/xml; charset=utf-8');
@@ -89,7 +79,6 @@ if ($routePath === '/sitemap.xml') {
     exit;
 }
 
-// Allowlisted route map
 $routes = [
     '/' => 'home',
     '/about' => 'about',

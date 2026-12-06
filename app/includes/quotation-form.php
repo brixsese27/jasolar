@@ -1,11 +1,6 @@
 <?php
 declare(strict_types=1);
 
-/**
- * Reusable Solar Quotation Request Form partial.
- * Preselects an allowlisted `?package=` (or legacy `?service=`) parameter safely.
- */
-
 $formConfig = get_form_config('quote');
 $contact = site_config('contact', []);
 $servicesData = load_content('services');

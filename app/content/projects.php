@@ -1,29 +1,9 @@
 <?php
 declare(strict_types=1);
 
-/**
- * Centralized project portfolio definitions.
- * - `verified`: Populate ONLY with authentic, client-approved JASOLAR installation records and photos.
- * - `preview_samples`: Shown ONLY in Preview Mode (`environment === 'preview'`), clearly labeled as
- *   illustrative layout previews and never misrepresented as completed JASOLAR projects.
- */
-
 return [
     'verified' => [
-        // Example schema for future verified installations (Phase 1 & future Phase 2 DB migration):
-        // [
-        //     'id' => 'proj-001',
-        //     'title' => 'Verified Project Title',
-        //     'category' => 'Commercial', // Residential | Commercial
-        //     'project_type' => 'Grid-Tied Rooftop PV',
-        //     'location' => 'Confirmed Municipality/City, Bicol Region',
-        //     'capacity' => 'Confirmed kWp',
-        //     'completion_date' => 'Confirmed Month Year',
-        //     'description' => 'Verified description of installation scope.',
-        //     'image_key' => 'commercial-solar',
-        //     'image_alt' => 'Descriptive alt text',
-        //     'layout' => 'wide', // wide | panoramic
-        // ],
+
     ],
 
     'preview_samples' => [

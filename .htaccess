@@ -1,15 +1,12 @@
 Options -Indexes
 ServerSignature Off
 
-# Protect private directories and developer artifacts when repository root sits inside public_html (e.g. Hostinger Git deploy)
 <IfModule mod_rewrite.c>
     RewriteEngine On
 
-    # Block direct HTTP access to private directories, developer files, and router.php
     RewriteRule ^(app|scripts|tests|docs|reference-assets|node_modules|dist|test-results|playwright-report)(/|$) - [F,L,NC]
     RewriteRule ^(\.git|\.gitignore|package\.json|package-lock\.json|README\.md|public/router\.php|router\.php)(/|$) - [F,L,NC]
 
-    # Route domain root and all clean URLs / static assets cleanly into public/
     RewriteRule ^$ public/index.php [L]
     RewriteCond %{REQUEST_URI} !^/public/
     RewriteRule ^(.*)$ public/$1 [L]

@@ -1,13 +1,6 @@
 <?php
 declare(strict_types=1);
 
-/**
- * Shared document <head>, top utility bar, sticky white corporate header,
- * and accessible mobile navigation drawer.
- *
- * Uses $_hdr* variable names to prevent shadowing view-level variables.
- */
-
 $routeKey = $routeKey ?? 'home';
 $pageMeta = $pageMeta ?? seo_route_defaults($routeKey);
 $extraSchemas = $extraSchemas ?? [];

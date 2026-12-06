@@ -1,9 +1,3 @@
-/**
- * Progressive, performance-conscious hero background video controller.
- * - Keeps the WebP drone poster complete before video playback starts.
- * - Selects ONE variant (desktop 720p vs mobile 480p), respecting reduced-motion and Save-Data.
- * - Suspends offscreen / hidden tabs automatically while playing ambiently without pause chrome.
- */
 (function () {
   'use strict';
 
@@ -69,7 +63,7 @@
             handleUnsupportedPlayback();
             return;
           }
-          // Autoplay blocked by browser power/policy guard: keep static drone poster visible cleanly
+
           video.classList.remove('is-ready');
         });
     } else {

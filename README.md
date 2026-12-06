@@ -1,18 +1,16 @@
-# JASOLAR Corporate Website & Lead Generation Platform
+# JASOLAR Website
 
-Corporate multi-page PHP website for **JASOLAR** (Solar Energy Solutions and EPC Services across the Bicol Region, Philippines).
+Multi-page PHP website for **JASOLAR** (Solar Energy Solutions & Turnkey EPC, Naga City and nearby areas).
 
-See [docs/README.md](docs/README.md) for full architecture, local development, testing, and deployment documentation.
-
-## Quick Local Commands
+## Commands
 
 ```powershell
-# 1. Start local PHP development server (Preview Mode)
+# Start local preview server (http://127.0.0.1:8123/)
 npm run serve:preview
 
-# 2. Run Playwright E2E tests across Chromium, Firefox, and WebKit
+# Run Playwright E2E suite (Chromium, Firefox, WebKit)
 npm run test:e2e
 
-# 3. Build clean production release directory (dist/jasolar-release/)
+# Build clean release package (dist/jasolar-release/)
 npm run build:release
 ```

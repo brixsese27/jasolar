@@ -1,7 +1,3 @@
-/**
- * Sticky header scroll state, accessible mobile drawer navigation,
- * keyboard focus trapping, and smart mobile action bar keyboard clearance.
- */
 (function () {
   'use strict';
 
@@ -141,8 +137,6 @@
     );
   }
 
-  // Hide mobile quick action bar when a user focuses a form input on small screens
-  // so it never obscures mobile keyboards or submit controls.
   if (mobileBar) {
     document.addEventListener('focusin', function (event) {
       if (window.innerWidth >= 768) return;

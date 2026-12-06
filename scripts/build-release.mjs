@@ -1,7 +1,3 @@
-/**
- * Build a clean Z.com cPanel deployment release inside `dist/jasolar-release/`.
- * Excludes all development, testing, source asset, and node_modules files.
- */
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -14,7 +10,6 @@ const releaseDir = path.join(root, 'dist', 'jasolar-release');
 const EXCLUDED_FILES = new Set([
   'router.php',
   'environment.local.php',
-  'environment.local.php.example',
 ]);
 
 function copyFiltered(srcDir, destDir) {

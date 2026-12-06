@@ -1,10 +1,6 @@
 <?php
 declare(strict_types=1);
 
-/**
- * Discreet mobile-only fixed bottom quick action bar (<768px).
- */
-
 $contact = site_config('contact', []);
 ?>
 <nav class="mobile-action-bar" id="mobile-action-bar" aria-label="Quick contact actions">

@@ -1,10 +1,6 @@
 <?php
 declare(strict_types=1);
 
-/**
- * Centralized SEO metadata, Open Graph tags, canonical URLs, and verified-only JSON-LD structured data.
- */
-
 function seo_route_defaults(string $routeKey): array
 {
     $routes = [

@@ -1,6 +1,3 @@
-/**
- * Accessible project lightbox & optional verified-project category filtering.
- */
 (function () {
   'use strict';
 
@@ -164,7 +161,6 @@
     });
   }
 
-  // Category filter buttons (rendered only when >=4 verified projects exist)
   const filterGroup = document.querySelector('[data-project-filters]');
   if (filterGroup) {
     const filterButtons = Array.from(filterGroup.querySelectorAll('[data-filter]'));

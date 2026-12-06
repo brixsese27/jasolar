@@ -8,7 +8,7 @@ $showCtaBand = true;
 
 require APP_PATH . '/includes/header.php';
 ?>
-        <!-- Split Editorial Hero -->
+
         <section class="page-hero" aria-labelledby="about-hero-heading">
             <div class="container">
                 <nav class="breadcrumb" aria-label="Breadcrumb">
@@ -35,7 +35,6 @@ require APP_PATH . '/includes/header.php';
             </div>
         </section>
 
-        <!-- Editorial Storytelling Two-Column Section (Relocated Brand Model Photography) -->
         <section class="section section--ivory" aria-labelledby="company-profile-heading">
             <div class="container">
                 <div class="about-model-split" data-animate="reveal">
@@ -75,7 +74,6 @@ require APP_PATH . '/includes/header.php';
             </div>
         </section>
 
-        <!-- Three Official Corporate Value Propositions + Manifesto Callout -->
         <section class="section section--ocean" aria-labelledby="accountability-heading">
             <div class="container">
                 <div class="section-header" data-animate="reveal">
@@ -106,7 +104,6 @@ require APP_PATH . '/includes/header.php';
             </div>
         </section>
 
-        <!-- Turnkey EPC Discipline (Dark Architectural Band) -->
         <section class="section section--navy" aria-labelledby="about-epc-heading">
             <div class="container">
                 <div class="epc-split">
@@ -139,7 +136,6 @@ require APP_PATH . '/includes/header.php';
             </div>
         </section>
 
-        <!-- Electrical Safety & Commissioning -->
         <section class="section section--silver" aria-labelledby="commissioning-heading">
             <div class="container">
                 <div class="inspection-card" data-animate="reveal">

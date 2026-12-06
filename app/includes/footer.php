@@ -1,13 +1,6 @@
 <?php
 declare(strict_types=1);
 
-/**
- * Shared pre-footer CTA band (optional per page), architectural white corporate footer,
- * midnight navy bottom legal strip, and mobile quick action bar.
- *
- * Uses $_ftr* variable names to prevent shadowing view-level variables.
- */
-
 $showCtaBand = $showCtaBand ?? true;
 $_ftrSite = site_config();
 $_ftrCompany = $_ftrSite['company'] ?? [];

@@ -1,8 +1,3 @@
-/* ==========================================================================
-   JASOLAR Enhanced Editorial Page Compositions
-   ========================================================================== */
-
-/* 1. Homepage Cinematic 30s Drone & Installation Video Hero */
 .hero {
   position: relative;
   display: flex;
@@ -207,7 +202,6 @@
   }
 }
 
-/* 2. Compact Corporate Credibility Strip directly below Hero */
 .credibility-strip {
   position: relative;
   background-color: var(--color-navy-850);
@@ -215,7 +209,6 @@
   border-top: 1px solid var(--color-border-on-dark-strong);
 }
 
-/* 2B. Family Lifestyle Editorial Showcase (Directly Below Credibility Strip) */
 .family-showcase {
   display: grid;
   grid-template-columns: 1fr;
@@ -318,7 +311,6 @@
   margin-top: 0.35rem;
 }
 
-/* About Us Relocated Brand Model Composition (Transparent Cutout Stage) */
 .about-model-split {
   display: grid;
   grid-template-columns: 1fr;
@@ -482,7 +474,6 @@
   color: var(--color-text-muted-on-dark);
 }
 
-/* 3. Editorial Company Introduction Split + Value Pillars */
 .about-intro-split {
   display: grid;
   grid-template-columns: 1fr;
@@ -615,7 +606,6 @@
   color: var(--color-ink);
 }
 
-/* 3. Editorial Alternating Solutions Rows & Layered Media Frames */
 .solutions-stack {
   display: grid;
   gap: clamp(2.5rem, 4.5vw, 3.75rem);
@@ -762,7 +752,6 @@
   }
 }
 
-/* 4. About JASOLAR & EPC Pillars Band */
 .epc-split {
   display: grid;
   grid-template-columns: 1fr;
@@ -863,7 +852,6 @@
   color: var(--color-text-muted-on-dark);
 }
 
-/* 5. Consultation & Installation Process Track */
 .process-track {
   position: relative;
   display: grid;
@@ -1036,7 +1024,6 @@
   border-top: 1px solid var(--color-border);
 }
 
-/* 6. Project Showcase (Curated Architectural Portfolio) */
 .project-showcase {
   display: grid;
   gap: 2.5rem;
@@ -1268,7 +1255,6 @@
   gap: 1rem;
 }
 
-/* 7. Why Solar & Two-Column FAQ Splits */
 .why-solar-split,
 .faq-split {
   display: grid;
@@ -1351,7 +1337,6 @@
   color: var(--color-ink);
 }
 
-/* 8. Lead Generation Pre-Footer CTA Band (Executive Solar Model Stage) */
 .cta-band {
   position: relative;
   overflow: hidden;
@@ -1544,7 +1529,6 @@
   border-radius: var(--radius-sm);
 }
 
-/* Inner Page Split Editorial Heroes */
 .page-hero {
   position: relative;
   overflow: hidden;
@@ -1662,7 +1646,6 @@
   max-width: 58ch;
 }
 
-/* About Commissioning Card (honoring 704x352 2:1 constraint) */
 .inspection-card {
   display: grid;
   grid-template-columns: 1fr;
@@ -1695,7 +1678,6 @@
   object-fit: cover;
 }
 
-/* Contact & Request Quote Layouts */
 .contact-layout,
 .quote-layout {
   display: grid;
@@ -1919,7 +1901,6 @@ a.contact-channel__value:hover {
   color: var(--color-ink-muted);
 }
 
-/* Privacy Policy Prose */
 .legal-prose {
   display: grid;
   gap: 2rem;
@@ -1977,7 +1958,6 @@ a.contact-channel__value:hover {
   font-weight: 700;
 }
 
-/* 404 Page */
 .not-found-box {
   max-width: 38rem;
   padding-block: clamp(3rem, 7vw, 5.5rem);
@@ -1991,10 +1971,6 @@ a.contact-channel__value:hover {
   color: var(--color-gold-700);
   margin-bottom: 0.75rem;
 }
-
-/* ==========================================================================
-   V3 Editorial About, Home Package Preview & Consultative Packages
-   ========================================================================== */
 
 .about-subhead {
   margin-top: 0.75rem;
@@ -2117,7 +2093,6 @@ a.contact-channel__value:hover {
   color: var(--color-text-muted-on-dark);
 }
 
-/* Home Packages Preview */
 .home-pkg-header {
   display: flex;
   flex-direction: column;
@@ -2241,7 +2216,6 @@ a.contact-channel__value:hover {
   border-top: 1px solid var(--color-border);
 }
 
-/* Packages Pill Category Subnav (Navy-Dominant with Solar Gold Active Selection) */
 .packages-subnav {
   background-color: var(--color-navy-850);
   border-bottom: 1px solid var(--color-border-on-dark-strong);
@@ -2291,7 +2265,6 @@ a.contact-channel__value:hover {
   background-color: var(--color-navy-900);
 }
 
-/* Interactive Monthly Bill Tier Recommender Bar */
 .bill-finder {
   margin-bottom: 1.75rem;
   padding: 1.25rem 1.45rem;
@@ -2366,7 +2339,6 @@ a.contact-channel__value:hover {
   opacity: 0.5;
 }
 
-/* Packages Intro Split (3:2 constrained media) */
 .pkg-intro-split {
   display: grid;
   grid-template-columns: 1fr;
@@ -2451,7 +2423,6 @@ a.contact-channel__value:hover {
   color: var(--color-gold-700);
 }
 
-/* Responsive Package Table -> Stacked Mobile Cards (<960px) */
 .pkg-table-wrap {
   width: 100%;
   border-radius: var(--radius-lg);
@@ -2671,7 +2642,6 @@ a.contact-channel__value:hover {
   }
 }
 
-/* Package Inclusions Grid */
 .inclusions-grid {
   display: grid;
   grid-template-columns: 1fr;
@@ -2736,7 +2706,6 @@ a.contact-channel__value:hover {
   color: var(--color-text-muted-on-dark);
 }
 
-/* Selected Package Highlight on Quotation Form */
 .selected-pkg-notice {
   display: flex;
   align-items: flex-start;

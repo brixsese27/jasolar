@@ -24,7 +24,7 @@ foreach ($activeServices as $svc) {
 $showCtaBand = true;
 require APP_PATH . '/includes/header.php';
 ?>
-        <!-- Split Editorial Hero -->
+
         <section class="page-hero" aria-labelledby="services-hero-heading">
             <div class="container">
                 <nav class="breadcrumb" aria-label="Breadcrumb">
@@ -50,7 +50,6 @@ require APP_PATH . '/includes/header.php';
             </div>
         </section>
 
-        <!-- Service Category Subnav -->
         <nav class="packages-subnav" aria-label="Service categories">
             <div class="container packages-subnav__inner">
 <?php foreach ($activeServices as $svc): ?>
@@ -60,7 +59,6 @@ require APP_PATH . '/includes/header.php';
             </div>
         </nav>
 
-        <!-- Distinct Alternating Service Sections -->
 <?php foreach ($activeServices as $idx => $service): ?>
 <?php
     $isDark = ($idx === 1);
@@ -108,7 +106,6 @@ require APP_PATH . '/includes/header.php';
         </section>
 <?php endforeach; ?>
 
-        <!-- Packages & Consultation Banner -->
         <section class="section section--ocean" aria-labelledby="services-packages-preview-heading">
             <div class="container">
                 <div class="projects-empty-showcase" data-animate="reveal">

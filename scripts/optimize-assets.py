@@ -1,9 +1,3 @@
-"""
-Optimize JASOLAR logo, favicons, Open Graph image, and reference photography
-into production-ready WebP / PNG / ICO / JPG assets and generate
-app/config/media-manifest.php.
-"""
-
 from __future__ import annotations
 
 import os
@@ -24,7 +18,6 @@ BRAND_DIR.mkdir(parents=True, exist_ok=True)
 PHOTOS_DIR.mkdir(parents=True, exist_ok=True)
 MANIFEST_PATH.parent.mkdir(parents=True, exist_ok=True)
 
-
 def resolve_ref_file(name: str) -> Path:
     direct = REF_DIR / name
     if direct.exists():
@@ -33,7 +26,6 @@ def resolve_ref_file(name: str) -> Path:
     if alt.exists():
         return alt
     return direct
-
 
 def trim_rgba(img: Image.Image, margin: int = 8) -> Image.Image:
     bbox = img.getbbox()
@@ -45,14 +37,12 @@ def trim_rgba(img: Image.Image, margin: int = 8) -> Image.Image:
     bottom = min(img.height, bbox[3] + margin)
     return img.crop((left, top, right, bottom))
 
-
 def resize_to_width(img: Image.Image, target_width: int) -> Image.Image:
     if target_width >= img.width:
         return img.copy()
     ratio = target_width / float(img.width)
     target_height = max(1, round(img.height * ratio))
     return img.resize((target_width, target_height), Image.Resampling.LANCZOS)
-
 
 def process_branding() -> None:
     logo_path = REF_DIR / "Radiant JA Solar Logo.png"
@@ -61,20 +51,16 @@ def process_branding() -> None:
 
     raw_logo = Image.open(logo_path).convert("RGBA")
 
-    # 1. Full logo (with tagline)
     full_trimmed = trim_rgba(raw_logo, margin=10)
     full_resized = resize_to_width(full_trimmed, 640)
-    full_resized.save(BRAND_DIR / "jasolar-logo-full.webp", "WEBP", quality=92, method=6)
     full_resized.save(BRAND_DIR / "jasolar-logo-full.png", "PNG", optimize=True)
 
-    # 2. Mark only (sunburst + JA + SOLAR, cropped cleanly above the tagline at y=795)
     mark_crop = raw_logo.crop((0, 0, raw_logo.width, 795))
     mark_trimmed = trim_rgba(mark_crop, margin=10)
     mark_resized = resize_to_width(mark_trimmed, 440)
     mark_resized.save(BRAND_DIR / "jasolar-logo-mark.webp", "WEBP", quality=92, method=6)
     mark_resized.save(BRAND_DIR / "jasolar-logo-mark.png", "PNG", optimize=True)
 
-    # 3. Favicons & App Icons on clean white surface for universal light/dark tab contrast
     def make_square_icon(size: int, radius_ratio: float = 0.18) -> Image.Image:
         canvas = Image.new("RGBA", (size, size), (0, 0, 0, 0))
         mask = Image.new("L", (size, size), 0)
@@ -109,14 +95,12 @@ def process_branding() -> None:
     icon_192.save(BRAND_DIR / "icon-192.png", "PNG", optimize=True)
     icon_512.save(BRAND_DIR / "icon-512.png", "PNG", optimize=True)
 
-    # Multi-size favicon.ico
     icon_48.save(
         PUBLIC_DIR / "favicon.ico",
         format="ICO",
         sizes=[(16, 16), (32, 32), (48, 48)],
     )
 
-    # 4. Open Graph social image (1200x630) using hero-solar-drone (fallback hero-solar) + clean white brand plate
     hero_path = resolve_ref_file("hero-solar-drone.png")
     if not hero_path.exists():
         hero_path = resolve_ref_file("hero-solar.png")
@@ -129,7 +113,6 @@ def process_branding() -> None:
     top = (rh - target_h) // 2
     og_bg = hero_scaled.crop((left, top, left + target_w, top + target_h))
 
-    # Left directional navy scrim for clean brand contrast
     scrim = Image.new("RGBA", (target_w, target_h), (0, 0, 0, 0))
     scrim_draw = ImageDraw.Draw(scrim)
     for x in range(720):
@@ -137,7 +120,6 @@ def process_branding() -> None:
         scrim_draw.line([(x, 0), (x, target_h)], fill=(11, 25, 44, alpha))
     og_comp = Image.alpha_composite(og_bg, scrim)
 
-    # Clean white architectural brand card on left
     plate_w, plate_h = 460, 350
     plate_x, plate_y = 64, (target_h - plate_h) // 2
     plate = Image.new("RGBA", (target_w, target_h), (0, 0, 0, 0))
@@ -147,14 +129,13 @@ def process_branding() -> None:
         radius=12,
         fill=(255, 255, 255, 248),
     )
-    # Thin solar gold top accent rule inside plate
+
     plate_draw.rectangle(
         [(plate_x + 36, plate_y + 28), (plate_x + 116, plate_y + 32)],
         fill=(242, 183, 5, 255),
     )
     og_comp = Image.alpha_composite(og_comp, plate)
 
-    # Place full logo cleanly centered in plate
     logo_max_w = plate_w - 72
     logo_max_h = plate_h - 80
     lscale = min(logo_max_w / full_trimmed.width, logo_max_h / full_trimmed.height)
@@ -167,9 +148,8 @@ def process_branding() -> None:
     og_comp.convert("RGB").save(BRAND_DIR / "og-jasolar.jpg", "JPEG", quality=88, optimize=True)
     print(f"Brand assets generated: full={full_resized.size}, mark={mark_resized.size}")
 
-
 def extract_model_cutout(src_path: Path) -> Image.Image:
-    """Create a transparent studio cutout of the JASOLAR brand model without background."""
+
     bgr = cv2.imread(str(src_path), cv2.IMREAD_COLOR)
     if bgr is None:
         raise FileNotFoundError(f"Missing reference photo: {src_path}")
@@ -252,7 +232,7 @@ def extract_model_cutout(src_path: Path) -> Image.Image:
         dtype=np.int32,
     )
     cv2.fillPoly(mask, [poly_core], cv2.GC_FGD)
-    # Exclude lower-right solar panel triangle peeking beside navy torso hip
+
     cv2.fillPoly(
         mask,
         [np.array([[608, 805], [775, 805], [775, 911], [585, 911]], dtype=np.int32)],
@@ -300,7 +280,6 @@ def extract_model_cutout(src_path: Path) -> Image.Image:
     pil_rgba.save(REF_DIR / "hero-jasolar-model-cutout.png", "PNG", optimize=True)
     return pil_rgba
 
-
 def process_photos() -> dict[str, dict]:
     specs = {
         "hero-solar-drone": {
@@ -312,11 +291,6 @@ def process_photos() -> dict[str, dict]:
             "source": "solar-family-lifestyle.png",
             "widths": [640, 1024, 1600],
             "object_position": "object-pos-family",
-        },
-        "hero-jasolar-model": {
-            "source": "hero-jasolar-model.png",
-            "widths": [640, 1024, 1672],
-            "object_position": "object-pos-model",
         },
         "hero-jasolar-model-cutout": {
             "source": "hero-jasolar-model.png",
@@ -434,7 +408,6 @@ def process_photos() -> dict[str, dict]:
 
     return manifest
 
-
 def write_php_manifest(manifest: dict[str, dict]) -> None:
     lines = [
         "<?php",
@@ -462,7 +435,6 @@ def write_php_manifest(manifest: dict[str, dict]) -> None:
 
     MANIFEST_PATH.write_text("\n".join(lines), encoding="utf-8")
     print(f"Wrote manifest: {MANIFEST_PATH}")
-
 
 if __name__ == "__main__":
     process_branding()

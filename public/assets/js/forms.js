@@ -1,7 +1,3 @@
-/**
- * Reusable inquiry & quotation validation and FormSubmit.co AJAX submission engine.
- * Decoupled transport layer so Phase 2 can replace FormSubmit with an internal API cleanly.
- */
 (function () {
   'use strict';
 
@@ -197,10 +193,6 @@
     return data;
   }
 
-  /**
-   * Transport adapter: FormSubmit.co AJAX endpoint.
-   * Rejects immediately on timeout without retrying to prevent duplicate inquiries.
-   */
   async function submitViaFormSubmit(endpoint, payload, timeoutMs) {
     const controller = new AbortController();
     const timer = window.setTimeout(function () {
@@ -457,7 +449,6 @@
 
   document.querySelectorAll('[data-jasolar-form]').forEach(initForm);
 
-  // Sync selected-package highlight banner if customer changes Interested Solar Package dropdown
   const pkgSelect = document.getElementById('quote-package');
   const pkgBanner = document.getElementById('selected-package-banner');
   if (pkgSelect && pkgBanner) {

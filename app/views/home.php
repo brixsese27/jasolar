@@ -6,7 +6,6 @@ $servicesData = load_content('services');
 $packagesContent = load_content('packages');
 $projectsData = load_content('projects');
 $faqItems = load_content('faq');
-$testimonialsData = load_content('testimonials');
 
 $siteCompany = site_config('company', []);
 $activeServices = array_values(array_filter($servicesData['items'] ?? [], static fn(array $s): bool => !empty($s['enabled'])));
@@ -29,7 +28,7 @@ require APP_PATH . '/includes/header.php';
 $hero = $companyContent['hero'] ?? [];
 $aboutOfficial = $companyContent['about_official'] ?? [];
 ?>
-        <!-- Section 1: Cinematic 30s Drone & Installation Video Hero -->
+
         <section class="hero" aria-labelledby="hero-heading">
             <div class="hero__media">
                 <?= render_picture($heroPosterKey, (string) ($hero['image_alt'] ?? 'Illustrative aerial drone view of a sunlit rooftop solar array'), [
@@ -82,7 +81,6 @@ $aboutOfficial = $companyContent['about_official'] ?? [];
             </div>
         </section>
 
-        <!-- Section 2: Compact Corporate Credibility Strip -->
         <section class="credibility-strip" aria-label="Corporate credibility overview">
             <div class="container">
                 <div class="credibility-strip__grid">
@@ -118,7 +116,6 @@ $aboutOfficial = $companyContent['about_official'] ?? [];
             </div>
         </section>
 
-        <!-- Section 3: Happy Family Lifestyle Showcase -->
         <section class="section section--navy section--compact" aria-labelledby="family-lifestyle-heading">
             <div class="container">
                 <article class="family-showcase" data-animate="reveal">
@@ -152,7 +149,6 @@ $aboutOfficial = $companyContent['about_official'] ?? [];
             </div>
         </section>
 
-        <!-- Section 4: Company Introduction & Value Propositions -->
         <section class="section section--ivory" aria-labelledby="value-heading">
             <div class="container">
                 <div class="about-intro-split">
@@ -198,7 +194,6 @@ $aboutOfficial = $companyContent['about_official'] ?? [];
             </div>
         </section>
 
-        <!-- Section 5: Turnkey Solar Packages Preview (Directs to /packages for full specs) -->
         <section class="section section--ocean" aria-labelledby="home-packages-heading">
             <div class="container">
                 <div class="home-pkg-header" data-animate="reveal">
@@ -282,7 +277,6 @@ $aboutOfficial = $companyContent['about_official'] ?? [];
             </div>
         </section>
 
-        <!-- Section 6: Solar Energy Solutions Showcase -->
         <section class="section section--silver" aria-labelledby="solutions-heading">
             <div class="container">
                 <div class="section-header" data-animate="reveal">
@@ -332,7 +326,6 @@ $aboutOfficial = $companyContent['about_official'] ?? [];
             </div>
         </section>
 
-        <!-- Section 7: Unified Turnkey Solar EPC Methodology & Installation Process -->
         <section class="section section--navy" aria-labelledby="epc-heading">
             <div class="container">
                 <div class="epc-split">
@@ -395,7 +388,7 @@ $aboutOfficial = $companyContent['about_official'] ?? [];
                 </div>
 
                 <div class="process-media-pair" data-animate="reveal">
-                    <figure class="process-media-box process-media-box--consultation">
+                    <figure class="process-media-box">
                         <div class="process-media-box__frame">
                             <?= render_picture('solar-consultation', 'Illustrative solar consultation reviewing rooftop array layout on laptop', [
                                 'loading' => 'eager',
@@ -419,7 +412,6 @@ $aboutOfficial = $companyContent['about_official'] ?? [];
             </div>
         </section>
 
-        <!-- Section 8: Premium Image-Led Project Showcase -->
 <?php if (!empty($displayProjects)): ?>
         <section class="section section--ocean" aria-labelledby="projects-heading">
             <div class="container">
@@ -538,7 +530,6 @@ $aboutOfficial = $companyContent['about_official'] ?? [];
         </section>
 <?php endif; ?>
 
-        <!-- Section 9: Two-Column FAQ Layout -->
         <section class="section section--ivory" aria-labelledby="faq-heading">
             <div class="container faq-split">
                 <div class="faq-split__intro" data-animate="reveal">

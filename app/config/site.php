@@ -1,10 +1,6 @@
 <?php
 declare(strict_types=1);
 
-/**
- * Centralized JASOLAR business, contact, branding, SEO, security, and feature configuration.
- */
-
 $env = $GLOBALS['jasolar_env'] ?? require __DIR__ . '/environment.php';
 $isProduction = ($env['mode'] === 'production');
 
@@ -47,7 +43,7 @@ $config = [
                 'full' => '26 Malubago, Sipocot, Camarines Sur 4408',
             ],
         ],
-        'address' => null, // Kept null unless single primary customer-facing office is designated
+        'address' => null,
         'operating_hours' => null,
         'map_embed_url' => null,
         'confirmed_service_areas' => ['Naga City and nearby areas'],
@@ -62,7 +58,6 @@ $config = [
     'branding' => [
         'logo_mark' => 'assets/images/brand/jasolar-logo-mark.webp',
         'logo_mark_fallback' => 'assets/images/brand/jasolar-logo-mark.png',
-        'logo_full' => 'assets/images/brand/jasolar-logo-full.webp',
         'logo_full_fallback' => 'assets/images/brand/jasolar-logo-full.png',
         'og_image' => 'assets/images/brand/og-jasolar.jpg',
         'favicon_ico' => 'favicon.ico',
@@ -73,7 +68,7 @@ $config = [
     ],
 
     'social' => [
-        // Populate with full https:// URLs only when official pages are confirmed.
+
         'facebook' => null,
         'messenger' => null,
         'instagram' => null,
@@ -100,7 +95,7 @@ $config = [
     ],
 
     'seo' => [
-        // Automatically enabled in production; explicit preview mode stays noindex.
+
         'indexing_enabled' => $isProduction,
         'default_locale' => 'en_PH',
     ],
@@ -111,13 +106,12 @@ $config = [
 
     'features' => [
         'show_preview_projects' => !$isProduction,
-        'show_testimonials' => false,
         'show_pricing' => false,
         'content_approved' => $isProduction,
     ],
 
     'assets' => [
-        'version' => '2.1.0',
+        'version' => '2.1.1',
     ],
 
     'media' => [

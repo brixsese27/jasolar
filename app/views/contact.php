@@ -8,7 +8,7 @@ $showCtaBand = false;
 
 require APP_PATH . '/includes/header.php';
 ?>
-        <!-- Split Editorial Hero -->
+
         <section class="page-hero" aria-labelledby="contact-hero-heading">
             <div class="container">
                 <nav class="breadcrumb" aria-label="Breadcrumb">

@@ -1,11 +1,6 @@
 <?php
 declare(strict_types=1);
 
-/**
- * Core application helper functions: escaping, URL generation, responsive WebP rendering,
- * input allowlisting, and FormSubmit integration configuration.
- */
-
 function site_config(?string $dotPath = null, mixed $default = null): mixed
 {
     $site = $GLOBALS['jasolar_site'] ?? [];
@@ -106,7 +101,7 @@ function load_content(string $name): array
         return $cache[$name];
     }
 
-    $allowed = ['company', 'services', 'packages', 'projects', 'faq', 'testimonials'];
+    $allowed = ['company', 'services', 'packages', 'projects', 'faq'];
     if (!in_array($name, $allowed, true)) {
         return [];
     }
@@ -127,10 +122,6 @@ function media_info(string $key): ?array
     return isset($manifest[$key]) && is_array($manifest[$key]) ? $manifest[$key] : null;
 }
 
-/**
- * Render an optimized responsive WebP <picture> element with explicit dimensions
- * to prevent CLS, or a graceful architectural fallback if an asset is missing.
- */
 function render_picture(string $key, string $alt, array $options = []): string
 {
     $info = media_info($key);
@@ -187,10 +178,6 @@ function render_picture(string $key, string $alt, array $options = []): string
     return $html;
 }
 
-/**
- * Validate and return an allowlisted quotation package slug from URL query input.
- * Safely maps legacy `?service=` parameters if `?package=` is omitted.
- */
 function resolve_allowed_package(?string $rawPackage, ?string $legacyService = null): string
 {
     $packagesData = load_content('packages');
@@ -224,10 +211,6 @@ function resolve_allowed_service(?string $raw): string
     return resolve_allowed_package(null, $raw);
 }
 
-/**
- * Determine FormSubmit AJAX runtime mode and sanitized public attributes.
- * Never exposes private tokens or sends live inquiries from unconfigured/preview builds.
- */
 function get_form_config(string $formType): array
 {
     $fs = site_config('formsubmit', []);
@@ -285,9 +268,6 @@ function get_form_config(string $formType): array
     ];
 }
 
-/**
- * Return only valid, confirmed https:// social media links.
- */
 function get_active_social_links(): array
 {
     $labels = [

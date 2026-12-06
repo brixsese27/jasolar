@@ -13,7 +13,7 @@ $disclaimer = (string) ($packagesContent['disclaimer'] ?? '');
 $showCtaBand = true;
 require APP_PATH . '/includes/header.php';
 ?>
-        <!-- Split Editorial Page Hero -->
+
         <section class="page-hero" aria-labelledby="packages-hero-heading">
             <div class="container">
                 <nav class="breadcrumb" aria-label="Breadcrumb">
@@ -49,7 +49,6 @@ require APP_PATH . '/includes/header.php';
             </div>
         </section>
 
-        <!-- Accessible Category Navigation -->
         <nav class="packages-subnav" aria-label="Package categories">
             <div class="container packages-subnav__inner">
                 <a class="packages-subnav__link" href="#hybrid-packages">Hybrid Packages</a>
@@ -60,7 +59,6 @@ require APP_PATH . '/includes/header.php';
             </div>
         </nav>
 
-        <!-- Hybrid Solar Packages -->
         <section id="hybrid-packages" class="section section--ivory" aria-labelledby="hybrid-heading">
             <div class="container">
                 <div class="pkg-intro-split" data-animate="reveal">
@@ -154,7 +152,6 @@ require APP_PATH . '/includes/header.php';
             </div>
         </section>
 
-        <!-- Grid-Tie Solar Packages -->
         <section id="grid-tie-packages" class="section section--silver" aria-labelledby="grid-tie-heading">
             <div class="container">
                 <div class="pkg-intro-split pkg-intro-split--reversed" data-animate="reveal">
@@ -225,7 +222,6 @@ require APP_PATH . '/includes/header.php';
             </div>
         </section>
 
-        <!-- Custom Off-Grid, Commercial & Farm Solar EPC -->
         <section id="custom-epc" class="section section--ocean" aria-labelledby="custom-epc-heading">
             <div class="container">
                 <div class="section-header" data-animate="reveal">
@@ -267,7 +263,6 @@ require APP_PATH . '/includes/header.php';
             </div>
         </section>
 
-        <!-- Included in Every JASOLAR Package -->
         <section id="package-inclusions" class="section section--navy" aria-labelledby="inclusions-heading">
             <div class="container">
                 <div class="section-header" data-animate="reveal">
@@ -290,7 +285,6 @@ require APP_PATH . '/includes/header.php';
             </div>
         </section>
 
-        <!-- Package FAQs (Two-Column Layout) -->
         <section id="packages-faq" class="section section--ivory" aria-labelledby="packages-faq-heading">
             <div class="container faq-split">
                 <div class="faq-split__intro" data-animate="reveal">

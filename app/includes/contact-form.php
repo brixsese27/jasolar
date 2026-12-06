@@ -1,11 +1,6 @@
 <?php
 declare(strict_types=1);
 
-/**
- * Reusable Direct Contact / General Inquiry Form partial.
- * Connects to FormSubmit.co AJAX endpoint via public/assets/js/forms.js.
- */
-
 $formConfig = get_form_config('contact');
 $contact = site_config('contact', []);
 $sourcePath = $pageMeta['path'] ?? '/contact';
