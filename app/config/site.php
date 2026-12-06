@@ -107,7 +107,7 @@ $config = [
     'features' => [
         'show_preview_projects' => !$isProduction,
         'show_preview_testimonials' => !$isProduction,
-        'show_testimonials_in_production' => false,
+        'show_testimonials_in_production' => true,
         'show_pricing' => false,
         'content_approved' => $isProduction,
     ],

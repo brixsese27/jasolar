@@ -13,7 +13,7 @@ test.describe('Customer Testimonials V10', () => {
     });
 
     await page.setViewportSize({ width: 1440, height: 900 });
-    await page.goto('/', { waitUntil: 'networkidle' });
+    await page.goto('/');
 
     const section = page.locator('#testimonials');
     await expect(section).toBeVisible();
@@ -207,22 +207,80 @@ test.describe('Customer Testimonials V10', () => {
     await noJsContext.close();
   });
 
-  test('Production build withholds unapproved testimonials until client publication approval', async ({ request }) => {
+  test('Dedicated /testimonials page, navbar spacing, topic filters, and avatar badges work cleanly', async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await page.goto('/testimonials');
+
+    const activeNav = page.locator('.site-nav__link[aria-current="page"]');
+    await expect(activeNav).toHaveCount(1);
+    await expect(activeNav).toHaveText('Testimonials');
+
+    for (const navWidth of [1120, 1280, 1440]) {
+      await page.setViewportSize({ width: navWidth, height: 900 });
+      await page.waitForTimeout(80);
+      const navMetrics = await page.evaluate(() => {
+        const nav = document.querySelector('.site-nav');
+        const links = Array.from(document.querySelectorAll('.site-nav__link'));
+        const heights = links.map((el) => el.getBoundingClientRect().height);
+        const tops = links.map((el) => Math.round(el.getBoundingClientRect().top));
+        return {
+          navVisible: nav ? getComputedStyle(nav).display !== 'none' : false,
+          uniqueTops: new Set(tops).size,
+          maxHeight: Math.max(...heights),
+          overflow: document.documentElement.scrollWidth > window.innerWidth,
+        };
+      });
+      expect(navMetrics.navVisible, `Nav hidden at ${navWidth}px`).toBe(true);
+      expect(navMetrics.uniqueTops, `Nav wrapped at ${navWidth}px`).toBe(1);
+      expect(navMetrics.maxHeight, `Link wrapped at ${navWidth}px`).toBeLessThan(54);
+      expect(navMetrics.overflow, `Header overflow at ${navWidth}px`).toBe(false);
+    }
+
+    await expect(page.locator('#testimonials-page-heading')).toHaveText('Trusted by the People We Power.');
+    await expect(page.locator('[data-testimonials-grid] .testimonial-card')).toHaveCount(16);
+    await expect(page.locator('[data-testimonials-grid] .testimonial-card__avatar-badge')).toHaveCount(16);
+
+    await page.locator('[data-testimonials-filter="engineering"]').click();
+    await expect(page.locator('[data-testimonials-filter="engineering"]')).toHaveAttribute('aria-pressed', 'true');
+    await expect(page.locator('[data-testimonials-grid] .testimonial-card:visible')).toHaveCount(4);
+
+    await page.locator('[data-testimonials-filter="pricing"]').click();
+    await expect(page.locator('[data-testimonials-grid] .testimonial-card:visible')).toHaveCount(3);
+
+    await page.locator('[data-testimonials-filter="all"]').click();
+    await expect(page.locator('[data-testimonials-grid] .testimonial-card:visible')).toHaveCount(16);
+  });
+
+  test('Production build serves approved testimonials on Homepage, About Us, and /testimonials without Review JSON-LD', async ({ request }) => {
     const homeRes = await request.get('http://127.0.0.1:8125/');
     expect(homeRes.status()).toBe(200);
-    expect(await homeRes.text()).not.toContain('id="testimonials"');
+    const homeHtml = await homeRes.text();
+    expect(homeHtml).toContain('id="testimonials"');
+    expect(homeHtml).not.toContain('aggregateRating');
 
     const aboutRes = await request.get('http://127.0.0.1:8125/about');
     expect(aboutRes.status()).toBe(200);
-    expect(await aboutRes.text()).not.toContain('id="about-testimonials"');
+    expect(await aboutRes.text()).toContain('id="about-testimonials"');
+
+    const pageRes = await request.get('http://127.0.0.1:8125/testimonials');
+    expect(pageRes.status()).toBe(200);
+    const pageHtml = await pageRes.text();
+    expect(pageHtml).toContain('id="all-testimonials-heading"');
+    expect(pageHtml).not.toContain('Development Preview');
+    expect(pageHtml).not.toContain('aggregateRating');
   });
 
   test('Capture testimonial screenshots on Chromium for visual inspection', async ({ page, browserName }) => {
     test.skip(browserName !== 'chromium', 'Screenshots captured once via Chromium');
     fs.mkdirSync(SCREENSHOT_DIR, { recursive: true });
 
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await page.goto('/testimonials', { waitUntil: 'networkidle' });
+    await page.waitForTimeout(350);
+    await page.locator('#site-header').screenshot({ path: path.join(SCREENSHOT_DIR, 'header-desktop-1280.png') });
+
     await page.setViewportSize({ width: 1440, height: 900 });
-    await page.goto('/', { waitUntil: 'networkidle' });
+    await page.goto('/');
     const section = page.locator('#testimonials');
     await section.scrollIntoViewIfNeeded();
     await page.waitForTimeout(550);
@@ -249,5 +307,31 @@ test.describe('Customer Testimonials V10', () => {
     await aboutSection.scrollIntoViewIfNeeded();
     await page.waitForTimeout(550);
     await aboutSection.screenshot({ path: path.join(SCREENSHOT_DIR, 'about-testimonials-1440.png') });
+
+    await page.goto('/testimonials', { waitUntil: 'networkidle' });
+    await page.evaluate(async () => {
+      const maxY = document.body.scrollHeight;
+      for (let y = 0; y <= maxY; y += 500) {
+        window.scrollTo(0, y);
+        await new Promise((r) => setTimeout(r, 120));
+      }
+      window.scrollTo(0, maxY);
+      await new Promise((r) => setTimeout(r, 350));
+      window.scrollTo(0, 0);
+      await new Promise((r) => setTimeout(r, 200));
+    });
+    await page.screenshot({ path: path.join(SCREENSHOT_DIR, 'testimonials-page-desktop-1440.png'), fullPage: true });
+
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.evaluate(async () => {
+      const maxY = document.body.scrollHeight;
+      for (let y = 0; y <= maxY; y += 500) {
+        window.scrollTo(0, y);
+        await new Promise((r) => setTimeout(r, 100));
+      }
+      window.scrollTo(0, 0);
+      await new Promise((r) => setTimeout(r, 200));
+    });
+    await page.screenshot({ path: path.join(SCREENSHOT_DIR, 'testimonials-page-mobile-390.png'), fullPage: true });
   });
 });

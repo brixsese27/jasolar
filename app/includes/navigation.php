@@ -7,6 +7,7 @@ $navItems = [
     ['key' => 'services', 'label' => 'Services', 'path' => '/services'],
     ['key' => 'packages', 'label' => 'Solar Packages', 'path' => '/packages'],
     ['key' => 'projects', 'label' => 'Projects', 'path' => '/projects'],
+    ['key' => 'testimonials', 'label' => 'Testimonials', 'path' => '/testimonials'],
     ['key' => 'contact', 'label' => 'Contact', 'path' => '/contact'],
 ];
 

@@ -65,7 +65,7 @@ if ($routePath === '/robots.txt') {
 if ($routePath === '/sitemap.xml') {
     jasolar_send_security_headers($site, false);
     header('Content-Type: application/xml; charset=utf-8');
-    $publicRoutes = ['/', '/about', '/services', '/packages', '/projects', '/contact', '/request-quote', '/privacy-policy'];
+    $publicRoutes = ['/', '/about', '/services', '/packages', '/projects', '/testimonials', '/contact', '/request-quote', '/privacy-policy'];
     $lastMod = gmdate('Y-m-d');
     echo '<?xml version="1.0" encoding="UTF-8"?>' . "\n";
     echo '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">' . "\n";
@@ -85,6 +85,7 @@ $routes = [
     '/services' => 'services',
     '/packages' => 'packages',
     '/projects' => 'projects',
+    '/testimonials' => 'testimonials',
     '/contact' => 'contact',
     '/request-quote' => 'request-quote',
     '/privacy-policy' => 'privacy-policy',

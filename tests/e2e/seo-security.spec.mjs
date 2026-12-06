@@ -1,6 +1,6 @@
 import { test, expect } from '@playwright/test';
 
-const PUBLIC_ROUTES = ['/', '/about', '/services', '/packages', '/projects', '/contact', '/request-quote', '/privacy-policy'];
+const PUBLIC_ROUTES = ['/', '/about', '/services', '/packages', '/projects', '/testimonials', '/contact', '/request-quote', '/privacy-policy'];
 
 test.describe('SEO & Security Verification', () => {
   test('All public pages have unique titles, unique descriptions, single H1, canonical, and valid JSON-LD', async ({ page }) => {

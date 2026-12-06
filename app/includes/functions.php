@@ -390,3 +390,77 @@ function get_display_testimonials(): array
         'all' => array_merge($featured, $remaining),
     ];
 }
+
+function render_testimonial_card(array $item, array $attrs = []): string
+{
+    $id = (int) ($item['id'] ?? 0);
+    $name = trim((string) ($item['reviewer_name'] ?? ''));
+    $attribution = $name !== '' ? $name : trim((string) ($item['attribution_label'] ?? 'Customer Feedback'));
+    $isPreInstall = !empty($item['is_pre_installation']);
+    $theme = trim((string) ($item['theme'] ?? ''));
+    $systemType = trim((string) ($item['system_type'] ?? ''));
+    $highlightBadge = trim((string) ($item['highlight_badge'] ?? ''));
+    $avatarIcon = trim((string) ($item['avatar_icon'] ?? ($isPreInstall ? 'clipboard-check' : 'home')));
+    $category = trim((string) ($item['category'] ?? 'general'));
+    $rating = $item['rating'] ?? null;
+    $ratingMax = $item['rating_max'] ?? null;
+    $ratingLabel = trim((string) ($item['rating_label'] ?? ''));
+    $photo = trim((string) ($item['photo'] ?? ''));
+    $reviewText = (string) ($item['review_text'] ?? '');
+
+    $attrParts = [];
+    foreach ($attrs as $k => $v) {
+        if ($v === true) {
+            $attrParts[] = $k;
+        } elseif (is_string($v) && $v !== '') {
+            $attrParts[] = $k . '="' . e($v) . '"';
+        }
+    }
+    $attrString = !empty($attrParts) ? ' ' . implode(' ', $attrParts) : '';
+
+    ob_start();
+    ?>
+                        <article class="testimonial-card" data-testimonial-id="<?= e((string) $id) ?>" data-testimonial-category="<?= e($category) ?>"<?= $attrString ?>>
+                            <div class="testimonial-card__top">
+                                <span class="testimonial-card__quote-mark" aria-hidden="true"><?= icon('quote') ?></span>
+<?php if ($rating !== null && $ratingMax === 5): ?>
+                                <div class="testimonial-card__stars" role="img" aria-label="<?= e($ratingLabel !== '' ? $ratingLabel : ((int) $rating . ' out of 5 stars')) ?>">
+<?php for ($_s = 0; $_s < (int) $rating; $_s++): ?>
+                                    <?= icon('star', 'testimonial-card__star') ?>
+<?php endfor; ?>
+                                </div>
+<?php elseif ($rating !== null && $ratingMax === 10): ?>
+                                <span class="testimonial-card__score tabular-nums" aria-label="<?= e($ratingLabel !== '' ? $ratingLabel : ((int) $rating . '/10 rating')) ?>"><?= e((string) (int) $rating) ?> / 10</span>
+<?php elseif ($highlightBadge !== ''): ?>
+                                <span class="testimonial-card__highlight"><?= e($highlightBadge) ?></span>
+<?php endif; ?>
+                            </div>
+
+                            <blockquote class="testimonial-card__quote">
+                                <p>&ldquo;<?= e($reviewText) ?>&rdquo;</p>
+                            </blockquote>
+
+                            <footer class="testimonial-card__footer">
+                                <div class="testimonial-card__meta">
+<?php if ($photo !== ''): ?>
+                                    <img class="testimonial-card__avatar" src="<?= e(asset_url($photo)) ?>" alt="<?= e($attribution) ?>" width="40" height="40" loading="lazy">
+<?php else: ?>
+                                    <span class="testimonial-card__avatar-badge" aria-hidden="true"><?= icon($avatarIcon) ?></span>
+<?php endif; ?>
+                                    <div class="testimonial-card__identity">
+                                        <strong class="testimonial-card__author"><?= e($attribution) ?></strong>
+<?php if ($isPreInstall): ?>
+                                        <span class="testimonial-card__status">Pre-Installation Inquiry</span>
+<?php elseif ($theme !== ''): ?>
+                                        <span class="testimonial-card__theme"><?= e($theme) ?></span>
+<?php endif; ?>
+                                    </div>
+                                </div>
+<?php if ($systemType !== ''): ?>
+                                <span class="testimonial-card__system"><?= e($systemType) ?></span>
+<?php endif; ?>
+                            </footer>
+                        </article>
+    <?php
+    return trim((string) ob_get_clean());
+}

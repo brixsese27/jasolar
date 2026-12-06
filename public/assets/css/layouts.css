@@ -440,6 +440,21 @@ a.site-utility-bar__item:hover {
   }
 }
 
+@media (min-width: 1120px) and (max-width: 1359.98px) {
+  .site-header__inner {
+    gap: 0.9rem 1.15rem;
+  }
+
+  .site-nav__list {
+    gap: 0.2rem;
+  }
+
+  .site-nav__link {
+    padding: 0.48rem 0.68rem;
+    font-size: 0.875rem;
+  }
+}
+
 .site-footer {
   background-color: var(--color-navy-850);
   color: var(--color-text-muted-on-dark);

@@ -8,7 +8,7 @@ const SCREENSHOT_DIR = path.resolve(process.cwd(), 'test-results', 'screenshots'
 test.describe('Responsive Layout & Viewport Verification', () => {
   test('All 16 required widths have zero horizontal overflow on Home, About, Packages, and Request Quote', async ({ page }) => {
     test.setTimeout(120_000);
-    for (const route of ['/', '/about', '/packages', '/request-quote']) {
+    for (const route of ['/', '/about', '/packages', '/testimonials', '/request-quote']) {
       await page.goto(route);
       for (const width of REQUIRED_WIDTHS) {
         await page.setViewportSize({ width, height: 900 });

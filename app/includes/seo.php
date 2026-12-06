@@ -39,6 +39,13 @@ function seo_route_defaults(string $routeKey): array
             'crumb' => 'Projects',
             'indexable' => true,
         ],
+        'testimonials' => [
+            'path' => '/testimonials',
+            'title' => 'Client Testimonials & Customer Feedback | JASOLAR',
+            'description' => 'Read real feedback from solar customers and consultation inquiries across Naga City and nearby areas highlighting JASOLAR\'s safety-first engineering, site inspections, and transparent pricing.',
+            'crumb' => 'Testimonials',
+            'indexable' => true,
+        ],
         'contact' => [
             'path' => '/contact',
             'title' => 'Contact JASOLAR | Naga City & Sipocot',

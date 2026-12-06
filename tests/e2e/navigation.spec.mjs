@@ -6,6 +6,7 @@ const REQUIRED_ROUTES = [
   { path: '/services', titlePart: 'Solar Energy Services', navText: 'Services' },
   { path: '/packages', titlePart: 'Hybrid & Grid-Tie Solar Packages in Naga City | JASOLAR', navText: 'Solar Packages' },
   { path: '/projects', titlePart: 'Solar Project Portfolio', navText: 'Projects' },
+  { path: '/testimonials', titlePart: 'Client Testimonials', navText: 'Testimonials' },
   { path: '/contact', titlePart: 'Contact JASOLAR | Naga City & Sipocot', navText: 'Contact' },
   { path: '/request-quote', titlePart: 'Get a Free Custom Solar Quote', navText: null },
   { path: '/privacy-policy', titlePart: 'Privacy Policy | JASOLAR', navText: null },

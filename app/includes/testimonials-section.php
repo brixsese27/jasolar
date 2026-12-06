@@ -30,72 +30,6 @@ $_tsCtaLabel = (string) ($_tsMeta['cta_label'] ?? 'Get a Free Custom Quote');
 $_tsCtaHref = (string) ($_tsMeta['cta_href'] ?? '/request-quote');
 $_tsDisclaimer = (string) ($_tsMeta['disclaimer'] ?? '');
 $_tsTrackId = $_tsSectionId . '-track';
-
-$_tsRenderCard = static function (array $item, array $attrs = []): string {
-    $id = (int) ($item['id'] ?? 0);
-    $name = trim((string) ($item['reviewer_name'] ?? ''));
-    $attribution = $name !== '' ? $name : trim((string) ($item['attribution_label'] ?? 'Customer Feedback'));
-    $isPreInstall = !empty($item['is_pre_installation']);
-    $theme = trim((string) ($item['theme'] ?? ''));
-    $systemType = trim((string) ($item['system_type'] ?? ''));
-    $rating = $item['rating'] ?? null;
-    $ratingMax = $item['rating_max'] ?? null;
-    $ratingLabel = trim((string) ($item['rating_label'] ?? ''));
-    $photo = trim((string) ($item['photo'] ?? ''));
-    $reviewText = (string) ($item['review_text'] ?? '');
-
-    $attrParts = [];
-    foreach ($attrs as $k => $v) {
-        if ($v === true) {
-            $attrParts[] = $k;
-        } elseif (is_string($v) && $v !== '') {
-            $attrParts[] = $k . '="' . e($v) . '"';
-        }
-    }
-    $attrString = !empty($attrParts) ? ' ' . implode(' ', $attrParts) : '';
-
-    ob_start();
-    ?>
-                        <article class="testimonial-card" data-testimonial-id="<?= e((string) $id) ?>"<?= $attrString ?>>
-                            <div class="testimonial-card__top">
-                                <span class="testimonial-card__quote-mark" aria-hidden="true"><?= icon('quote') ?></span>
-<?php if ($rating !== null && $ratingMax === 5): ?>
-                                <div class="testimonial-card__stars" role="img" aria-label="<?= e($ratingLabel !== '' ? $ratingLabel : ((int) $rating . ' out of 5 stars')) ?>">
-<?php for ($_s = 0; $_s < (int) $rating; $_s++): ?>
-                                    <?= icon('star', 'testimonial-card__star') ?>
-<?php endfor; ?>
-                                </div>
-<?php elseif ($rating !== null && $ratingMax === 10): ?>
-                                <span class="testimonial-card__score tabular-nums" aria-label="<?= e($ratingLabel !== '' ? $ratingLabel : ((int) $rating . '/10 rating')) ?>"><?= e((string) (int) $rating) ?> / 10</span>
-<?php endif; ?>
-                            </div>
-
-                            <blockquote class="testimonial-card__quote">
-                                <p>&ldquo;<?= e($reviewText) ?>&rdquo;</p>
-                            </blockquote>
-
-                            <footer class="testimonial-card__footer">
-                                <div class="testimonial-card__meta">
-<?php if ($photo !== ''): ?>
-                                    <img class="testimonial-card__avatar" src="<?= e(asset_url($photo)) ?>" alt="<?= e($attribution) ?>" width="40" height="40" loading="lazy">
-<?php endif; ?>
-                                    <div class="testimonial-card__identity">
-                                        <strong class="testimonial-card__author"><?= e($attribution) ?></strong>
-<?php if ($isPreInstall): ?>
-                                        <span class="testimonial-card__status">Pre-Installation Inquiry</span>
-<?php elseif ($theme !== ''): ?>
-                                        <span class="testimonial-card__theme"><?= e($theme) ?></span>
-<?php endif; ?>
-                                    </div>
-                                </div>
-<?php if ($systemType !== ''): ?>
-                                <span class="testimonial-card__system"><?= e($systemType) ?></span>
-<?php endif; ?>
-                            </footer>
-                        </article>
-    <?php
-    return trim((string) ob_get_clean());
-};
 ?>
 
         <section class="section section--navy testimonials-section" id="<?= e($_tsSectionId) ?>" aria-labelledby="<?= e($_tsHeadingId) ?>" data-testimonials-root data-testimonials-mode="<?= e($_tsMode) ?>">
@@ -127,10 +61,10 @@ $_tsRenderCard = static function (array $item, array $attrs = []): string {
                     <div class="testimonials-viewport" data-testimonials-viewport>
                         <div class="testimonials-track" id="<?= e($_tsTrackId) ?>" data-testimonials-track>
 <?php foreach ($_tsFeatured as $_tsItem): ?>
-                            <?= $_tsRenderCard($_tsItem, ['data-testimonial-featured' => true]) . "\n" ?>
+                            <?= render_testimonial_card($_tsItem, ['data-testimonial-featured' => true]) . "\n" ?>
 <?php endforeach; ?>
 <?php foreach ($_tsRemaining as $_tsItem): ?>
-                            <?= $_tsRenderCard($_tsItem, ['data-testimonial-extra' => true]) . "\n" ?>
+                            <?= render_testimonial_card($_tsItem, ['data-testimonial-extra' => true]) . "\n" ?>
 <?php endforeach; ?>
                         </div>
                     </div>
@@ -142,7 +76,7 @@ $_tsRenderCard = static function (array $item, array $attrs = []): string {
 <?php else: ?>
                 <div class="testimonials-compact-grid" data-animate="stagger-group">
 <?php foreach ($_tsCompactItems as $_tsItem): ?>
-                    <?= $_tsRenderCard($_tsItem, ['data-animate' => 'stagger-item']) . "\n" ?>
+                    <?= render_testimonial_card($_tsItem, ['data-animate' => 'stagger-item']) . "\n" ?>
 <?php endforeach; ?>
                 </div>
 <?php endif; ?>
@@ -153,11 +87,22 @@ $_tsRenderCard = static function (array $item, array $attrs = []): string {
                         <button type="button" class="btn btn--outline-light" data-testimonials-toggle aria-expanded="false" aria-controls="<?= e($_tsTrackId) ?>" hidden>
                             <span data-testimonials-toggle-label>View All Testimonials (<?= e((string) count($_tsAll)) ?>)</span>
                         </button>
+<?php elseif ($_tsMode === 'compact'): ?>
+                        <a class="btn btn--outline-light" href="<?= e(url('/testimonials')) ?>">
+                            <span>Read All Testimonials</span>
+                            <?= icon('arrow-right') ?>
+                        </a>
 <?php endif; ?>
                         <a class="btn btn--gold" href="<?= e(url($_tsCtaHref)) ?>" data-cta="quote">
                             <span><?= e($_tsCtaLabel) ?></span>
                             <?= icon('arrow-right') ?>
                         </a>
+<?php if ($_tsMode === 'carousel'): ?>
+                        <a class="link-arrow" href="<?= e(url('/testimonials')) ?>">
+                            <span>Open Testimonials Page</span>
+                            <?= icon('arrow-right') ?>
+                        </a>
+<?php endif; ?>
                     </div>
 <?php if ($_tsDisclaimer !== ''): ?>
                     <p class="testimonials-disclaimer"><?= e($_tsDisclaimer) ?></p>
@@ -186,6 +131,5 @@ unset(
     $_tsCtaHref,
     $_tsDisclaimer,
     $_tsTrackId,
-    $_tsRenderCard,
     $_tsItem
 );

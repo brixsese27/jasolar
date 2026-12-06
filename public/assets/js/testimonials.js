@@ -295,5 +295,48 @@
     });
   }
 
+  function initFilterBar(root) {
+    const buttons = Array.from(root.querySelectorAll('[data-testimonials-filter]'));
+    const cards = Array.from(root.querySelectorAll('[data-testimonials-grid] .testimonial-card'));
+    const statusEl = root.querySelector('[data-testimonials-filter-status]');
+    if (buttons.length === 0 || cards.length === 0) return;
+
+    const labels = {
+      all: 'all ' + cards.length + ' shared customer and consultation reviews.',
+      engineering: 'reviews highlighting engineering standards and safety.',
+      pricing: 'reviews highlighting transparent pricing and value.',
+      support: 'reviews highlighting site assessments and customer support.',
+      satisfaction: 'reviews highlighting overall customer satisfaction.',
+    };
+
+    buttons.forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        const filter = btn.getAttribute('data-testimonials-filter') || 'all';
+        let visibleCount = 0;
+
+        buttons.forEach(function (item) {
+          item.setAttribute('aria-pressed', item === btn ? 'true' : 'false');
+        });
+
+        cards.forEach(function (card) {
+          const match = filter === 'all' || card.getAttribute('data-testimonial-category') === filter;
+          card.hidden = !match;
+          if (match) visibleCount += 1;
+        });
+
+        if (statusEl) {
+          statusEl.textContent = filter === 'all'
+            ? 'Showing ' + labels.all
+            : 'Showing ' + visibleCount + ' ' + (labels[filter] || 'matching reviews.');
+        }
+
+        if (window.ScrollTrigger && typeof window.ScrollTrigger.refresh === 'function') {
+          window.ScrollTrigger.refresh();
+        }
+      });
+    });
+  }
+
   document.querySelectorAll('[data-testimonials-root][data-testimonials-mode="carousel"]').forEach(initCarousel);
+  document.querySelectorAll('[data-testimonials-filter-root]').forEach(initFilterBar);
 })();
