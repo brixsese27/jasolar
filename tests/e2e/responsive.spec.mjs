@@ -2,13 +2,13 @@ import { test, expect } from '@playwright/test';
 import fs from 'node:fs';
 import path from 'node:path';
 
-const REQUIRED_WIDTHS = [320, 360, 375, 390, 414, 430, 768, 820, 1024, 1280, 1366, 1440, 1920, 2560, 3840];
+const REQUIRED_WIDTHS = [320, 360, 375, 390, 414, 430, 768, 820, 1024, 1280, 1366, 1440, 1920, 2560, 3440, 3840];
 const SCREENSHOT_DIR = path.resolve(process.cwd(), 'test-results', 'screenshots');
 
 test.describe('Responsive Layout & Viewport Verification', () => {
-  test('All 15 required widths have zero horizontal overflow on Home, Packages, and Request Quote', async ({ page }) => {
-    test.setTimeout(90_000);
-    for (const route of ['/', '/packages', '/request-quote']) {
+  test('All 16 required widths have zero horizontal overflow on Home, About, Packages, and Request Quote', async ({ page }) => {
+    test.setTimeout(120_000);
+    for (const route of ['/', '/about', '/packages', '/request-quote']) {
       await page.goto(route);
       for (const width of REQUIRED_WIDTHS) {
         await page.setViewportSize({ width, height: 900 });
@@ -90,6 +90,7 @@ test.describe('Responsive Layout & Viewport Verification', () => {
       { name: 'home-mid-950', route: '/', width: 950, height: 780, fullPage: false },
       { name: 'home-desktop-1440', route: '/', width: 1440, height: 900, fullPage: true },
       { name: 'home-desktop-1920', route: '/', width: 1920, height: 1080, fullPage: false },
+      { name: 'home-ultrawide-2560', route: '/', width: 2560, height: 1080, fullPage: false },
       { name: 'about-desktop-1440', route: '/about', width: 1440, height: 900, fullPage: true },
       { name: 'services-desktop-1440', route: '/services', width: 1440, height: 900, fullPage: true },
       { name: 'packages-desktop-1440', route: '/packages', width: 1440, height: 900, fullPage: true },
@@ -98,6 +99,7 @@ test.describe('Responsive Layout & Viewport Verification', () => {
       { name: 'contact-desktop-1440', route: '/contact', width: 1440, height: 900, fullPage: true },
       { name: 'quote-mobile-390', route: '/request-quote', width: 390, height: 844, fullPage: true },
       { name: 'quote-desktop-1440', route: '/request-quote', width: 1440, height: 900, fullPage: true },
+      { name: 'privacy-desktop-1440', route: '/privacy-policy', width: 1440, height: 900, fullPage: true },
     ];
 
     for (const item of targets) {

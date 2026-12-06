@@ -74,6 +74,7 @@ function jasolar_send_security_headers(array $site, bool $isHtml = true): void
             "style-src 'self'",
             "font-src 'self'",
             'img-src ' . implode(' ', $imgSrc),
+            "media-src 'self'",
             'connect-src ' . implode(' ', $connectSrc),
             'frame-src ' . implode(' ', $frameSrc),
             "object-src 'none'",

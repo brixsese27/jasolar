@@ -22,7 +22,7 @@ require APP_PATH . '/includes/header.php';
             </div>
         </section>
 
-        <section class="section">
+        <section class="section section--ivory">
             <div class="container container--narrow legal-prose">
 <?php if (is_preview() || !$isApproved): ?>
                 <div class="legal-notice" role="note">

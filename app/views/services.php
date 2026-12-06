@@ -65,7 +65,7 @@ require APP_PATH . '/includes/header.php';
 <?php
     $isDark = ($idx === 1);
     $isWarm = ($idx === 2);
-    $sectionClass = $isDark ? 'section section--navy' : ($isWarm ? 'section section--warm' : 'section');
+    $sectionClass = $isDark ? 'section section--navy' : ($isWarm ? 'section section--ivory' : 'section section--silver');
     $isReversed = ($idx % 2 === 1);
 ?>
         <section id="<?= e((string) $service['slug']) ?>" class="<?= $sectionClass ?>" aria-labelledby="svc-heading-<?= e((string) $service['slug']) ?>">
@@ -109,25 +109,25 @@ require APP_PATH . '/includes/header.php';
 <?php endforeach; ?>
 
         <!-- Packages & Consultation Banner -->
-        <section class="section" aria-labelledby="services-packages-preview-heading">
+        <section class="section section--ocean" aria-labelledby="services-packages-preview-heading">
             <div class="container">
-                <div class="inspection-card" data-animate="reveal">
-                    <div class="inspection-card__media">
+                <div class="projects-empty-showcase" data-animate="reveal">
+                    <div class="projects-empty-showcase__media">
                         <?= render_picture('solar-consultation', 'Illustrative solar consultation reviewing site layout and property energy profile', [
                             'sizes' => '(max-width: 859px) 100vw, 620px',
                             'img_class' => 'media-cover',
                         ]) ?>
                     </div>
-                    <div>
-                        <span class="eyebrow">Turnkey Packages</span>
+                    <div class="projects-empty-showcase__body">
+                        <span class="eyebrow eyebrow--light">Turnkey Packages</span>
                         <h2 id="services-packages-preview-heading">Browse Turnkey Hybrid &amp; Grid-Tie Packages</h2>
                         <p>Compare our 3.7 kW to 10 kW+ Hybrid and Grid-Tie system configurations alongside custom 15 kW–500 kW+ commercial, agricultural farm, and off-grid EPC solutions.</p>
                         <div class="hero__actions">
-                            <a class="btn btn--primary" href="<?= e(url('/packages')) ?>">
+                            <a class="btn btn--gold" href="<?= e(url('/packages')) ?>">
                                 <span>View Solar Packages</span>
                                 <?= icon('arrow-right') ?>
                             </a>
-                            <a class="btn btn--outline" href="<?= e(url('/request-quote?package=general-consultation')) ?>" data-cta="quote">
+                            <a class="btn btn--outline-light" href="<?= e(url('/request-quote?package=general-consultation')) ?>" data-cta="quote">
                                 <span>Schedule Free Audit</span>
                             </a>
                         </div>

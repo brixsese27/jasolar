@@ -21,7 +21,7 @@ $_hdrAnalytics = $_hdrSite['analytics'] ?? [];
 $_hdrNavItems = require APP_PATH . '/includes/navigation.php';
 
 $_hdrAnalyticsEnabled = !empty($_hdrAnalytics['enabled']) && !empty($_hdrAnalytics['measurement_id']);
-$_hdrHeroManifest = $preloadHero ? media_info((string) ($heroPreloadKey ?? 'hero-jasolar-model')) : null;
+$_hdrHeroManifest = $preloadHero ? media_info((string) ($heroPreloadKey ?? 'hero-solar-drone')) : null;
 ?>
 <!DOCTYPE html>
 <html lang="en-PH">
@@ -52,6 +52,7 @@ $_hdrHeroManifest = $preloadHero ? media_info((string) ($heroPreloadKey ?? 'hero
     <script src="<?= e(asset_url('assets/vendor/gsap/gsap.min.js')) ?>" defer></script>
     <script src="<?= e(asset_url('assets/vendor/gsap/ScrollTrigger.min.js')) ?>" defer></script>
     <script src="<?= e(asset_url('assets/js/navigation.js')) ?>" defer></script>
+    <script src="<?= e(asset_url('assets/js/hero-video.js')) ?>" defer></script>
     <script src="<?= e(asset_url('assets/js/animations.js')) ?>" defer></script>
     <script src="<?= e(asset_url('assets/js/forms.js')) ?>" defer></script>
     <script src="<?= e(asset_url('assets/js/gallery.js')) ?>" defer></script>

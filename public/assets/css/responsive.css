@@ -17,8 +17,12 @@
     gap: 0.55rem;
   }
 
+  .site-logo__mark {
+    padding: 4px 7px;
+  }
+
   .site-logo__img {
-    height: 36px;
+    height: 29px;
   }
 
   .site-logo__text {
@@ -66,14 +70,27 @@
   }
 }
 
-/* Ultrawide monitors (1920px - 3840px): preserve model portrait headroom & readable measure */
+/* Laptop responsive gutters (1024px - 1439px) */
+@media (min-width: 1024px) and (max-width: 1439.98px) {
+  :root {
+    --gutter: clamp(2.5rem, 4vw, 4rem);
+  }
+}
+
+/* Ultrawide monitors (1920px - 3840px): preserve cinematic aspect framing & readable measure */
 @media (min-width: 1920px) {
-  .hero {
-    min-height: 760px;
+  :root {
+    --gutter: clamp(4rem, 5vw, 6rem);
   }
 
-  .hero__media img {
-    object-position: 74% 10%;
+  .hero {
+    min-height: 780px;
+    max-height: 880px;
+  }
+
+  .hero__poster-fallback img,
+  .hero__video {
+    object-position: 60% 50%;
   }
 }
 

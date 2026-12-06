@@ -117,7 +117,16 @@ $config = [
     ],
 
     'assets' => [
-        'version' => '1.5.3',
+        'version' => '2.0.0',
+    ],
+
+    'media' => [
+        'hero_video' => [
+            'desktop_src' => 'assets/videos/solar-corporate-showcase-720p.mp4',
+            'mobile_src' => 'assets/videos/solar-corporate-showcase-480p.mp4',
+            'poster_key' => 'hero-solar-drone',
+            'duration_seconds' => 30,
+        ],
     ],
 ];
 

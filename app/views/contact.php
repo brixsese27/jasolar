@@ -35,10 +35,10 @@ require APP_PATH . '/includes/header.php';
             </div>
         </section>
 
-        <section class="section section--surface" aria-labelledby="contact-details-heading">
+        <section class="section section--ocean" aria-labelledby="contact-details-heading">
             <div class="container contact-layout">
                 <div data-animate="reveal">
-                    <span class="eyebrow">Contact Channels</span>
+                    <span class="eyebrow eyebrow--light">Contact Channels</span>
                     <h2 id="contact-details-heading">Direct Phone, Email &amp; Locations</h2>
                     <p class="section-lead">Looking for a custom quotation for a Hybrid, Grid-Tie, or Commercial EPC system? Use our <a href="<?= e(url('/request-quote')) ?>" data-cta="quote">Get a Quote</a> form to share your property details.</p>
 

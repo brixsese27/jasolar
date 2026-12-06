@@ -63,31 +63,27 @@
       });
     }
 
-    // Desktop-only hero image scale settle, subtle parallax & curtain media reveals
+    // Desktop-only subtle parallax for featured editorial photography & curtain media reveals
     mm.add('(min-width: 860px)', function () {
-      const heroMedia = document.querySelector('[data-animate="hero-media"] img');
-      const heroSection = document.querySelector('.hero');
-      if (heroMedia && heroSection) {
-        gsap.from(heroMedia, {
-          scale: 1.04,
-          duration: 1.05,
-          ease: 'power2.out',
-          clearProps: 'transform',
-        });
-
-        mm.add('(min-width: 1024px)', function () {
-          gsap.to(heroMedia, {
-            yPercent: 5,
+      const parallaxImgs = document.querySelectorAll('[data-animate="parallax-img"]');
+      parallaxImgs.forEach(function (img) {
+        const parentBox = img.closest('figure, .family-showcase__media, .epc-media') || img;
+        gsap.fromTo(
+          img,
+          { scale: 1.05, yPercent: -2 },
+          {
+            scale: 1.05,
+            yPercent: 2,
             ease: 'none',
             scrollTrigger: {
-              trigger: heroSection,
-              start: 'top top',
+              trigger: parentBox,
+              start: 'top bottom',
               end: 'bottom top',
               scrub: true,
             },
-          });
-        });
-      }
+          }
+        );
+      });
 
       // Silky architectural curtain & gentle scale reveal on desktop/tablet frames
       const mediaContainers = document.querySelectorAll('[data-animate="media-reveal"]');

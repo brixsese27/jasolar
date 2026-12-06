@@ -87,7 +87,7 @@ body {
   font-size: var(--text-body);
   line-height: 1.72;
   color: var(--color-ink);
-  background-color: var(--color-white);
+  background-color: var(--color-navy-900);
   overflow-x: clip;
   -webkit-font-smoothing: antialiased;
   text-rendering: optimizeLegibility;
@@ -110,7 +110,7 @@ select {
 }
 
 :focus-visible {
-  outline: 2px solid var(--color-gold-500);
+  outline: 2.5px solid var(--color-gold-400);
   outline-offset: 2px;
 }
 
@@ -287,6 +287,14 @@ button {
 
 .object-pos-model {
   object-position: 76% 12%;
+}
+
+.object-pos-family {
+  object-position: 68% 35%;
+}
+
+.object-pos-about-model {
+  object-position: 78% 14%;
 }
 
 .icon {

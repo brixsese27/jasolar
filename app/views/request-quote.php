@@ -31,7 +31,7 @@ require APP_PATH . '/includes/header.php';
             </div>
         </section>
 
-        <section class="section section--surface" aria-label="Solar quotation form and guidance">
+        <section class="section section--ocean" aria-label="Solar quotation form and guidance">
             <div class="container quote-layout">
                 <aside class="quote-sidebar" data-animate="reveal">
                     <div class="quote-prep-card">

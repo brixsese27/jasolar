@@ -9,12 +9,40 @@ declare(strict_types=1);
 return [
     'hero' => [
         'eyebrow' => 'Turnkey Solar EPC · Established 2018',
-        'headline' => 'Powering a Brighter, Sustainable Future.',
+        'headline' => 'Powering Better Lives. Building a Brighter Future.',
         'subheadline' => 'Engineered solar energy solutions for homes, businesses, and agricultural properties in Naga City and nearby areas.',
         'primary_cta' => 'Get a Free Custom Quote',
         'secondary_cta' => 'Explore Solar Packages',
-        'image_key' => 'hero-jasolar-model',
-        'image_alt' => 'Illustrative brand photograph of a smiling Filipino model wearing a navy JASOLAR polo shirt beside a rooftop solar photovoltaic array at sunrise',
+        'image_key' => 'hero-solar-drone',
+        'image_alt' => 'Illustrative aerial drone view of a sunlit rooftop solar photovoltaic array overlooking tropical greenery and a volcanic horizon',
+    ],
+
+    'family_lifestyle' => [
+        'eyebrow' => 'Energy for Everyday Life',
+        'heading' => 'More Power. More Peace of Mind.',
+        'description' => "Discover the possibilities of a solar-powered home, with reduced reliance on grid electricity and battery backup options designed around your family's everyday energy needs.",
+        'highlights' => [
+            [
+                'icon' => 'zap',
+                'label' => 'Potential electricity savings',
+            ],
+            [
+                'icon' => 'battery-charging',
+                'label' => 'Backup power options',
+            ],
+            [
+                'icon' => 'sun',
+                'label' => 'Sustainable everyday living',
+            ],
+            [
+                'icon' => 'shield-check',
+                'label' => 'Greater energy independence',
+            ],
+        ],
+        'cta_label' => 'Explore Residential Solar',
+        'cta_href' => '/services#residential-solar',
+        'image_key' => 'solar-family-lifestyle',
+        'image_alt' => 'Illustrative lifestyle photograph of a smiling Filipino family relaxing together in a sunlit living room with a rooftop solar installation visible outside the window',
     ],
 
     // Official client-provided About Us narrative (requires final publication approval before launch)

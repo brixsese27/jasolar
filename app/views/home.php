@@ -14,29 +14,64 @@ $verifiedProjects = $projectsData['verified'] ?? [];
 $showPreviewProjects = !empty(site_config('features.show_preview_projects')) && empty($verifiedProjects) && is_preview();
 $displayProjects = !empty($verifiedProjects) ? $verifiedProjects : ($showPreviewProjects ? ($projectsData['preview_samples'] ?? []) : []);
 
+$heroVideo = site_config('media.hero_video', []);
+$heroPosterKey = (string) ($heroVideo['poster_key'] ?? ($companyContent['hero']['image_key'] ?? 'hero-solar-drone'));
+$heroDesktopVideo = !empty($heroVideo['desktop_src']) ? asset_url((string) $heroVideo['desktop_src']) : '';
+$heroMobileVideo = !empty($heroVideo['mobile_src']) ? asset_url((string) $heroVideo['mobile_src']) : $heroDesktopVideo;
+$heroPosterUrl = ($heroPosterInfo = media_info($heroPosterKey)) !== null ? asset_url((string) $heroPosterInfo['src']) : '';
+$familyLifestyle = $companyContent['family_lifestyle'] ?? [];
+
 $preloadHero = true;
-$heroPreloadKey = (string) ($companyContent['hero']['image_key'] ?? 'hero-jasolar-model');
+$heroPreloadKey = $heroPosterKey;
 $showCtaBand = true;
 
 require APP_PATH . '/includes/header.php';
 $hero = $companyContent['hero'] ?? [];
 $aboutOfficial = $companyContent['about_official'] ?? [];
 ?>
-        <!-- Section 1: Human-Centered Corporate Solar Hero -->
+        <!-- Section 1: Cinematic 30s Drone & Installation Video Hero -->
         <section class="hero" aria-labelledby="hero-heading">
-            <div class="hero__media" data-animate="hero-media">
-                <?= render_picture((string) ($hero['image_key'] ?? 'hero-jasolar-model'), (string) ($hero['image_alt'] ?? 'Illustrative brand photograph of a smiling Filipino model wearing a navy JASOLAR polo shirt beside a rooftop solar photovoltaic array at sunrise'), [
+            <div class="hero__media">
+                <?= render_picture($heroPosterKey, (string) ($hero['image_alt'] ?? 'Illustrative aerial drone view of a sunlit rooftop solar array'), [
                     'priority' => true,
                     'sizes' => '100vw',
-                    'img_class' => 'media-cover object-pos-model',
+                    'class' => 'hero__poster-fallback',
+                    'img_class' => 'media-cover object-pos-center',
                 ]) ?>
+                <video
+                    class="hero__video"
+                    id="hero-showcase-video"
+                    autoplay
+                    muted
+                    loop
+                    playsinline
+                    preload="none"
+                    aria-hidden="true"
+<?php if ($heroPosterUrl !== ''): ?>
+                    poster="<?= e($heroPosterUrl) ?>"
+<?php endif; ?>
+                    data-src-desktop="<?= e($heroDesktopVideo) ?>"
+                    data-src-mobile="<?= e($heroMobileVideo) ?>"
+                ></video>
+                <button
+                    type="button"
+                    class="hero__video-toggle"
+                    id="hero-video-toggle"
+                    aria-pressed="false"
+                    aria-label="Pause solar showcase video background"
+                    hidden
+                >
+                    <span data-video-icon="pause"><?= icon('pause') ?></span>
+                    <span data-video-icon="play" class="is-hidden"><?= icon('play') ?></span>
+                    <span data-video-toggle-label>Pause video</span>
+                </button>
             </div>
             <div class="hero__scrim" aria-hidden="true"></div>
 
             <div class="container hero__inner">
                 <div class="hero__content">
                     <span class="eyebrow eyebrow--light" data-animate="hero-item"><?= e((string) ($hero['eyebrow'] ?? 'Turnkey Solar EPC · Established 2018')) ?></span>
-                    <h1 id="hero-heading" class="hero__title" data-animate="hero-item"><?= nl2br(e(str_replace(', ', ",\n", (string) ($hero['headline'] ?? 'Powering a Brighter, Sustainable Future.'))), false) ?></h1>
+                    <h1 id="hero-heading" class="hero__title" data-animate="hero-item"><?= nl2br(e(str_replace('. ', ".\n", (string) ($hero['headline'] ?? 'Powering Better Lives. Building a Brighter Future.'))), false) ?></h1>
                     <p class="hero__lead" data-animate="hero-item"><?= e((string) ($hero['subheadline'] ?? '')) ?></p>
                     <div class="hero__actions" data-animate="hero-item">
                         <a class="btn btn--gold btn--lg" href="<?= e(url('/request-quote')) ?>" data-cta="quote">
@@ -95,12 +130,45 @@ $aboutOfficial = $companyContent['about_official'] ?? [];
             </div>
         </section>
 
-        <!-- Section 3: Editorial Company Introduction & Key Strengths -->
-        <section class="section" aria-labelledby="value-heading">
+        <!-- Section 3: Happy Family Lifestyle Showcase -->
+        <section class="section section--navy section--compact" aria-labelledby="family-lifestyle-heading">
+            <div class="container">
+                <article class="family-showcase" data-animate="reveal">
+                    <div class="family-showcase__media" data-animate="media-reveal">
+                        <?= render_picture((string) ($familyLifestyle['image_key'] ?? 'solar-family-lifestyle'), (string) ($familyLifestyle['image_alt'] ?? 'Illustrative lifestyle photograph of a smiling Filipino family relaxing at home with a rooftop solar array visible outside'), [
+                            'sizes' => '(max-width: 959px) 100vw, 720px',
+                            'img_class' => 'media-cover object-pos-family',
+                        ]) ?>
+                    </div>
+                    <div class="family-showcase__panel">
+                        <span class="eyebrow eyebrow--light"><?= e((string) ($familyLifestyle['eyebrow'] ?? 'Energy for Everyday Life')) ?></span>
+                        <h2 id="family-lifestyle-heading" class="family-showcase__title"><?= e((string) ($familyLifestyle['heading'] ?? 'More Power. More Peace of Mind.')) ?></h2>
+                        <p class="family-showcase__desc"><?= e((string) ($familyLifestyle['description'] ?? '')) ?></p>
+                        <ul class="family-highlights" data-animate="stagger-group">
+<?php foreach ($familyLifestyle['highlights'] ?? [] as $item): ?>
+                            <li class="family-highlight" data-animate="stagger-item">
+                                <?= icon((string) ($item['icon'] ?? 'check-circle')) ?>
+                                <span><?= e((string) ($item['label'] ?? '')) ?></span>
+                            </li>
+<?php endforeach; ?>
+                        </ul>
+                        <div class="family-showcase__actions">
+                            <a class="btn btn--gold" href="<?= e(url((string) ($familyLifestyle['cta_href'] ?? '/services#residential-solar'))) ?>">
+                                <span><?= e((string) ($familyLifestyle['cta_label'] ?? 'Explore Residential Solar')) ?></span>
+                                <?= icon('arrow-right') ?>
+                            </a>
+                        </div>
+                    </div>
+                </article>
+            </div>
+        </section>
+
+        <!-- Section 4: Company Introduction & Value Propositions -->
+        <section class="section section--ivory" aria-labelledby="value-heading">
             <div class="container">
                 <div class="about-intro-split">
                     <div data-animate="reveal">
-                        <span class="eyebrow">01 &middot; Why Choose JASOLAR</span>
+                        <span class="eyebrow">Why Choose JASOLAR</span>
                         <h2 id="value-heading"><?= e((string) ($aboutOfficial['heading'] ?? 'Powering Bicol with Clean, Reliable Energy')) ?></h2>
                         <p class="section-lead"><?= e((string) ($siteCompany['short_description'] ?? '')) ?></p>
                         <p><?= e((string) ($aboutOfficial['accountability_lead'] ?? '')) ?></p>
@@ -109,7 +177,7 @@ $aboutOfficial = $companyContent['about_official'] ?? [];
                             <span class="value-badge-plaque__text">Certified Solar Engineers &amp;<br>Local Bicolano Installers</span>
                         </div>
                         <div class="hero__actions">
-                            <a class="btn btn--outline-navy" href="<?= e(url('/about')) ?>">
+                            <a class="btn btn--primary" href="<?= e(url('/about')) ?>">
                                 <span>Read Our Company Story</span>
                                 <?= icon('arrow-right') ?>
                             </a>
@@ -140,12 +208,12 @@ $aboutOfficial = $companyContent['about_official'] ?? [];
             </div>
         </section>
 
-        <!-- Section 4: Turnkey Solar Packages Preview (Directs to /packages for full specs) -->
-        <section class="section section--warm" aria-labelledby="home-packages-heading">
+        <!-- Section 5: Turnkey Solar Packages Preview (Directs to /packages for full specs) -->
+        <section class="section section--ocean" aria-labelledby="home-packages-heading">
             <div class="container">
                 <div class="home-pkg-header" data-animate="reveal">
                     <div class="section-header">
-                        <span class="eyebrow">02 &middot; Turnkey Solar Packages</span>
+                        <span class="eyebrow eyebrow--light">Turnkey Solar Packages</span>
                         <h2 id="home-packages-heading">Engineered Packages &amp; Custom Solar EPC</h2>
                         <p class="section-lead">From 3.7 kW to 10 kW+ residential packages to custom 15 kW–500 kW+ commercial, agricultural farm, and off-grid EPC installations.</p>
                     </div>
@@ -186,7 +254,7 @@ $aboutOfficial = $companyContent['about_official'] ?? [];
                             ]) ?>
                         </div>
                         <div class="home-pkg-card__body">
-                            <span class="badge">3.7 kW &ndash; 10 kW Tiers</span>
+                            <span class="badge badge--on-dark">3.7 kW &ndash; 10 kW Tiers</span>
                             <h3>Grid-Tie Solar Packages</h3>
                             <p>Maximum daytime savings without batteries, including CASURECO, CANORECO, and ALECO net-metering application assistance.</p>
                             <div class="home-pkg-card__footer">
@@ -206,7 +274,7 @@ $aboutOfficial = $companyContent['about_official'] ?? [];
                             ]) ?>
                         </div>
                         <div class="home-pkg-card__body">
-                            <span class="badge">15 kW &ndash; 500 kW+ EPC</span>
+                            <span class="badge badge--on-dark">15 kW &ndash; 500 kW+ EPC</span>
                             <h3>Commercial, Farm &amp; Off-Grid EPC</h3>
                             <p>Custom-engineered systems for commercial buildings, poultry and rice farms, solar pumping, and standalone off-grid properties.</p>
                             <div class="home-pkg-card__footer">
@@ -221,11 +289,11 @@ $aboutOfficial = $companyContent['about_official'] ?? [];
             </div>
         </section>
 
-        <!-- Section 5: Solar Energy Solutions Showcase -->
-        <section class="section" aria-labelledby="solutions-heading">
+        <!-- Section 6: Solar Energy Solutions Showcase -->
+        <section class="section section--silver" aria-labelledby="solutions-heading">
             <div class="container">
                 <div class="section-header" data-animate="reveal">
-                    <span class="eyebrow">03 &middot; Core Capabilities</span>
+                    <span class="eyebrow">Core Capabilities</span>
                     <h2 id="solutions-heading">Tailored Solar Energy Solutions</h2>
                     <p class="section-lead">From residential rooftops to commercial facilities and LiFePO4 battery storage, every installation is designed around real electrical demand.</p>
                 </div>
@@ -270,12 +338,12 @@ $aboutOfficial = $companyContent['about_official'] ?? [];
             </div>
         </section>
 
-        <!-- Section 6: Turnkey Solar EPC Band -->
+        <!-- Section 7: Unified Turnkey Solar EPC Methodology & Installation Process -->
         <section class="section section--navy" aria-labelledby="epc-heading">
             <div class="container">
                 <div class="epc-split">
                     <div data-animate="reveal">
-                        <span class="eyebrow eyebrow--light">04 &middot; Turnkey Solar EPC</span>
+                        <span class="eyebrow eyebrow--light">Turnkey Solar EPC</span>
                         <h2 id="epc-heading"><?= e((string) ($companyContent['epc_overview']['title'] ?? 'Turnkey Solar EPC Built for Long-Term Performance')) ?></h2>
                         <p class="section-lead"><?= e((string) ($companyContent['epc_overview']['lead'] ?? '')) ?></p>
                         <div class="hero__actions">
@@ -309,16 +377,13 @@ $aboutOfficial = $companyContent['about_official'] ?? [];
                     </article>
 <?php endforeach; ?>
                 </div>
-            </div>
-        </section>
 
-        <!-- Section 7: Consultation & Installation Approach -->
-        <section class="section" aria-labelledby="approach-heading">
-            <div class="container">
-                <div class="section-header" data-animate="reveal">
-                    <span class="eyebrow">05 &middot; Execution Process</span>
-                    <h2 id="approach-heading"><?= e((string) ($companyContent['approach']['title'] ?? 'How a Solar Project Moves Forward')) ?></h2>
-                    <p class="section-lead"><?= e((string) ($companyContent['approach']['lead'] ?? '')) ?></p>
+                <div class="epc-pillars" data-animate="reveal">
+                    <div class="section-header" id="approach-heading">
+                        <span class="eyebrow eyebrow--light">Installation Workflow</span>
+                        <h3><?= e((string) ($companyContent['approach']['title'] ?? 'How a Solar Project Moves Forward')) ?></h3>
+                        <p class="section-lead"><?= e((string) ($companyContent['approach']['lead'] ?? '')) ?></p>
+                    </div>
                 </div>
 
                 <div class="process-track" data-animate="stagger-group">
@@ -357,13 +422,13 @@ $aboutOfficial = $companyContent['about_official'] ?? [];
             </div>
         </section>
 
-        <!-- Section 7: Project Showcase (Verified Projects or Preview Illustrative Layouts) -->
+        <!-- Section 8: Premium Image-Led Project Showcase -->
 <?php if (!empty($displayProjects)): ?>
-        <section class="section section--warm" aria-labelledby="projects-heading">
+        <section class="section section--ocean" aria-labelledby="projects-heading">
             <div class="container">
                 <div class="home-pkg-header" data-animate="reveal">
                     <div class="section-header">
-                        <span class="eyebrow">06 &middot; Portfolio Architecture</span>
+                        <span class="eyebrow eyebrow--light">Portfolio Architecture</span>
                         <h2 id="projects-heading">Solar Project Portfolio</h2>
                         <p class="section-lead">
 <?php if (!empty($verifiedProjects)): ?>
@@ -374,7 +439,7 @@ $aboutOfficial = $companyContent['about_official'] ?? [];
                         </p>
                     </div>
                     <div>
-                        <a class="btn btn--outline" href="<?= e(url('/projects')) ?>">
+                        <a class="btn btn--outline-light" href="<?= e(url('/projects')) ?>">
                             <span>Explore Portfolio Page</span>
                             <?= icon('arrow-right') ?>
                         </a>
@@ -405,7 +470,7 @@ $aboutOfficial = $companyContent['about_official'] ?? [];
                                 <p class="project-card__desc"><?= e((string) $proj['description']) ?></p>
                             </div>
                             <div>
-                                <a class="btn btn--outline-navy btn--sm" href="<?= e(url('/projects')) ?>">
+                                <a class="btn btn--gold btn--sm" href="<?= e(url('/projects')) ?>">
                                     <span>Inspect Portfolio</span>
                                     <?= icon('arrow-right') ?>
                                 </a>
@@ -445,49 +510,36 @@ $aboutOfficial = $companyContent['about_official'] ?? [];
             </div>
         </section>
 <?php elseif (is_production()): ?>
-        <section class="section section--warm" aria-labelledby="projects-heading">
+        <section class="section section--ocean" aria-labelledby="projects-heading">
             <div class="container">
-                <div class="projects-empty" data-animate="reveal">
-                    <span class="eyebrow">Custom Site Planning</span>
-                    <h2 id="projects-heading">Discuss a Solar Installation for Your Property</h2>
-                    <p>Whether you are evaluating hybrid or grid-tie solar for a home, commercial building, farm, or off-grid site in Naga City and nearby areas, our team prepares tailored system proposals based on your site audit and power demand.</p>
-                    <div>
-                        <a class="btn btn--primary" href="<?= e(url('/request-quote')) ?>" data-cta="quote">
-                            <span>Get a Free Custom Quote</span>
-                            <?= icon('arrow-right') ?>
-                        </a>
+                <div class="projects-empty-showcase" data-animate="reveal">
+                    <div class="projects-empty-showcase__media">
+                        <?= render_picture('hero-solar-drone', 'Illustrative aerial solar photovoltaic concept in tropical light', [
+                            'sizes' => '(max-width: 899px) 100vw, 680px',
+                            'img_class' => 'media-cover object-pos-center',
+                        ]) ?>
+                    </div>
+                    <div class="projects-empty-showcase__body">
+                        <span class="eyebrow eyebrow--light">Custom Site Planning</span>
+                        <h2 id="projects-heading">Engineered for Homes, Businesses &amp; Farms Across Bicol</h2>
+                        <p>Verified JASOLAR project photography and case specs are being compiled for publication. Meanwhile, our engineers prepare tailored hybrid, grid-tie, and custom EPC proposals based on an on-site load audit in Naga City and nearby areas.</p>
+                        <div class="hero__actions">
+                            <a class="btn btn--gold" href="<?= e(url('/request-quote')) ?>" data-cta="quote">
+                                <span>Get a Free Custom Quote</span>
+                                <?= icon('arrow-right') ?>
+                            </a>
+                            <a class="btn btn--outline-light" href="<?= e(url('/projects')) ?>">
+                                <span>Project Capabilities</span>
+                            </a>
+                        </div>
                     </div>
                 </div>
             </div>
         </section>
 <?php endif; ?>
 
-        <!-- Section 9: Why Solar Energy -->
-        <section class="section" aria-labelledby="why-solar-heading">
-            <div class="container why-solar-split">
-                <div class="why-solar-split__intro" data-animate="reveal">
-                    <span class="eyebrow">07 &middot; Solar Benefits</span>
-                    <h2 id="why-solar-heading"><?= e((string) ($companyContent['why_solar']['title'] ?? 'Practical Advantages of Solar Energy')) ?></h2>
-                    <p class="section-lead"><?= e((string) ($companyContent['why_solar']['lead'] ?? '')) ?></p>
-                    <p class="why-solar-disclaimer"><?= e((string) ($companyContent['why_solar']['disclaimer'] ?? '')) ?></p>
-                </div>
-
-                <div class="benefit-list" data-animate="stagger-group">
-<?php foreach ($companyContent['why_solar']['points'] ?? [] as $point): ?>
-                    <article class="benefit-row" data-animate="stagger-item">
-                        <div class="benefit-row__icon"><?= icon((string) $point['icon']) ?></div>
-                        <div>
-                            <h3 class="benefit-row__title"><?= e((string) $point['title']) ?></h3>
-                            <p><?= e((string) $point['description']) ?></p>
-                        </div>
-                    </article>
-<?php endforeach; ?>
-                </div>
-            </div>
-        </section>
-
         <!-- Section 9: Two-Column FAQ Layout -->
-        <section class="section section--surface" aria-labelledby="faq-heading">
+        <section class="section section--ivory" aria-labelledby="faq-heading">
             <div class="container faq-split">
                 <div class="faq-split__intro" data-animate="reveal">
                     <span class="eyebrow">Common Questions</span>

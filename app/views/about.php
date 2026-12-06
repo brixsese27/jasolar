@@ -35,29 +35,36 @@ require APP_PATH . '/includes/header.php';
             </div>
         </section>
 
-        <!-- Editorial Storytelling Two-Column Section -->
-        <section class="section" aria-labelledby="company-profile-heading">
+        <!-- Editorial Storytelling Two-Column Section (Relocated Brand Model Photography) -->
+        <section class="section section--ivory" aria-labelledby="company-profile-heading">
             <div class="container">
-                <div class="solution-feature" data-animate="reveal">
-                    <div class="solution-feature__media" data-animate="media-reveal">
-                        <?= render_picture('solar-engineers', 'Illustrative solar engineering inspection of rooftop photovoltaic modules', [
-                            'priority' => true,
-                            'sizes' => '(max-width: 959px) 100vw, 620px',
-                            'img_class' => 'media-cover object-pos-top',
-                        ]) ?>
-                        <span class="media-tag">Est. 2018 &middot; Naga City &amp; Nearby Areas</span>
-                    </div>
+                <div class="about-model-split" data-animate="reveal">
+                    <figure class="about-model-figure" data-animate="media-reveal">
+                        <div class="about-model-frame">
+                            <?= render_picture('hero-jasolar-model', 'Illustrative brand photograph featuring the JASOLAR emblem on a dark navy polo shirt beside a rooftop solar array at sunrise', [
+                                'priority' => true,
+                                'sizes' => '(max-width: 959px) 100vw, 580px',
+                                'img_class' => 'media-cover object-pos-about-model',
+                            ]) ?>
+                            <span class="media-tag">Est. 2018 &middot; Naga City &amp; Nearby Areas</span>
+                        </div>
+                        <figcaption class="about-model-caption">Illustrative JASOLAR corporate brand photography.</figcaption>
+                    </figure>
                     <div class="solution-feature__body">
                         <span class="eyebrow"><?= e((string) ($aboutOfficial['established_label'] ?? 'Established in 2018')) ?></span>
-                        <h2 id="company-profile-heading" class="about-subhead">Turning Bicol Rooftops Into Reliable Energy Assets</h2>
+                        <h2 id="company-profile-heading" class="about-subhead">Local Expertise. Professional Engineering.</h2>
                         <p><?= e((string) ($aboutOfficial['intro'] ?? '')) ?></p>
                         <p><?= e((string) ($aboutOfficial['accountability_lead'] ?? '')) ?></p>
+                        <div class="value-badge-plaque">
+                            <strong class="value-badge-plaque__year">Est. 2018</strong>
+                            <span class="value-badge-plaque__text">Certified Solar Engineers &amp;<br>Local Bicolano Installers</span>
+                        </div>
                         <div class="hero__actions">
                             <a class="btn btn--gold" href="<?= e(url('/packages')) ?>">
                                 <span>Explore Solar Packages</span>
                                 <?= icon('arrow-right') ?>
                             </a>
-                            <a class="btn btn--outline" href="<?= e(url('/request-quote')) ?>" data-cta="quote">
+                            <a class="btn btn--outline-navy" href="<?= e(url('/request-quote')) ?>" data-cta="quote">
                                 <span>Get a Free Custom Quote</span>
                             </a>
                         </div>
@@ -67,10 +74,10 @@ require APP_PATH . '/includes/header.php';
         </section>
 
         <!-- Three Official Corporate Value Propositions + Manifesto Callout -->
-        <section class="section section--surface" aria-labelledby="accountability-heading">
+        <section class="section section--ocean" aria-labelledby="accountability-heading">
             <div class="container">
                 <div class="section-header" data-animate="reveal">
-                    <span class="eyebrow">Our Commitment</span>
+                    <span class="eyebrow eyebrow--light">Our Commitment</span>
                     <h2 id="accountability-heading">Full Accountability From Day One</h2>
                     <p class="section-lead"><?= e((string) ($aboutOfficial['accountability_lead'] ?? '')) ?></p>
                 </div>
@@ -130,7 +137,7 @@ require APP_PATH . '/includes/header.php';
         </section>
 
         <!-- Electrical Safety & Commissioning -->
-        <section class="section section--warm" aria-labelledby="commissioning-heading">
+        <section class="section section--silver" aria-labelledby="commissioning-heading">
             <div class="container">
                 <div class="inspection-card" data-animate="reveal">
                     <div class="inspection-card__media">

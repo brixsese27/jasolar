@@ -22,6 +22,16 @@ PHOTOS_DIR.mkdir(parents=True, exist_ok=True)
 MANIFEST_PATH.parent.mkdir(parents=True, exist_ok=True)
 
 
+def resolve_ref_file(name: str) -> Path:
+    direct = REF_DIR / name
+    if direct.exists():
+        return direct
+    alt = REF_DIR / f"{name}{Path(name).suffix}"
+    if alt.exists():
+        return alt
+    return direct
+
+
 def trim_rgba(img: Image.Image, margin: int = 8) -> Image.Image:
     bbox = img.getbbox()
     if not bbox:
@@ -103,8 +113,10 @@ def process_branding() -> None:
         sizes=[(16, 16), (32, 32), (48, 48)],
     )
 
-    # 4. Open Graph social image (1200x630) using hero-solar + clean white brand plate
-    hero_path = REF_DIR / "hero-solar.png"
+    # 4. Open Graph social image (1200x630) using hero-solar-drone (fallback hero-solar) + clean white brand plate
+    hero_path = resolve_ref_file("hero-solar-drone.png")
+    if not hero_path.exists():
+        hero_path = resolve_ref_file("hero-solar.png")
     hero = Image.open(hero_path).convert("RGBA")
     target_w, target_h = 1200, 630
     scale = max(target_w / hero.width, target_h / hero.height)
@@ -155,6 +167,16 @@ def process_branding() -> None:
 
 def process_photos() -> dict[str, dict]:
     specs = {
+        "hero-solar-drone": {
+            "source": "hero-solar-drone.png",
+            "widths": [640, 1024, 1600],
+            "object_position": "object-pos-center",
+        },
+        "solar-family-lifestyle": {
+            "source": "solar-family-lifestyle.png",
+            "widths": [640, 1024, 1600],
+            "object_position": "object-pos-family",
+        },
         "hero-jasolar-model": {
             "source": "hero-jasolar-model.png",
             "widths": [640, 1024, 1672],
@@ -234,7 +256,7 @@ def process_photos() -> dict[str, dict]:
 
     manifest: dict[str, dict] = {}
     for key, cfg in specs.items():
-        src_path = REF_DIR / cfg["source"]
+        src_path = resolve_ref_file(cfg["source"])
         if not src_path.exists():
             raise FileNotFoundError(f"Missing reference photo: {src_path}")
 

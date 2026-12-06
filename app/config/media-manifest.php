@@ -6,6 +6,28 @@ declare(strict_types=1);
  * Maps centralized image keys to WebP paths, natural dimensions, and responsive variants.
  */
 return [
+    'hero-solar-drone' => [
+        'src' => 'assets/images/photos/hero-solar-drone.webp',
+        'width' => 1600,
+        'height' => 900,
+        'object_position' => 'object-pos-center',
+        'variants' => [
+            640 => 'assets/images/photos/hero-solar-drone-640w.webp',
+            1024 => 'assets/images/photos/hero-solar-drone-1024w.webp',
+            1600 => 'assets/images/photos/hero-solar-drone-1600w.webp',
+        ],
+    ],
+    'solar-family-lifestyle' => [
+        'src' => 'assets/images/photos/solar-family-lifestyle.webp',
+        'width' => 1600,
+        'height' => 900,
+        'object_position' => 'object-pos-family',
+        'variants' => [
+            640 => 'assets/images/photos/solar-family-lifestyle-640w.webp',
+            1024 => 'assets/images/photos/solar-family-lifestyle-1024w.webp',
+            1600 => 'assets/images/photos/solar-family-lifestyle-1600w.webp',
+        ],
+    ],
     'hero-jasolar-model' => [
         'src' => 'assets/images/photos/hero-jasolar-model.webp',
         'width' => 1672,

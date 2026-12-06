@@ -283,10 +283,35 @@
             field.value = cleaned;
           }
         }
+        if (field.tagName === 'SELECT') {
+          field.classList.toggle('is-selected', field.value !== '');
+        }
+        if (field.type === 'checkbox') {
+          const labelBox = field.closest('.form-checkbox');
+          if (labelBox) {
+            labelBox.classList.toggle('is-checked', field.checked);
+          }
+        }
         if (field.getAttribute('aria-invalid') === 'true') {
           validateField(form, field);
         }
       });
+      if (field.tagName === 'SELECT') {
+        field.classList.toggle('is-selected', field.value !== '');
+        field.addEventListener('change', function () {
+          field.classList.toggle('is-selected', field.value !== '');
+          validateField(form, field);
+        });
+      }
+      if (field.type === 'checkbox') {
+        const labelBox = field.closest('.form-checkbox');
+        if (labelBox) {
+          labelBox.classList.toggle('is-checked', field.checked);
+          field.addEventListener('change', function () {
+            labelBox.classList.toggle('is-checked', field.checked);
+          });
+        }
+      }
     });
 
     form.addEventListener('submit', async function (event) {
@@ -363,6 +388,15 @@
         form.reset();
         inputs.forEach(function (field) {
           setFieldError(form, field, '');
+          if (field.tagName === 'SELECT') {
+            field.classList.toggle('is-selected', field.value !== '');
+          }
+          if (field.type === 'checkbox') {
+            const labelBox = field.closest('.form-checkbox');
+            if (labelBox) {
+              labelBox.classList.toggle('is-checked', field.checked);
+            }
+          }
         });
 
         renderStatusBanner(

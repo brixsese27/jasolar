@@ -61,7 +61,7 @@ require APP_PATH . '/includes/header.php';
         </nav>
 
         <!-- Hybrid Solar Packages -->
-        <section id="hybrid-packages" class="section" aria-labelledby="hybrid-heading">
+        <section id="hybrid-packages" class="section section--ivory" aria-labelledby="hybrid-heading">
             <div class="container">
                 <div class="pkg-intro-split" data-animate="reveal">
                     <div>
@@ -155,7 +155,7 @@ require APP_PATH . '/includes/header.php';
         </section>
 
         <!-- Grid-Tie Solar Packages -->
-        <section id="grid-tie-packages" class="section section--surface" aria-labelledby="grid-tie-heading">
+        <section id="grid-tie-packages" class="section section--silver" aria-labelledby="grid-tie-heading">
             <div class="container">
                 <div class="pkg-intro-split pkg-intro-split--reversed" data-animate="reveal">
                     <div>
@@ -226,10 +226,10 @@ require APP_PATH . '/includes/header.php';
         </section>
 
         <!-- Custom Off-Grid, Commercial & Farm Solar EPC -->
-        <section id="custom-epc" class="section section--warm" aria-labelledby="custom-epc-heading">
+        <section id="custom-epc" class="section section--ocean" aria-labelledby="custom-epc-heading">
             <div class="container">
                 <div class="section-header" data-animate="reveal">
-                    <span class="eyebrow">15 kW to 500 kW+ Engineering</span>
+                    <span class="eyebrow eyebrow--light">15 kW to 500 kW+ Engineering</span>
                     <h2 id="custom-epc-heading"><?= e((string) ($customEpc['title'] ?? 'Custom Off-Grid, Commercial & Farm Solar EPC')) ?></h2>
                     <p class="section-lead"><?= e((string) ($customEpc['lead'] ?? '')) ?></p>
                 </div>
@@ -246,7 +246,7 @@ require APP_PATH . '/includes/header.php';
                             <span class="media-tag tabular-nums"><?= e(sprintf('%02d', $idx + 1)) ?> &middot; <?= e((string) $epc['title']) ?></span>
                         </div>
                         <div class="solution-feature__body">
-                            <span class="badge"><?= e((string) $epc['capacity_range']) ?></span>
+                            <span class="badge badge--on-dark"><?= e((string) $epc['capacity_range']) ?></span>
                             <h3 class="solution-feature__title"><?= e((string) $epc['title']) ?></h3>
                             <p class="section-lead"><?= e((string) $epc['description']) ?></p>
                             <p class="solution-feature__desc"><?= e((string) $epc['detail']) ?></p>
@@ -291,7 +291,7 @@ require APP_PATH . '/includes/header.php';
         </section>
 
         <!-- Package FAQs (Two-Column Layout) -->
-        <section id="packages-faq" class="section section--surface" aria-labelledby="packages-faq-heading">
+        <section id="packages-faq" class="section section--ivory" aria-labelledby="packages-faq-heading">
             <div class="container faq-split">
                 <div class="faq-split__intro" data-animate="reveal">
                     <span class="eyebrow">Package Guidance</span>

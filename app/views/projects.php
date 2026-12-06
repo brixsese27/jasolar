@@ -46,7 +46,7 @@ require APP_PATH . '/includes/header.php';
             </div>
         </section>
 
-        <section class="section" aria-labelledby="portfolio-list-heading">
+        <section class="section section--ocean" aria-labelledby="portfolio-list-heading">
             <div class="container">
                 <h2 id="portfolio-list-heading" class="sr-only">Project Entries</h2>
 
@@ -114,7 +114,7 @@ require APP_PATH . '/includes/header.php';
                                 <p class="project-card__desc"><?= e((string) $proj['description']) ?></p>
                             </div>
                             <div>
-                                <a class="btn btn--primary btn--sm" href="<?= e(url('/request-quote?package=commercial-epc')) ?>" data-cta="quote">
+                                <a class="btn btn--gold btn--sm" href="<?= e(url('/request-quote?package=commercial-epc')) ?>" data-cta="quote">
                                     <span>Request Commercial Quote</span>
                                     <?= icon('arrow-right') ?>
                                 </a>
@@ -162,7 +162,7 @@ require APP_PATH . '/includes/header.php';
                             <h3 class="project-card__title"><?= e((string) $proj['title']) ?></h3>
                             <p class="project-card__desc"><?= e((string) $proj['description']) ?></p>
                             <div class="hero__actions">
-                                <a class="btn btn--primary btn--sm" href="<?= e(url('/packages')) ?>">
+                                <a class="btn btn--gold btn--sm" href="<?= e(url('/packages')) ?>">
                                     <span>Explore Turnkey Packages</span>
                                     <?= icon('arrow-right') ?>
                                 </a>

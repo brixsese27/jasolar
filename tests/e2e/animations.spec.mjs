@@ -16,10 +16,10 @@ test.describe('GSAP Animations, Console Hygiene & Reduced Motion', () => {
 
     // Ensure all company content sections actually rendered (catches PHP variable shadowing)
     await expect(page.locator('.hero__lead')).not.toBeEmpty();
+    await expect(page.locator('.family-highlight')).toHaveCount(4);
     await expect(page.locator('.value-cell')).toHaveCount(4);
     await expect(page.locator('.epc-pillar')).toHaveCount(3);
     await expect(page.locator('.process-step')).toHaveCount(4);
-    await expect(page.locator('.benefit-row')).toHaveCount(4);
 
     // Scroll down page in steps and check every reveal element settles at full opacity
     await page.evaluate(async () => {
