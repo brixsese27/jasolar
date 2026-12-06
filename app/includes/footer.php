@@ -54,11 +54,15 @@ $_ftrSocialLinks = get_active_social_links();
     <footer class="site-footer">
         <div class="container site-footer__main">
             <div class="site-footer__brand">
-                <a class="site-footer__logo-link" href="<?= e(url('/')) ?>" aria-label="<?= e((string) $_ftrCompany['name']) ?> Home">
-                    <picture>
-                        <source type="image/webp" srcset="<?= e(asset_url((string) $_ftrBranding['logo_full'])) ?>">
-                        <img class="site-footer__logo-img" src="<?= e(asset_url((string) $_ftrBranding['logo_full_fallback'])) ?>" alt="<?= e((string) $_ftrCompany['name']) ?> — <?= e((string) $_ftrCompany['tagline']) ?>" width="640" height="490" loading="lazy" decoding="async">
+                <a class="site-footer__logo-link" href="<?= e(url('/')) ?>" aria-label="<?= e((string) $_ftrCompany['name']) ?> &mdash; Powering a brighter, Sustainable future (Home)">
+                    <picture class="site-footer__logo-mark">
+                        <source type="image/webp" srcset="<?= e(asset_url((string) $_ftrBranding['logo_mark'])) ?>">
+                        <img class="site-footer__logo-img" src="<?= e(asset_url((string) $_ftrBranding['logo_mark_fallback'])) ?>" alt="<?= e((string) $_ftrCompany['name']) ?> emblem" width="440" height="256" loading="lazy" decoding="async">
                     </picture>
+                    <span class="site-footer__logo-text">
+                        <span class="site-footer__logo-name"><?= e((string) $_ftrCompany['name']) ?></span>
+                        <span class="site-footer__logo-tagline">Powering a brighter,<br>Sustainable future.</span>
+                    </span>
                 </a>
                 <p class="site-footer__desc"><?= e((string) $_ftrCompany['short_description']) ?></p>
                 <span class="site-footer__est">

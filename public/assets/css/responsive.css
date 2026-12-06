@@ -17,12 +17,8 @@
     gap: 0.55rem;
   }
 
-  .site-logo__mark {
-    padding: 4px 7px;
-  }
-
   .site-logo__img {
-    height: 29px;
+    height: 44px;
   }
 
   .site-logo__text {
@@ -49,7 +45,7 @@
 /* Ultra-small 320px-374px adjustments */
 @media (max-width: 374.98px) {
   .site-logo__img {
-    height: 34px;
+    height: 38px;
   }
 
   .site-logo__tagline {

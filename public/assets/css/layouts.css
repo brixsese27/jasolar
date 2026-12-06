@@ -220,7 +220,7 @@ a.site-utility-bar__item:hover {
   text-decoration: underline;
 }
 
-/* Primary Sticky Header (Midnight Navy with High-Contrast White Emblem Plate) */
+/* Primary Sticky Header (Midnight Navy with Transparent Brand Emblem) */
 .site-header {
   position: sticky;
   top: 0;
@@ -278,16 +278,13 @@ a.site-utility-bar__item:hover {
   align-items: center;
   justify-content: center;
   flex-shrink: 0;
-  padding: 5px 9px;
-  background-color: var(--color-white);
-  border-radius: 8px;
-  border: 1px solid rgba(255, 255, 255, 0.85);
 }
 
 .site-logo__img {
   width: auto;
-  height: 36px;
+  height: 54px;
   object-fit: contain;
+  filter: drop-shadow(0 0 1.5px rgba(255, 255, 255, 0.42)) drop-shadow(0 2px 10px rgba(0, 168, 255, 0.14));
 }
 
 .site-logo__text {
@@ -321,12 +318,8 @@ a.site-utility-bar__item:hover {
   gap: 0.65rem;
 }
 
-.site-logo--drawer .site-logo__mark {
-  padding: 4px 7px;
-}
-
 .site-logo--drawer .site-logo__img {
-  height: 30px;
+  height: 44px;
 }
 
 .site-logo--drawer .site-logo__text {
@@ -453,17 +446,42 @@ a.site-utility-bar__item:hover {
 .site-footer__logo-link {
   display: inline-flex;
   align-items: center;
-  justify-content: center;
-  padding: 0.6rem 0.9rem;
-  background-color: var(--color-white);
-  border-radius: var(--radius-md);
+  gap: 0.9rem;
   text-decoration: none;
-  margin-bottom: 0.95rem;
+  margin-bottom: 1rem;
 }
 
 .site-footer__logo-img {
-  width: 142px;
-  height: auto;
+  width: auto;
+  height: 58px;
+  object-fit: contain;
+  filter: drop-shadow(0 0 1.5px rgba(255, 255, 255, 0.42)) drop-shadow(0 2px 10px rgba(0, 168, 255, 0.14));
+}
+
+.site-footer__logo-text {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  border-left: 1px solid rgba(232, 237, 242, 0.24);
+  padding-left: 0.9rem;
+}
+
+.site-footer__logo-name {
+  font-family: var(--font-display);
+  font-size: 1.3rem;
+  font-weight: 800;
+  line-height: 1.05;
+  letter-spacing: 0.06em;
+  color: var(--color-white);
+}
+
+.site-footer__logo-tagline {
+  margin-top: 0.18rem;
+  font-family: var(--font-body);
+  font-size: 0.74rem;
+  font-weight: 500;
+  line-height: 1.24;
+  color: var(--color-text-muted-on-dark);
 }
 
 .site-footer__desc {
