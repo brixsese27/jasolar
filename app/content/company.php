@@ -37,7 +37,7 @@ return [
         'cta_label' => 'Explore Residential Solar',
         'cta_href' => '/services#residential-solar',
         'image_key' => 'solar-family-lifestyle',
-        'image_alt' => 'Illustrative lifestyle photograph of a smiling Filipino family relaxing together in a sunlit living room with a rooftop solar installation visible outside the window',
+        'image_alt' => 'Illustrative lifestyle photograph of a smiling Filipino family relaxing together on a living room sofa with a tablet and rooftop solar panels visible through the window behind them',
     ],
 
     'about_official' => [

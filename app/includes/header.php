@@ -46,6 +46,7 @@ $_hdrHeroManifest = $preloadHero ? media_info((string) ($heroPreloadKey ?? 'hero
     <script src="<?= e(asset_url('assets/vendor/gsap/ScrollTrigger.min.js')) ?>" defer></script>
     <script src="<?= e(asset_url('assets/js/navigation.js')) ?>" defer></script>
     <script src="<?= e(asset_url('assets/js/hero-video.js')) ?>" defer></script>
+    <script src="<?= e(asset_url('assets/js/testimonials.js')) ?>" defer></script>
     <script src="<?= e(asset_url('assets/js/animations.js')) ?>" defer></script>
     <script src="<?= e(asset_url('assets/js/forms.js')) ?>" defer></script>
     <script src="<?= e(asset_url('assets/js/gallery.js')) ?>" defer></script>

@@ -531,6 +531,15 @@ $aboutOfficial = $companyContent['about_official'] ?? [];
         </section>
 <?php endif; ?>
 
+<?php
+$testimonialSectionOptions = [
+    'mode' => 'carousel',
+    'section_id' => 'testimonials',
+    'heading_id' => 'testimonials-heading',
+];
+require APP_PATH . '/includes/testimonials-section.php';
+?>
+
         <section class="section section--ivory" aria-labelledby="faq-heading">
             <div class="container faq-split">
                 <div class="faq-split__intro" data-animate="reveal">

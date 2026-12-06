@@ -15,13 +15,24 @@ return [
     ],
     'solar-family-lifestyle' => [
         'src' => 'assets/images/photos/solar-family-lifestyle.webp',
-        'width' => 1600,
-        'height' => 900,
+        'width' => 1448,
+        'height' => 1086,
         'object_position' => 'object-pos-family',
         'variants' => [
             640 => 'assets/images/photos/solar-family-lifestyle-640w.webp',
             1024 => 'assets/images/photos/solar-family-lifestyle-1024w.webp',
-            1600 => 'assets/images/photos/solar-family-lifestyle-1600w.webp',
+            1448 => 'assets/images/photos/solar-family-lifestyle-1448w.webp',
+        ],
+    ],
+    'solar-family-portrait' => [
+        'src' => 'assets/images/photos/solar-family-portrait.webp',
+        'width' => 1122,
+        'height' => 1402,
+        'object_position' => 'object-pos-top',
+        'variants' => [
+            480 => 'assets/images/photos/solar-family-portrait-480w.webp',
+            768 => 'assets/images/photos/solar-family-portrait-768w.webp',
+            1122 => 'assets/images/photos/solar-family-portrait-1122w.webp',
         ],
     ],
     'hero-jasolar-model-cutout' => [
@@ -80,13 +91,13 @@ return [
     ],
     'solar-engineers' => [
         'src' => 'assets/images/photos/solar-engineers.webp',
-        'width' => 1600,
-        'height' => 900,
+        'width' => 1362,
+        'height' => 975,
         'object_position' => 'object-pos-top',
         'variants' => [
             640 => 'assets/images/photos/solar-engineers-640w.webp',
             1024 => 'assets/images/photos/solar-engineers-1024w.webp',
-            1600 => 'assets/images/photos/solar-engineers-1600w.webp',
+            1362 => 'assets/images/photos/solar-engineers-1362w.webp',
         ],
     ],
     'solar-installation' => [

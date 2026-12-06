@@ -106,6 +106,8 @@ $config = [
 
     'features' => [
         'show_preview_projects' => !$isProduction,
+        'show_preview_testimonials' => !$isProduction,
+        'show_testimonials_in_production' => false,
         'show_pricing' => false,
         'content_approved' => $isProduction,
     ],
@@ -130,6 +132,7 @@ if (!empty($env['overrides']['site']) && is_array($env['overrides']['site'])) {
 
 if ($isProduction) {
     $config['features']['show_preview_projects'] = false;
+    $config['features']['show_preview_testimonials'] = false;
     $config['formsubmit']['test_mode_override'] = null;
 }
 

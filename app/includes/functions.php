@@ -134,7 +134,7 @@ function load_content(string $name): array
         return $cache[$name];
     }
 
-    $allowed = ['company', 'services', 'packages', 'projects', 'faq'];
+    $allowed = ['company', 'services', 'packages', 'projects', 'faq', 'testimonials'];
     if (!in_array($name, $allowed, true)) {
         return [];
     }
@@ -322,4 +322,71 @@ function get_active_social_links(): array
         }
     }
     return $active;
+}
+
+function get_display_testimonials(): array
+{
+    $data = load_content('testimonials');
+    $section = is_array($data['section'] ?? null) ? $data['section'] : [];
+    $items = array_values(array_filter(
+        is_array($data['items'] ?? null) ? $data['items'] : [],
+        static fn(mixed $item): bool => is_array($item) && !empty($item['review_text'])
+    ));
+
+    $enabled = is_production()
+        ? !empty(site_config('features.show_testimonials_in_production', false))
+        : !empty(site_config('features.show_preview_testimonials', false));
+
+    if (!$enabled) {
+        return [
+            'enabled' => false,
+            'section' => $section,
+            'featured' => [],
+            'remaining' => [],
+            'about' => [],
+            'all' => [],
+        ];
+    }
+
+    if (is_production()) {
+        $items = array_values(array_filter(
+            $items,
+            static fn(array $item): bool => !empty($item['publication_approved'])
+        ));
+    }
+
+    if (empty($items)) {
+        return [
+            'enabled' => false,
+            'section' => $section,
+            'featured' => [],
+            'remaining' => [],
+            'about' => [],
+            'all' => [],
+        ];
+    }
+
+    $featured = array_values(array_filter($items, static fn(array $item): bool => !empty($item['featured'])));
+    usort($featured, static function (array $a, array $b): int {
+        $orderCmp = ((int) ($a['featured_order'] ?? 999)) <=> ((int) ($b['featured_order'] ?? 999));
+        return $orderCmp !== 0 ? $orderCmp : ((int) ($a['id'] ?? 0)) <=> ((int) ($b['id'] ?? 0));
+    });
+
+    $remaining = array_values(array_filter($items, static fn(array $item): bool => empty($item['featured'])));
+    usort($remaining, static fn(array $a, array $b): int => ((int) ($a['id'] ?? 0)) <=> ((int) ($b['id'] ?? 0)));
+
+    $about = array_values(array_filter($items, static fn(array $item): bool => !empty($item['about_featured'])));
+    usort($about, static function (array $a, array $b): int {
+        $orderCmp = ((int) ($a['featured_order'] ?? 999)) <=> ((int) ($b['featured_order'] ?? 999));
+        return $orderCmp !== 0 ? $orderCmp : ((int) ($a['id'] ?? 0)) <=> ((int) ($b['id'] ?? 0));
+    });
+
+    return [
+        'enabled' => true,
+        'section' => $section,
+        'featured' => $featured,
+        'remaining' => $remaining,
+        'about' => $about,
+        'all' => array_merge($featured, $remaining),
+    ];
 }

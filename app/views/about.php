@@ -161,5 +161,13 @@ require APP_PATH . '/includes/header.php';
                 </div>
             </div>
         </section>
+
 <?php
+$testimonialSectionOptions = [
+    'mode' => 'compact',
+    'section_id' => 'about-testimonials',
+    'heading_id' => 'about-testimonials-heading',
+    'limit' => 3,
+];
+require APP_PATH . '/includes/testimonials-section.php';
 require APP_PATH . '/includes/footer.php';

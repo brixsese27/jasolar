@@ -58,14 +58,15 @@ require APP_PATH . '/includes/header.php';
                         <p class="form-hint">We never ask for government IDs, payment details, or utility account numbers on this inquiry form.</p>
                     </div>
 
-                    <figure class="quote-consultation-media">
+                    <figure class="quote-consultation-media quote-consultation-media--portrait">
                         <div class="quote-consultation-media__frame">
-                            <?= render_picture('solar-consultation', 'Illustrative solar consultation session reviewing a property solar layout', [
-                                'sizes' => '(max-width: 959px) 100vw, 480px',
-                                'img_class' => 'media-cover',
+                            <?= render_picture('solar-family-portrait', 'Illustrative lifestyle portrait of a smiling Filipino family outdoors in front of a sunlit home with rooftop solar panels', [
+                                'sizes' => '(max-width: 959px) 100vw, 440px',
+                                'img_class' => 'media-cover object-pos-top',
                             ]) ?>
+                            <span class="media-tag">Solar-Powered Everyday Living</span>
                         </div>
-                        <figcaption class="quote-consultation-media__cap">Illustrative consultation reviewing rooftop photovoltaic layout options.</figcaption>
+                        <figcaption class="quote-consultation-media__cap">Illustrative lifestyle portrait of a Filipino family enjoying solar power at home.</figcaption>
                     </figure>
 
                     <div class="quote-prep-card">
