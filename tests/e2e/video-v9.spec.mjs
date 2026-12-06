@@ -1,7 +1,7 @@
 import { test, expect } from '@playwright/test';
 
 test.describe('V9 Video Hero, Family Showcase, Model Relocation & Selected States', () => {
-  test('Hero video configures autoplay, muted, loop, playsinline, single desktop/mobile variant, and pause control', async ({ page }) => {
+  test('Hero video configures autoplay, muted, loop, playsinline, single desktop/mobile variant, and no manual pause control', async ({ page }) => {
     await page.setViewportSize({ width: 1280, height: 800 });
     await page.goto('/');
 
@@ -12,33 +12,20 @@ test.describe('V9 Video Hero, Family Showcase, Model Relocation & Selected State
     await expect(video).toHaveAttribute('loop', '');
     await expect(video).toHaveAttribute('playsinline', '');
     await expect(video).toHaveAttribute('poster', /hero-solar-drone\.webp/);
+    await expect(video).not.toHaveAttribute('controls', /.*/);
+    await expect(video).toHaveCSS('pointer-events', 'none');
+    await expect(page.locator('#hero-video-toggle')).toHaveCount(0);
 
     const desktopState = await video.evaluate((el) => ({
       src: el.getAttribute('src') || '',
       muted: el.muted,
       loop: el.loop,
       sourceChildren: el.querySelectorAll('source').length,
-      canPlayH264: el.canPlayType('video/mp4; codecs="avc1.42E01E"') !== '',
     }));
     expect(desktopState.src).toContain('solar-corporate-showcase-720p.mp4');
     expect(desktopState.muted).toBe(true);
     expect(desktopState.loop).toBe(true);
     expect(desktopState.sourceChildren).toBe(0);
-
-    const toggle = page.locator('#hero-video-toggle');
-    if (desktopState.canPlayH264) {
-      await expect(toggle).toBeVisible();
-      const initialPressed = await toggle.getAttribute('aria-pressed');
-      await toggle.click();
-      await expect(toggle).toHaveAttribute('aria-pressed', initialPressed === 'true' ? 'false' : 'true');
-      await toggle.click();
-      await expect(toggle).toHaveAttribute('aria-pressed', initialPressed || 'false');
-    } else {
-      await expect(toggle).toBeHidden();
-      const posterImg = page.locator('.hero__poster-fallback img');
-      await expect(posterImg).toBeVisible();
-      expect(await posterImg.evaluate((img) => img.complete && img.naturalWidth > 0)).toBe(true);
-    }
 
     // Mobile viewport selects 480p variant instead of 720p
     await page.setViewportSize({ width: 390, height: 844 });
@@ -58,7 +45,7 @@ test.describe('V9 Video Hero, Family Showcase, Model Relocation & Selected State
 
     const videoSrc = await page.locator('#hero-showcase-video').getAttribute('src');
     expect(videoSrc).toBeNull();
-    await expect(page.locator('#hero-video-toggle')).toBeHidden();
+    await expect(page.locator('#hero-video-toggle')).toHaveCount(0);
   });
 
   test('Family lifestyle showcase and relocated About Us model render cleanly', async ({ page }) => {

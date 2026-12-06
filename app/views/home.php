@@ -53,18 +53,6 @@ $aboutOfficial = $companyContent['about_official'] ?? [];
                     data-src-desktop="<?= e($heroDesktopVideo) ?>"
                     data-src-mobile="<?= e($heroMobileVideo) ?>"
                 ></video>
-                <button
-                    type="button"
-                    class="hero__video-toggle"
-                    id="hero-video-toggle"
-                    aria-pressed="false"
-                    aria-label="Pause solar showcase video background"
-                    hidden
-                >
-                    <span data-video-icon="pause"><?= icon('pause') ?></span>
-                    <span data-video-icon="play" class="is-hidden"><?= icon('play') ?></span>
-                    <span data-video-toggle-label>Pause video</span>
-                </button>
             </div>
             <div class="hero__scrim" aria-hidden="true"></div>
 
