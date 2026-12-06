@@ -64,6 +64,18 @@ function url(string $path = '/'): string
     return ($bp === '' ? '' : $bp) . $cleanPath . $query . $fragment;
 }
 
+function is_https_request(): bool
+{
+    if (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off') {
+        return true;
+    }
+    if (($_SERVER['HTTP_X_FORWARDED_PROTO'] ?? '') === 'https') {
+        return true;
+    }
+    $cfVisitor = (string) ($_SERVER['HTTP_CF_VISITOR'] ?? '');
+    return $cfVisitor !== '' && str_contains($cfVisitor, '"https"');
+}
+
 function request_origin(): string
 {
     if (is_production()) {
@@ -72,13 +84,26 @@ function request_origin(): string
 
     $host = (string) ($_SERVER['HTTP_HOST'] ?? '');
     if ($host !== '' && preg_match('/^[a-zA-Z0-9.\-:]+$/', $host) === 1) {
-        $isHttps = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off')
-            || (($_SERVER['HTTP_X_FORWARDED_PROTO'] ?? '') === 'https');
-        $scheme = $isHttps ? 'https' : 'http';
+        $scheme = is_https_request() ? 'https' : 'http';
         return $scheme . '://' . $host;
     }
 
     return rtrim((string) site_config('urls.local', 'http://127.0.0.1:8123'), '/');
+}
+
+function active_origin(): string
+{
+    $host = (string) ($_SERVER['HTTP_HOST'] ?? '');
+    if (
+        $host !== ''
+        && preg_match('/^[a-zA-Z0-9.\-:]+$/', $host) === 1
+        && preg_match('/^(localhost|127\.0\.0\.1|\[::1\])(:\d+)?$/i', $host) !== 1
+    ) {
+        $scheme = (is_https_request() || is_production()) ? 'https' : 'http';
+        return $scheme . '://' . $host;
+    }
+
+    return request_origin();
 }
 
 function absolute_url(string $path = '/'): string
@@ -88,10 +113,18 @@ function absolute_url(string $path = '/'): string
 
 function asset_url(string $relativePath): string
 {
+    static $versions = [];
     $clean = ltrim($relativePath, '/');
-    $version = (string) site_config('assets.version', '1.0.0');
+    if (!array_key_exists($clean, $versions)) {
+        $fullPath = dirname(APP_PATH) . '/public/' . $clean;
+        $mtime = is_file($fullPath) ? @filemtime($fullPath) : false;
+        $versions[$clean] = $mtime !== false
+            ? (string) $mtime
+            : (string) site_config('assets.version', '1.0.0');
+    }
+
     $bp = base_path();
-    return ($bp === '' ? '' : $bp) . '/' . $clean . '?v=' . rawurlencode($version);
+    return ($bp === '' ? '' : $bp) . '/' . $clean . '?v=' . rawurlencode($versions[$clean]);
 }
 
 function load_content(string $name): array

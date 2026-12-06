@@ -70,5 +70,8 @@ function jasolar_send_security_headers(array $site, bool $isHtml = true): void
         ];
 
         header('Content-Security-Policy: ' . implode('; ', $cspDirectives));
+        header('Cache-Control: no-cache, no-store, must-revalidate, max-age=0');
+        header('Pragma: no-cache');
+        header('Expires: 0');
     }
 }

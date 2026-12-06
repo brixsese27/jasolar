@@ -44,6 +44,7 @@ $aboutOfficial = $companyContent['about_official'] ?? [];
                     muted
                     loop
                     playsinline
+                    webkit-playsinline="true"
                     preload="none"
                     aria-hidden="true"
 <?php if ($heroPosterUrl !== ''): ?>

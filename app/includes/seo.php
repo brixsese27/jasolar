@@ -193,7 +193,9 @@ function render_seo_head(array $pageMeta, array $extraSchemas = []): string
         && (bool) site_config('seo.indexing_enabled', false);
 
     $robotsContent = $indexable ? 'index, follow' : 'noindex, nofollow, noarchive';
-    $ogImage = request_origin() . asset_url((string) site_config('branding.og_image', 'assets/images/brand/og-jasolar.jpg'));
+    $socialOrigin = active_origin();
+    $ogUrl = $socialOrigin . url($canonicalPath);
+    $ogImage = $socialOrigin . asset_url((string) site_config('branding.og_image', 'assets/images/brand/og-jasolar.jpg'));
     $locale = (string) site_config('seo.default_locale', 'en_PH');
 
     $lines = [];
@@ -210,11 +212,16 @@ function render_seo_head(array $pageMeta, array $extraSchemas = []): string
     $lines[] = '<meta property="og:title" content="' . e($title) . '">';
     $lines[] = '<meta property="og:description" content="' . e($description) . '">';
     if (!empty($pageMeta['indexable'])) {
-        $lines[] = '<meta property="og:url" content="' . e($canonicalUrl) . '">';
+        $lines[] = '<meta property="og:url" content="' . e($ogUrl) . '">';
     }
     $lines[] = '<meta property="og:image" content="' . e($ogImage) . '">';
+    if (str_starts_with($ogImage, 'https://')) {
+        $lines[] = '<meta property="og:image:secure_url" content="' . e($ogImage) . '">';
+    }
+    $lines[] = '<meta property="og:image:type" content="image/jpeg">';
     $lines[] = '<meta property="og:image:width" content="1200">';
     $lines[] = '<meta property="og:image:height" content="630">';
+    $lines[] = '<meta property="og:image:alt" content="JASOLAR — Turnkey Solar EPC and Solar Energy Solutions">';
     $lines[] = '<meta name="twitter:card" content="summary_large_image">';
     $lines[] = '<meta name="twitter:title" content="' . e($title) . '">';
     $lines[] = '<meta name="twitter:description" content="' . e($description) . '">';

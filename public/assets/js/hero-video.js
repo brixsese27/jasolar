@@ -13,15 +13,14 @@
   const conn = navigator.connection || navigator.mozConnection || navigator.webkitConnection;
   const saveData = Boolean(conn && conn.saveData);
   const effectiveType = conn && typeof conn.effectiveType === 'string' ? conn.effectiveType : '';
-  const slowConnection = effectiveType === 'slow-2g' || effectiveType === '2g';
 
-  if (prefersReducedMotion || saveData || slowConnection) {
+  if (prefersReducedMotion || saveData) {
     return;
   }
 
   const desktopSrc = video.dataset.srcDesktop || '';
   const mobileSrc = video.dataset.srcMobile || desktopSrc;
-  const isNarrowOr3g = window.innerWidth < 768 || effectiveType === '3g';
+  const isNarrowOr3g = window.innerWidth < 768 || effectiveType === '3g' || effectiveType === '2g' || effectiveType === 'slow-2g';
   const chosenSrc = isNarrowOr3g && mobileSrc ? mobileSrc : desktopSrc;
 
   if (!chosenSrc) {
@@ -31,6 +30,7 @@
   let isHeroVisible = true;
   let isReady = false;
   let hasMediaError = false;
+  let unlockBound = false;
 
   function handleUnsupportedPlayback() {
     hasMediaError = true;
@@ -43,14 +43,32 @@
     video.classList.add('is-ready');
   }
 
+  function bindUnlockOnInteraction() {
+    if (unlockBound || hasMediaError) return;
+    unlockBound = true;
+    const events = ['touchstart', 'pointerdown', 'scroll'];
+    function unlock() {
+      events.forEach(function (evt) {
+        window.removeEventListener(evt, unlock);
+      });
+      attemptPlay();
+    }
+    events.forEach(function (evt) {
+      window.addEventListener(evt, unlock, { passive: true, once: true });
+    });
+  }
+
   function attemptPlay() {
     if (hasMediaError || document.hidden || !isHeroVisible) {
       return;
     }
     video.muted = true;
     video.defaultMuted = true;
+    video.setAttribute('muted', '');
     video.loop = true;
     video.playsInline = true;
+    video.setAttribute('playsinline', '');
+    video.setAttribute('webkit-playsinline', 'true');
 
     const promise = video.play();
     if (promise && typeof promise.then === 'function') {
@@ -65,6 +83,7 @@
           }
 
           video.classList.remove('is-ready');
+          bindUnlockOnInteraction();
         });
     } else {
       markReady();
@@ -73,14 +92,28 @@
 
   video.muted = true;
   video.defaultMuted = true;
+  video.setAttribute('muted', '');
   video.loop = true;
   video.playsInline = true;
-  video.setAttribute('preload', 'metadata');
+  video.setAttribute('playsinline', '');
+  video.setAttribute('webkit-playsinline', 'true');
+  video.setAttribute('preload', 'auto');
   video.src = chosenSrc;
+  video.load();
 
   video.addEventListener('playing', markReady);
+  video.addEventListener('canplay', function () {
+    if (!video.paused) {
+      markReady();
+    }
+  });
   video.addEventListener('loadeddata', function () {
     if (!video.paused) {
+      markReady();
+    }
+  });
+  video.addEventListener('timeupdate', function () {
+    if (video.currentTime > 0 && !video.paused) {
       markReady();
     }
   });
