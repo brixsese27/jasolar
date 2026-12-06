@@ -19,14 +19,13 @@ function jasolar_send_security_headers(array $site, bool $isHtml = true): void
         return;
     }
 
+    header_remove('X-Powered-By');
     header('X-Content-Type-Options: nosniff');
     header('X-Frame-Options: SAMEORIGIN');
     header('Referrer-Policy: strict-origin-when-cross-origin');
     header('Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=(), usb=()');
 
-    $isHttps = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off')
-        || (($_SERVER['HTTP_X_FORWARDED_PROTO'] ?? '') === 'https');
-    if (!empty($site['security']['hsts_enabled']) && $isHttps && $site['environment'] === 'production') {
+    if (!empty($site['security']['hsts_enabled']) && is_https_request() && $site['environment'] === 'production') {
         header('Strict-Transport-Security: max-age=31536000; includeSubDomains');
     }
 

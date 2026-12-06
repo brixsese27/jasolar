@@ -54,8 +54,22 @@ if ($routePath === '/robots.txt') {
     jasolar_send_security_headers($site, false);
     header('Content-Type: text/plain; charset=utf-8');
 
-    echo "User-agent: *\n";
-    echo "Allow: /\n";
+    $allowedAgents = [
+        'Googlebot',
+        'Google-Extended',
+        'GPTBot',
+        'OAI-SearchBot',
+        'ChatGPT-User',
+        'ClaudeBot',
+        'PerplexityBot',
+        'Bingbot',
+        'Applebot-Extended',
+        '*',
+    ];
+    foreach ($allowedAgents as $agent) {
+        echo "User-agent: {$agent}\n";
+        echo "Allow: /\n\n";
+    }
     if (is_production() && !empty($site['seo']['indexing_enabled'])) {
         echo 'Sitemap: ' . absolute_url('/sitemap.xml') . "\n";
     }
@@ -76,6 +90,22 @@ if ($routePath === '/sitemap.xml') {
         echo "  </url>\n";
     }
     echo "</urlset>\n";
+    exit;
+}
+
+if ($routePath === '/llms.txt') {
+    jasolar_send_security_headers($site, false);
+    header('Content-Type: text/plain; charset=utf-8');
+    require_once APP_PATH . '/includes/llms.php';
+    echo render_llms_txt($site);
+    exit;
+}
+
+if ($routePath === '/llms-full.txt') {
+    jasolar_send_security_headers($site, false);
+    header('Content-Type: text/plain; charset=utf-8');
+    require_once APP_PATH . '/includes/llms.php';
+    echo render_llms_full_txt($site);
     exit;
 }
 

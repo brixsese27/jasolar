@@ -101,7 +101,7 @@ $config = [
     ],
 
     'security' => [
-        'hsts_enabled' => false,
+        'hsts_enabled' => true,
     ],
 
     'features' => [

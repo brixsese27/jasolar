@@ -29,13 +29,59 @@ test.describe('SEO & Security Verification', () => {
 
       // Validate every JSON-LD block parses cleanly and does not fabricate LocalBusiness coordinates/ratings
       const schemas = await page.locator('script[type="application/ld+json"]').allTextContents();
-      expect(schemas.length).toBeGreaterThanOrEqual(2);
+      expect(schemas.length).toBeGreaterThanOrEqual(3);
       for (const raw of schemas) {
         const parsed = JSON.parse(raw);
         expect(parsed['@type']).not.toBe('LocalBusiness');
+        expect(parsed['@type']).not.toBe('Review');
         expect(parsed.aggregateRating).toBeUndefined();
       }
     }
+  });
+
+  test('GEO structured data (Organization knowsAbout, WebPage speakable, FAQPage, OfferCatalog), H1 spacing, and llms endpoints', async ({ page, request }) => {
+    await page.goto('/');
+    const homeH1Text = (await page.locator('h1').textContent())?.replace(/\s+/g, ' ').trim();
+    expect(homeH1Text).toBe('Powering Better Lives. Building a Brighter Future.');
+
+    const homeSchemas = (await page.locator('script[type="application/ld+json"]').allTextContents()).map((s) => JSON.parse(s));
+    const org = homeSchemas.find((s) => s['@type'] === 'Organization');
+    const webPage = homeSchemas.find((s) => s['@type'] === 'WebPage');
+    const homeFaq = homeSchemas.find((s) => s['@type'] === 'FAQPage');
+
+    expect(Array.isArray(org?.knowsAbout) && org.knowsAbout.length >= 6).toBe(true);
+    expect(org?.logo?.['@type']).toBe('ImageObject');
+    expect(org?.logo?.width).toBe(640);
+    expect(org?.logo?.height).toBe(490);
+    expect(org?.address?.streetAddress).toBe('17 Dayangdang');
+    expect(Array.isArray(org?.location) && org.location.length).toBe(2);
+    expect(webPage?.speakable?.['@type']).toBe('SpeakableSpecification');
+    expect(Array.isArray(homeFaq?.mainEntity) && homeFaq.mainEntity.length).toBe(6);
+
+    await page.goto('/packages');
+    const pkgSchemas = (await page.locator('script[type="application/ld+json"]').allTextContents()).map((s) => JSON.parse(s));
+    const pkgService = pkgSchemas.find((s) => s['@type'] === 'Service');
+    const pkgFaq = pkgSchemas.find((s) => s['@type'] === 'FAQPage');
+    expect(pkgService?.hasOfferCatalog?.['@type']).toBe('OfferCatalog');
+    expect(pkgService?.hasOfferCatalog?.itemListElement?.length).toBe(3);
+    expect(Array.isArray(pkgFaq?.mainEntity) && pkgFaq.mainEntity.length).toBe(5);
+
+    const llmsPreview = await request.get('/llms.txt');
+    expect(llmsPreview.status()).toBe(200);
+    expect(llmsPreview.headers()['content-type']).toContain('text/plain');
+    const llmsPreviewTxt = await llmsPreview.text();
+    expect(llmsPreviewTxt).toContain('# JASOLAR');
+    expect(llmsPreviewTxt).toContain('\n>');
+    expect(llmsPreviewTxt).toContain('alontok@jasolarph.com');
+
+    const llmsFullPreview = await request.get('/llms-full.txt');
+    expect(llmsFullPreview.status()).toBe(200);
+    expect(llmsFullPreview.headers()['content-type']).toContain('text/plain');
+    const llmsFullTxt = await llmsFullPreview.text();
+    expect(llmsFullTxt).toContain('Hybrid Solar Packages');
+    expect(llmsFullTxt).toContain('Grid-Tie Solar Packages');
+    expect(llmsFullTxt).toContain('15 kW to 500 kW+');
+    expect(llmsFullTxt).toContain('CASURECO');
   });
 
   test('sitemap.xml and robots.txt are valid and preview robots.txt allows reading noindex', async ({ request }) => {
@@ -50,6 +96,9 @@ test.describe('SEO & Security Verification', () => {
     const robotsRes = await request.get('/robots.txt');
     expect(robotsRes.status()).toBe(200);
     const robotsTxt = await robotsRes.text();
+    for (const bot of ['Googlebot', 'Google-Extended', 'GPTBot', 'OAI-SearchBot', 'ClaudeBot', 'PerplexityBot']) {
+      expect(robotsTxt).toContain(`User-agent: ${bot}`);
+    }
     expect(robotsTxt).toContain('Allow: /');
     expect(robotsTxt).not.toContain('Disallow: /');
   });
@@ -114,6 +163,17 @@ test.describe('SEO & Security Verification', () => {
     const robotsRes = await request.get('http://127.0.0.1:8125/robots.txt');
     expect(robotsRes.status()).toBe(200);
     expect(await robotsRes.text()).toContain('Sitemap: https://jasolarph.com/sitemap.xml');
+
+    const llmsProdRes = await request.get('http://127.0.0.1:8125/llms.txt');
+    expect(llmsProdRes.status()).toBe(200);
+    const llmsProdTxt = await llmsProdRes.text();
+    expect(llmsProdTxt).toContain('https://jasolarph.com/packages');
+    expect(llmsProdTxt).toContain('17 Dayangdang, Naga City 4400');
+    expect(llmsProdTxt).toContain('26 Malubago, Sipocot, Camarines Sur 4408');
+
+    const llmsFullProdRes = await request.get('http://127.0.0.1:8125/llms-full.txt');
+    expect(llmsFullProdRes.status()).toBe(200);
+    expect(await llmsFullProdRes.text()).toContain('https://jasolarph.com/llms.txt');
 
     const sitemapRes = await request.get('http://127.0.0.1:8125/sitemap.xml');
     expect(sitemapRes.status()).toBe(200);

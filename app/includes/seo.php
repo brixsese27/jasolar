@@ -92,18 +92,36 @@ function build_base_schemas(array $pageMeta): array
         $socialSameAs[] = $item['url'];
     }
 
+    $areaServed = [
+        ['@type' => 'City', 'name' => 'Naga City'],
+        ['@type' => 'AdministrativeArea', 'name' => 'Sipocot, Camarines Sur'],
+        ['@type' => 'AdministrativeArea', 'name' => 'Camarines Sur'],
+        ['@type' => 'AdministrativeArea', 'name' => 'Bicol Region, Philippines'],
+    ];
+
     $orgSchema = [
         '@context' => 'https://schema.org',
         '@type' => 'Organization',
         '@id' => $orgId,
         'name' => (string) ($company['name'] ?? 'JASOLAR'),
+        'alternateName' => 'JASOLAR Philippines',
+        'slogan' => (string) ($company['tagline'] ?? 'Powering a Brighter, Sustainable Future.'),
         'foundingDate' => (string) ($company['established'] ?? '2018'),
         'url' => absolute_url('/'),
         'description' => (string) ($company['short_description'] ?? ''),
         'email' => (string) ($contact['email'] ?? ''),
-        'areaServed' => [
-            '@type' => 'AdministrativeArea',
-            'name' => 'Naga City and nearby areas, Camarines Sur, Philippines',
+        'telephone' => '+639278888881',
+        'areaServed' => $areaServed,
+        'knowsAbout' => [
+            'Turnkey Solar EPC',
+            'Residential Hybrid Solar Systems',
+            'Residential Grid-Tie Solar Systems',
+            'Commercial and Industrial Solar EPC (15 kW to 500 kW+)',
+            'Agricultural and Farm Solar Systems',
+            'Off-Grid Solar Installations',
+            'LiFePO4 Battery Energy Storage',
+            'Net Metering (CASURECO, CANORECO, ALECO)',
+            'Typhoon-Rated Solar Mounting Systems',
         ],
         'contactPoint' => [
             [
@@ -132,22 +150,32 @@ function build_base_schemas(array $pageMeta): array
 
     if (!empty($contact['addresses']) && is_array($contact['addresses'])) {
         $orgSchema['location'] = [];
-        foreach ($contact['addresses'] as $addr) {
+        foreach ($contact['addresses'] as $idx => $addr) {
+            $postalAddr = [
+                '@type' => 'PostalAddress',
+                'streetAddress' => (string) $addr['street'],
+                'addressLocality' => (string) $addr['locality'],
+                'addressRegion' => 'Camarines Sur',
+                'postalCode' => (string) $addr['postal'],
+                'addressCountry' => 'PH',
+            ];
+            if ($idx === 0) {
+                $orgSchema['address'] = $postalAddr;
+            }
             $orgSchema['location'][] = [
                 '@type' => 'Place',
-                'address' => [
-                    '@type' => 'PostalAddress',
-                    'streetAddress' => (string) $addr['street'],
-                    'addressLocality' => (string) $addr['locality'],
-                    'postalCode' => (string) $addr['postal'],
-                    'addressCountry' => 'PH',
-                ],
+                'address' => $postalAddr,
             ];
         }
     }
 
     if (!empty($branding['logo_full_fallback'])) {
-        $orgSchema['logo'] = request_origin() . asset_url((string) $branding['logo_full_fallback']);
+        $orgSchema['logo'] = [
+            '@type' => 'ImageObject',
+            'url' => request_origin() . asset_url((string) $branding['logo_full_fallback']),
+            'width' => 640,
+            'height' => 490,
+        ];
     }
     if (!empty($socialSameAs)) {
         $orgSchema['sameAs'] = $socialSameAs;
@@ -163,7 +191,24 @@ function build_base_schemas(array $pageMeta): array
         'publisher' => ['@id' => $orgId],
     ];
 
-    $schemas = [$orgSchema, $websiteSchema];
+    $pageUrl = absolute_url((string) ($pageMeta['path'] ?? '/'));
+    $webPageSchema = [
+        '@context' => 'https://schema.org',
+        '@type' => 'WebPage',
+        '@id' => $pageUrl . '#webpage',
+        'url' => $pageUrl,
+        'name' => (string) ($pageMeta['title'] ?? 'JASOLAR'),
+        'description' => (string) ($pageMeta['description'] ?? ''),
+        'inLanguage' => 'en-PH',
+        'isPartOf' => ['@id' => $siteId],
+        'about' => ['@id' => $orgId],
+        'speakable' => [
+            '@type' => 'SpeakableSpecification',
+            'cssSelector' => ['h1', '.hero__lead', '.page-hero__lead', '.section-lead', '.accordion__body'],
+        ],
+    ];
+
+    $schemas = [$orgSchema, $websiteSchema, $webPageSchema];
 
     if (($pageMeta['path'] ?? '/') !== '/' && !empty($pageMeta['indexable'])) {
         $schemas[] = [
@@ -180,13 +225,125 @@ function build_base_schemas(array $pageMeta): array
                     '@type' => 'ListItem',
                     'position' => 2,
                     'name' => (string) ($pageMeta['crumb'] ?? ''),
-                    'item' => absolute_url((string) $pageMeta['path']),
+                    'item' => $pageUrl,
                 ],
             ],
         ];
     }
 
     return $schemas;
+}
+
+function build_faq_schema(array $faqItems): ?array
+{
+    $entities = [];
+    foreach ($faqItems as $item) {
+        $q = trim((string) ($item['question'] ?? ''));
+        $a = trim((string) ($item['answer'] ?? ''));
+        if ($q === '' || $a === '') {
+            continue;
+        }
+        $entities[] = [
+            '@type' => 'Question',
+            'name' => $q,
+            'acceptedAnswer' => [
+                '@type' => 'Answer',
+                'text' => $a,
+            ],
+        ];
+    }
+
+    if (empty($entities)) {
+        return null;
+    }
+
+    return [
+        '@context' => 'https://schema.org',
+        '@type' => 'FAQPage',
+        'mainEntity' => $entities,
+    ];
+}
+
+function build_packages_catalog_schema(array $packagesContent): array
+{
+    $orgId = absolute_url('/') . '#organization';
+    $catalogItems = [];
+
+    $hybridOffers = [];
+    foreach ($packagesContent['hybrid']['items'] ?? [] as $pkg) {
+        $hybridOffers[] = [
+            '@type' => 'Offer',
+            'itemOffered' => [
+                '@type' => 'Service',
+                'name' => (string) $pkg['name'],
+                'description' => (string) $pkg['setup'] . ' · Ideal monthly electricity bill: ' . (string) $pkg['ideal_bill'] . ' · Powers: ' . (string) $pkg['powers'],
+            ],
+        ];
+    }
+    if (!empty($hybridOffers)) {
+        $catalogItems[] = [
+            '@type' => 'OfferCatalog',
+            'name' => 'Hybrid Solar Packages (3.7 kW–10 kW+ with LiFePO4 Battery Backup)',
+            'itemListElement' => $hybridOffers,
+        ];
+    }
+
+    $gridTieOffers = [];
+    foreach ($packagesContent['grid_tie']['items'] ?? [] as $pkg) {
+        $gridTieOffers[] = [
+            '@type' => 'Offer',
+            'itemOffered' => [
+                '@type' => 'Service',
+                'name' => (string) $pkg['name'],
+                'description' => (string) $pkg['setup'] . ' · Ideal monthly electricity bill: ' . (string) $pkg['ideal_bill'],
+            ],
+        ];
+    }
+    if (!empty($gridTieOffers)) {
+        $catalogItems[] = [
+            '@type' => 'OfferCatalog',
+            'name' => 'Grid-Tie Solar Packages (3.7 kW–10 kW with Net-Metering Support)',
+            'itemListElement' => $gridTieOffers,
+        ];
+    }
+
+    $epcOffers = [];
+    foreach ($packagesContent['custom_epc']['items'] ?? [] as $epc) {
+        $epcOffers[] = [
+            '@type' => 'Offer',
+            'itemOffered' => [
+                '@type' => 'Service',
+                'name' => (string) $epc['title'] . ' (' . (string) $epc['capacity_range'] . ')',
+                'description' => (string) $epc['description'] . ' ' . (string) $epc['detail'],
+            ],
+        ];
+    }
+    if (!empty($epcOffers)) {
+        $catalogItems[] = [
+            '@type' => 'OfferCatalog',
+            'name' => 'Custom Commercial, Agricultural Farm & Off-Grid Solar EPC (15 kW–500 kW+)',
+            'itemListElement' => $epcOffers,
+        ];
+    }
+
+    return [
+        '@context' => 'https://schema.org',
+        '@type' => 'Service',
+        'serviceType' => 'Turnkey Solar EPC & Solar Packages',
+        'url' => absolute_url('/packages'),
+        'provider' => ['@id' => $orgId],
+        'areaServed' => [
+            ['@type' => 'City', 'name' => 'Naga City'],
+            ['@type' => 'AdministrativeArea', 'name' => 'Sipocot, Camarines Sur'],
+            ['@type' => 'AdministrativeArea', 'name' => 'Camarines Sur'],
+            ['@type' => 'AdministrativeArea', 'name' => 'Bicol Region, Philippines'],
+        ],
+        'hasOfferCatalog' => [
+            '@type' => 'OfferCatalog',
+            'name' => 'JASOLAR Turnkey Solar Packages',
+            'itemListElement' => $catalogItems,
+        ],
+    ];
 }
 
 function render_seo_head(array $pageMeta, array $extraSchemas = []): string

@@ -15,7 +15,7 @@ if (
     exit;
 }
 
-if ($uriPath === '/sitemap.xml' || $uriPath === '/robots.txt') {
+if (in_array($uriPath, ['/sitemap.xml', '/robots.txt', '/llms.txt', '/llms-full.txt'], true)) {
     require __DIR__ . '/index.php';
     return true;
 }

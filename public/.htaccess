@@ -8,7 +8,7 @@ ServerSignature Off
     RewriteCond %{REQUEST_URI} (.+)/$
     RewriteRule ^ %1 [R=301,L]
 
-    RewriteRule ^(sitemap\.xml|robots\.txt)$ index.php [L]
+    RewriteRule ^(sitemap\.xml|robots\.txt|llms\.txt|llms-full\.txt)$ index.php [L]
 
     RewriteRule ^router\.php$ - [F,L]
 

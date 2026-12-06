@@ -10,6 +10,12 @@ $inclusions = $packagesContent['inclusions'] ?? [];
 $faqItems = $packagesContent['faq'] ?? [];
 $disclaimer = (string) ($packagesContent['disclaimer'] ?? '');
 
+$extraSchemas = [build_packages_catalog_schema($packagesContent)];
+$pkgFaqSchema = build_faq_schema($faqItems);
+if ($pkgFaqSchema !== null) {
+    $extraSchemas[] = $pkgFaqSchema;
+}
+
 $showCtaBand = true;
 require APP_PATH . '/includes/header.php';
 ?>

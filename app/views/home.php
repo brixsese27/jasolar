@@ -24,6 +24,12 @@ $preloadHero = true;
 $heroPreloadKey = $heroPosterKey;
 $showCtaBand = true;
 
+$extraSchemas = [];
+$homeFaqSchema = build_faq_schema($faqItems);
+if ($homeFaqSchema !== null) {
+    $extraSchemas[] = $homeFaqSchema;
+}
+
 require APP_PATH . '/includes/header.php';
 $hero = $companyContent['hero'] ?? [];
 $aboutOfficial = $companyContent['about_official'] ?? [];
@@ -59,7 +65,7 @@ $aboutOfficial = $companyContent['about_official'] ?? [];
             <div class="container hero__inner">
                 <div class="hero__content">
                     <span class="eyebrow eyebrow--light" data-animate="hero-item"><?= e((string) ($hero['eyebrow'] ?? 'Turnkey Solar EPC · Established 2018')) ?></span>
-                    <h1 id="hero-heading" class="hero__title" data-animate="hero-item"><?= nl2br(e(str_replace('. ', ".\n", (string) ($hero['headline'] ?? 'Powering Better Lives. Building a Brighter Future.'))), false) ?></h1>
+                    <h1 id="hero-heading" class="hero__title" data-animate="hero-item"><?= nl2br(e(str_replace('. ', ". \n", (string) ($hero['headline'] ?? 'Powering Better Lives. Building a Brighter Future.'))), false) ?></h1>
                     <p class="hero__lead" data-animate="hero-item"><?= e((string) ($hero['subheadline'] ?? '')) ?></p>
                     <div class="hero__actions" data-animate="hero-item">
                         <a class="btn btn--gold btn--lg" href="<?= e(url('/request-quote')) ?>" data-cta="quote">
