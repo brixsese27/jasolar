@@ -23,8 +23,8 @@ $_ftrSocialLinks = get_active_social_links();
             <div class="cta-band__pattern" aria-hidden="true"></div>
             <div class="container">
                 <div class="cta-band__card">
-                    <div class="cta-band__inner">
-                        <div class="cta-band__copy" data-animate="reveal">
+                    <div class="cta-band__inner cta-band__inner--with-model">
+                        <div class="cta-band__content" data-animate="reveal">
                             <span class="eyebrow eyebrow--light">Turnkey Solar Consultation</span>
                             <h2 id="cta-band-heading" class="cta-band__title">Let&rsquo;s Build Your Energy Future.</h2>
                             <p class="cta-band__lead">Schedule a free on-site load audit and receive fixed, transparent pricing for hybrid, grid-tie, or custom solar EPC systems.</p>
@@ -33,16 +33,26 @@ $_ftrSocialLinks = get_active_social_links();
                                 <span class="cta-band__meta-item"><?= icon('shield-check') ?><span>Fixed, Transparent Pricing</span></span>
                                 <span class="cta-band__meta-item"><?= icon('map-pin') ?><span>Naga City &amp; Nearby Areas</span></span>
                             </div>
+                            <div class="cta-band__actions">
+                                <a class="btn btn--gold btn--lg" href="<?= e(url('/request-quote')) ?>" data-cta="quote">
+                                    <span>Request a Free Quotation</span>
+                                    <?= icon('arrow-right') ?>
+                                </a>
+                                <a class="btn btn--outline-light btn--lg tabular-nums" href="<?= e((string) $_ftrContact['globe_href']) ?>">
+                                    <?= icon('phone') ?>
+                                    <span>Call <?= e((string) $_ftrContact['globe_display']) ?></span>
+                                </a>
+                            </div>
                         </div>
-                        <div class="cta-band__actions" data-animate="reveal">
-                            <a class="btn btn--gold btn--lg" href="<?= e(url('/request-quote')) ?>" data-cta="quote">
-                                <span>Request a Free Quotation</span>
-                                <?= icon('arrow-right') ?>
-                            </a>
-                            <a class="btn btn--outline-light btn--lg tabular-nums" href="<?= e((string) $_ftrContact['globe_href']) ?>">
-                                <?= icon('phone') ?>
-                                <span>Call <?= e((string) $_ftrContact['globe_display']) ?></span>
-                            </a>
+                        <div class="cta-band__model-stage" data-animate="media-reveal">
+                            <div class="cta-band__solar-halo" aria-hidden="true"></div>
+                            <?= render_picture('hero-jasolar-model-cutout', 'Illustrative JASOLAR corporate brand representative in a navy polo shirt for solar consultation', [
+                                'loading' => 'eager',
+                                'sizes' => '(max-width: 959px) 280px, 380px',
+                                'class' => 'cta-band__model-picture',
+                                'img_class' => 'cta-band__model-img',
+                            ]) ?>
+                            <span class="cta-band__model-note">Illustrative brand visual.</span>
                         </div>
                     </div>
                 </div>

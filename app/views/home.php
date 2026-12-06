@@ -124,6 +124,7 @@ $aboutOfficial = $companyContent['about_official'] ?? [];
                 <article class="family-showcase" data-animate="reveal">
                     <div class="family-showcase__media" data-animate="media-reveal">
                         <?= render_picture((string) ($familyLifestyle['image_key'] ?? 'solar-family-lifestyle'), (string) ($familyLifestyle['image_alt'] ?? 'Illustrative lifestyle photograph of a smiling Filipino family relaxing at home with a rooftop solar array visible outside'), [
+                            'loading' => 'eager',
                             'sizes' => '(max-width: 959px) 100vw, 720px',
                             'img_class' => 'media-cover object-pos-family',
                         ]) ?>
@@ -174,6 +175,7 @@ $aboutOfficial = $companyContent['about_official'] ?? [];
 
                     <figure class="about-intro-media" data-animate="media-reveal">
                         <?= render_picture('hero-solar', 'Illustrative architectural rooftop solar photovoltaic installation at sunrise', [
+                            'loading' => 'eager',
                             'sizes' => '(max-width: 959px) 100vw, 580px',
                             'img_class' => 'media-cover object-pos-center',
                         ]) ?>
@@ -217,6 +219,7 @@ $aboutOfficial = $companyContent['about_official'] ?? [];
                     <article class="home-pkg-card home-pkg-card--featured" data-animate="stagger-item">
                         <div class="home-pkg-card__media">
                             <?= render_picture('hybrid-solar-system', 'Illustrative hybrid solar inverter and LiFePO4 battery unit', [
+                                'loading' => 'eager',
                                 'sizes' => '(max-width: 959px) 100vw, 420px',
                                 'img_class' => 'media-cover',
                             ]) ?>
@@ -237,6 +240,7 @@ $aboutOfficial = $companyContent['about_official'] ?? [];
                     <article class="home-pkg-card" data-animate="stagger-item">
                         <div class="home-pkg-card__media">
                             <?= render_picture('grid-tie-solar-system', 'Illustrative grid-tie solar inverter and AC/DC protection setup', [
+                                'loading' => 'eager',
                                 'sizes' => '(max-width: 959px) 100vw, 420px',
                                 'img_class' => 'media-cover',
                             ]) ?>
@@ -257,6 +261,7 @@ $aboutOfficial = $companyContent['about_official'] ?? [];
                     <article class="home-pkg-card" data-animate="stagger-item">
                         <div class="home-pkg-card__media">
                             <?= render_picture('solar-farm-epc', 'Illustrative commercial and agricultural farm solar rooftop installation', [
+                                'loading' => 'eager',
                                 'sizes' => '(max-width: 959px) 100vw, 420px',
                                 'img_class' => 'media-cover',
                             ]) ?>
@@ -292,6 +297,7 @@ $aboutOfficial = $companyContent['about_official'] ?? [];
                     <article class="solution-feature<?= $isReversed ? ' solution-feature--reversed' : '' ?>" data-animate="reveal">
                         <div class="solution-feature__media" data-animate="media-reveal">
                             <?= render_picture((string) $service['image_key'], (string) $service['image_alt'], [
+                                'loading' => 'eager',
                                 'sizes' => '(max-width: 959px) 100vw, 620px',
                                 'img_class' => 'media-cover',
                             ]) ?>
@@ -347,6 +353,7 @@ $aboutOfficial = $companyContent['about_official'] ?? [];
 
                     <div class="epc-media" data-animate="media-reveal">
                         <?= render_picture('solar-engineers', 'Illustrative solar engineering inspection of rooftop photovoltaic panels', [
+                            'loading' => 'eager',
                             'sizes' => '(max-width: 959px) 100vw, 620px',
                             'img_class' => 'media-cover object-pos-top',
                         ]) ?>
@@ -391,8 +398,9 @@ $aboutOfficial = $companyContent['about_official'] ?? [];
                     <figure class="process-media-box process-media-box--consultation">
                         <div class="process-media-box__frame">
                             <?= render_picture('solar-consultation', 'Illustrative solar consultation reviewing rooftop array layout on laptop', [
+                                'loading' => 'eager',
                                 'sizes' => '(max-width: 767px) 100vw, 480px',
-                                'img_class' => 'media-cover',
+                                'img_class' => 'media-cover object-pos-top',
                             ]) ?>
                         </div>
                         <figcaption class="process-media-box__caption">Illustrative consultation &amp; rooftop layout review prior to system design.</figcaption>
@@ -400,6 +408,7 @@ $aboutOfficial = $companyContent['about_official'] ?? [];
                     <figure class="process-media-box">
                         <div class="process-media-box__frame">
                             <?= render_picture('solar-installation', 'Illustrative solar photovoltaic installation team mounting rooftop solar panels', [
+                                'loading' => 'eager',
                                 'sizes' => '(max-width: 767px) 100vw, 680px',
                                 'img_class' => 'media-cover object-pos-top',
                             ]) ?>
@@ -440,6 +449,7 @@ $aboutOfficial = $companyContent['about_official'] ?? [];
                     <article class="project-panoramic">
                         <div class="project-panoramic__media">
                             <?= render_picture((string) $proj['image_key'], (string) $proj['image_alt'], [
+                                'loading' => 'eager',
                                 'sizes' => '(max-width: 767px) 100vw, 1280px',
                                 'img_class' => 'media-cover',
                             ]) ?>
@@ -469,6 +479,7 @@ $aboutOfficial = $companyContent['about_official'] ?? [];
                     <article class="project-wide-row">
                         <div class="project-wide-row__media">
                             <?= render_picture((string) $proj['image_key'], (string) $proj['image_alt'], [
+                                'loading' => 'eager',
                                 'sizes' => '(max-width: 899px) 100vw, 620px',
                                 'img_class' => 'media-cover',
                             ]) ?>
@@ -503,6 +514,7 @@ $aboutOfficial = $companyContent['about_official'] ?? [];
                 <div class="projects-empty-showcase" data-animate="reveal">
                     <div class="projects-empty-showcase__media">
                         <?= render_picture('hero-solar-drone', 'Illustrative aerial solar photovoltaic concept in tropical light', [
+                            'loading' => 'eager',
                             'sizes' => '(max-width: 899px) 100vw, 680px',
                             'img_class' => 'media-cover object-pos-center',
                         ]) ?>

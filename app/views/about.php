@@ -40,11 +40,13 @@ require APP_PATH . '/includes/header.php';
             <div class="container">
                 <div class="about-model-split" data-animate="reveal">
                     <figure class="about-model-figure" data-animate="media-reveal">
-                        <div class="about-model-frame">
-                            <?= render_picture('hero-jasolar-model', 'Illustrative brand photograph featuring the JASOLAR emblem on a dark navy polo shirt beside a rooftop solar array at sunrise', [
+                        <div class="about-model-frame about-model-stage">
+                            <div class="about-model-stage__solar-arc" aria-hidden="true"></div>
+                            <?= render_picture('hero-jasolar-model-cutout', 'Illustrative brand visual featuring the JASOLAR emblem on a dark navy polo shirt against a photovoltaic backdrop', [
                                 'priority' => true,
-                                'sizes' => '(max-width: 959px) 100vw, 580px',
-                                'img_class' => 'media-cover object-pos-about-model',
+                                'sizes' => '(max-width: 959px) 100vw, 520px',
+                                'class' => 'about-model-stage__picture',
+                                'img_class' => 'about-model-stage__img object-pos-bottom',
                             ]) ?>
                             <span class="media-tag">Est. 2018 &middot; Naga City &amp; Nearby Areas</span>
                         </div>
@@ -115,6 +117,7 @@ require APP_PATH . '/includes/header.php';
                     </div>
                     <div class="epc-media" data-animate="media-reveal">
                         <?= render_picture('solar-installation', 'Illustrative solar photovoltaic installation team mounting rooftop solar panels', [
+                            'loading' => 'eager',
                             'sizes' => '(max-width: 959px) 100vw, 620px',
                             'img_class' => 'media-cover object-pos-top',
                         ]) ?>
@@ -142,6 +145,7 @@ require APP_PATH . '/includes/header.php';
                 <div class="inspection-card" data-animate="reveal">
                     <div class="inspection-card__media">
                         <?= render_picture('solar-maintenance', 'Illustrative technical inspection of wall-mounted solar inverter and electrical protection gear', [
+                            'loading' => 'eager',
                             'sizes' => '(max-width: 859px) 100vw, 620px',
                             'img_class' => 'media-cover object-pos-top',
                         ]) ?>

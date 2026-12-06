@@ -85,36 +85,19 @@
         );
       });
 
-      // Silky architectural curtain & gentle scale reveal on desktop/tablet frames
+      // Subtle architectural zoom on desktop/tablet frames (no clipping delay)
       const mediaContainers = document.querySelectorAll('[data-animate="media-reveal"]');
       mediaContainers.forEach(function (box) {
-        gsap.fromTo(
-          box,
-          { clipPath: 'inset(6% 0% 0% 0% round 12px)' },
-          {
-            clipPath: 'inset(0% 0% 0% 0% round 12px)',
-            duration: 0.8,
-            ease: 'power3.out',
-            clearProps: 'clipPath',
-            scrollTrigger: {
-              trigger: box,
-              start: 'top 92%',
-              end: 'max',
-              once: true,
-            },
-          }
-        );
-
         const img = box.querySelector('img');
         if (img) {
           gsap.from(img, {
-            scale: 1.05,
-            duration: 0.85,
+            scale: 1.03,
+            duration: 0.55,
             ease: 'power2.out',
             clearProps: 'transform',
             scrollTrigger: {
               trigger: box,
-              start: 'top 92%',
+              start: 'top 97%',
               end: 'max',
               once: true,
             },
@@ -127,14 +110,14 @@
     const revealEls = document.querySelectorAll('[data-animate="reveal"]');
     revealEls.forEach(function (el) {
       gsap.from(el, {
-        y: 14,
+        y: 10,
         opacity: 0,
-        duration: 0.58,
+        duration: 0.42,
         ease: 'power3.out',
         clearProps: 'transform,opacity',
         scrollTrigger: {
           trigger: el,
-          start: 'top 94%',
+          start: 'top 97%',
           end: 'max',
           once: true,
         },
@@ -147,15 +130,15 @@
       const items = group.querySelectorAll('[data-animate="stagger-item"]');
       if (items.length === 0) return;
       gsap.from(items, {
-        y: 14,
+        y: 10,
         opacity: 0,
-        duration: 0.52,
-        stagger: 0.07,
+        duration: 0.4,
+        stagger: 0.05,
         ease: 'power3.out',
         clearProps: 'transform,opacity',
         scrollTrigger: {
           trigger: group,
-          start: 'top 92%',
+          start: 'top 97%',
           end: 'max',
           once: true,
         },

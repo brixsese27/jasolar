@@ -30,12 +30,14 @@
 .section--surface,
 .section--silver {
   background-color: var(--color-silver);
+  background-image: radial-gradient(ellipse 68% 42% at 92% 6%, rgba(245, 184, 0, 0.055) 0%, transparent 65%);
   border-block: 1px solid var(--color-border);
 }
 
 .section--warm,
 .section--ivory {
   background-color: var(--color-ivory);
+  background-image: radial-gradient(ellipse 68% 42% at 92% 6%, rgba(245, 184, 0, 0.068) 0%, transparent 65%);
   border-block: 1px solid var(--color-border);
 }
 
@@ -43,7 +45,10 @@
   position: relative;
   overflow: hidden;
   background-color: var(--color-navy-900);
-  background-image: linear-gradient(165deg, var(--color-navy-900) 0%, var(--color-navy-950) 100%);
+  background-image:
+    radial-gradient(ellipse 56% 48% at 14% 12%, rgba(26, 111, 181, 0.14) 0%, transparent 68%),
+    radial-gradient(ellipse 48% 44% at 92% 88%, rgba(245, 184, 0, 0.07) 0%, transparent 66%),
+    linear-gradient(165deg, var(--color-navy-900) 0%, var(--color-navy-950) 100%);
   color: var(--color-text-on-dark);
   border-top: 1px solid var(--color-border-on-dark);
 }
@@ -52,9 +57,11 @@
   position: relative;
   overflow: hidden;
   background-color: var(--color-navy-850);
-  background-image: linear-gradient(165deg, var(--color-navy-850) 0%, #0D2034 100%);
+  background-image:
+    radial-gradient(ellipse 58% 48% at 86% 14%, rgba(26, 111, 181, 0.16) 0%, transparent 68%),
+    linear-gradient(165deg, var(--color-navy-850) 0%, #0D2034 100%);
   color: var(--color-text-on-dark);
-  border-block: 1px solid var(--color-border-on-dark);
+  border-block: 1px solid rgba(245, 184, 0, 0.18);
 }
 
 .section--steel {
@@ -66,16 +73,31 @@
   border-block: 1px solid var(--color-border-on-dark-strong);
 }
 
+/* Engineered photovoltaic solar-module cell lattice */
 .section--navy::before {
   content: "";
   position: absolute;
   inset: 0;
   pointer-events: none;
-  opacity: 0.032;
+  opacity: 0.048;
   background-image:
-    linear-gradient(to right, rgba(255, 255, 255, 0.72) 1px, transparent 1px),
-    linear-gradient(to bottom, rgba(255, 255, 255, 0.72) 1px, transparent 1px);
-  background-size: 88px 88px;
+    linear-gradient(to right, rgba(205, 226, 250, 0.72) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(205, 226, 250, 0.72) 1px, transparent 1px),
+    linear-gradient(to right, rgba(245, 184, 0, 0.35) 1px, transparent 1px);
+  background-size: 112px 56px, 112px 56px, 336px 168px;
+}
+
+.section--ocean::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0.036;
+  background-image: repeating-linear-gradient(
+    122deg,
+    rgba(168, 210, 255, 0.75) 0 1px,
+    transparent 1px 44px
+  );
 }
 
 .section--navy > .container,
@@ -144,7 +166,7 @@
 
 .section-header {
   max-width: 46rem;
-  margin-bottom: clamp(2.5rem, 4.5vw, 3.75rem);
+  margin-bottom: clamp(1.85rem, 3.6vw, 2.85rem);
 }
 
 .section-header--center {

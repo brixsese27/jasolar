@@ -72,8 +72,8 @@
   --container-wide: 1320px;
   --container-narrow: 840px;
   --gutter: clamp(1.25rem, 4.2vw, 5.5rem);
-  --section-py: clamp(4.75rem, 7.2vw, 6.75rem);
-  --section-py-compact: clamp(3rem, 4.8vw, 4.5rem);
+  --section-py: clamp(3.35rem, 5.4vw, 5.25rem);
+  --section-py-compact: clamp(2.4rem, 3.8vw, 3.5rem);
 
   /* Radii & Layered Shadows */
   --radius-sm: 6px;
@@ -85,6 +85,7 @@
   --shadow-card: 0 8px 24px rgba(5, 15, 26, 0.08);
   --shadow-card-hover: 0 16px 36px rgba(5, 15, 26, 0.14);
   --shadow-dark-card: 0 18px 42px rgba(3, 10, 18, 0.42);
+  --shadow-card-rim: inset 0 1px 0 rgba(255, 255, 255, 0.08), 0 18px 42px rgba(3, 10, 18, 0.44);
   --shadow-elevated: 0 16px 38px rgba(5, 15, 26, 0.22);
   --shadow-header: 0 10px 28px rgba(3, 10, 18, 0.34);
   --shadow-gold-btn: 0 4px 12px rgba(5, 15, 26, 0.26);

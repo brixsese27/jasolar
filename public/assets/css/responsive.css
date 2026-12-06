@@ -40,6 +40,25 @@
   .cta-band__actions .btn {
     width: 100%;
   }
+
+  .section {
+    padding-block: 2.6rem;
+  }
+
+  .credibility-strip__item {
+    padding: 1.05rem 1rem;
+  }
+
+  .home-pkg-card__body,
+  .editorial-pillar,
+  .process-step,
+  .value-cell {
+    padding: 1.25rem;
+  }
+
+  .cta-band__card {
+    padding: 1.65rem 1.35rem 0;
+  }
 }
 
 /* Ultra-small 320px-374px adjustments */

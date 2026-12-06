@@ -39,6 +39,16 @@ return [
             1672 => 'assets/images/photos/hero-jasolar-model-1672w.webp',
         ],
     ],
+    'hero-jasolar-model-cutout' => [
+        'src' => 'assets/images/photos/hero-jasolar-model-cutout.webp',
+        'width' => 649,
+        'height' => 887,
+        'object_position' => 'object-pos-bottom',
+        'variants' => [
+            480 => 'assets/images/photos/hero-jasolar-model-cutout-480w.webp',
+            649 => 'assets/images/photos/hero-jasolar-model-cutout-649w.webp',
+        ],
+    ],
     'hero-solar' => [
         'src' => 'assets/images/photos/hero-solar.webp',
         'width' => 1600,

@@ -8,7 +8,10 @@ from __future__ import annotations
 
 import os
 from pathlib import Path
+import cv2
+import numpy as np
 from PIL import Image, ImageDraw
+from scipy import ndimage
 
 ROOT = Path(__file__).resolve().parent.parent
 REF_DIR = ROOT / "reference-assets"
@@ -165,6 +168,139 @@ def process_branding() -> None:
     print(f"Brand assets generated: full={full_resized.size}, mark={mark_resized.size}")
 
 
+def extract_model_cutout(src_path: Path) -> Image.Image:
+    """Create a transparent studio cutout of the JASOLAR brand model without background."""
+    bgr = cv2.imread(str(src_path), cv2.IMREAD_COLOR)
+    if bgr is None:
+        raise FileNotFoundError(f"Missing reference photo: {src_path}")
+
+    x0, y0, x1, y1 = 880, 30, 1655, 941
+    crop_bgr = bgr[y0:y1, x0:x1].copy()
+    ch, cw = crop_bgr.shape[:2]
+
+    mask = np.full((ch, cw), cv2.GC_PR_BGD, dtype=np.uint8)
+    cv2.ellipse(mask, (cw // 2 - 15, 190), (138, 158), 0, 0, 360, cv2.GC_PR_FGD, -1)
+    poly_torso = np.array(
+        [
+            [330, 330],
+            [455, 315],
+            [565, 375],
+            [685, 470],
+            [722, 600],
+            [660, 911],
+            [185, 911],
+            [168, 825],
+            [64, 745],
+            [82, 610],
+            [145, 495],
+            [236, 430],
+            [316, 372],
+        ],
+        dtype=np.int32,
+    )
+    cv2.fillPoly(mask, [poly_torso], cv2.GC_PR_FGD)
+
+    mask[:20, :] = cv2.GC_BGD
+    mask[:, :40] = cv2.GC_BGD
+    mask[:, -22:] = cv2.GC_BGD
+    mask[:250, :185] = cv2.GC_BGD
+    mask[:195, -110:] = cv2.GC_BGD
+    mask[220:425, 625:] = cv2.GC_BGD
+    mask[425:620, 725:] = cv2.GC_BGD
+    mask[620:, 708:] = cv2.GC_BGD
+
+    b_ch, g_ch, r_ch = cv2.split(crop_bgr)
+    yy, xx = np.mgrid[0:ch, 0:cw]
+    left_sunset_zone = (
+        ((xx < 275) & (yy > 240) & (yy < 650))
+        | ((xx < 326) & (yy >= 332) & (yy < 450))
+    )
+    is_sunset_bg = (
+        (left_sunset_zone & ((r_ch.astype(np.int16) - b_ch.astype(np.int16) > 8) | (r_ch > 105)))
+        | ((yy >= 324) & (yy < 405) & (xx < 336) & (r_ch > 160) & (g_ch > 140))
+        | ((yy >= 515) & (yy < 660) & (xx < 175) & (r_ch > 90))
+    )
+    mask[is_sunset_bg] = cv2.GC_BGD
+
+    cv2.fillPoly(
+        mask,
+        [np.array([[0, 260], [272, 260], [272, 340], [220, 415], [120, 520], [92, 595], [0, 595]], dtype=np.int32)],
+        cv2.GC_BGD,
+    )
+    cv2.fillPoly(
+        mask,
+        [np.array([[0, 585], [96, 585], [58, 748], [140, 815], [182, 855], [185, 911], [0, 911]], dtype=np.int32)],
+        cv2.GC_BGD,
+    )
+
+    cv2.ellipse(mask, (cw // 2 - 22, 165), (76, 98), 0, 0, 360, cv2.GC_FGD, -1)
+    cv2.rectangle(mask, (336, 252), (442, 368), cv2.GC_FGD, -1)
+    poly_core = np.array(
+        [
+            [308, 392],
+            [475, 365],
+            [595, 438],
+            [665, 595],
+            [578, 908],
+            [205, 908],
+            [185, 822],
+            [95, 738],
+            [126, 628],
+            [172, 495],
+            [244, 435],
+        ],
+        dtype=np.int32,
+    )
+    cv2.fillPoly(mask, [poly_core], cv2.GC_FGD)
+    # Exclude lower-right solar panel triangle peeking beside navy torso hip
+    cv2.fillPoly(
+        mask,
+        [np.array([[608, 805], [775, 805], [775, 911], [585, 911]], dtype=np.int32)],
+        cv2.GC_BGD,
+    )
+    mask[is_sunset_bg & (yy < 650)] = cv2.GC_BGD
+
+    bgd_model = np.zeros((1, 65), np.float64)
+    fgd_model = np.zeros((1, 65), np.float64)
+    cv2.grabCut(crop_bgr, mask, None, bgd_model, fgd_model, 9, cv2.GC_INIT_WITH_MASK)
+
+    bin_mask = np.where((mask == cv2.GC_FGD) | (mask == cv2.GC_PR_FGD), 1, 0).astype(np.uint8)
+    num_labels, labels, stats, _ = cv2.connectedComponentsWithStats(bin_mask, connectivity=8)
+    if num_labels > 1:
+        largest = 1 + int(np.argmax(stats[1:, cv2.CC_STAT_AREA]))
+        bin_mask = (labels == largest).astype(np.uint8)
+
+    bin_mask = ndimage.binary_fill_holes(bin_mask).astype(np.uint8)
+
+    kernel_3 = cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (3, 3))
+    alpha_blur = cv2.GaussianBlur(bin_mask.astype(np.float32), (5, 5), sigmaX=1.15)
+    core = cv2.erode(bin_mask, kernel_3, iterations=1)
+    alpha_final = np.where(core > 0, 1.0, np.clip((alpha_blur - 0.42) / 0.58, 0.0, 1.0))
+    alpha_final[-4:, :] = np.where(bin_mask[-4:, :] > 0, 1.0, alpha_final[-4:, :])
+
+    rgb = cv2.cvtColor(crop_bgr, cv2.COLOR_BGR2RGB).astype(np.float32)
+    fg_only = cv2.erode(bin_mask, kernel_3, iterations=2)
+    bg_unknown = (fg_only == 0).astype(np.uint8)
+    inpainted = cv2.inpaint(crop_bgr, bg_unknown, 5, cv2.INPAINT_TELEA)
+    inpainted_rgb = cv2.cvtColor(inpainted, cv2.COLOR_BGR2RGB).astype(np.float32)
+
+    rim_blend = ((alpha_final > 0.0) & (alpha_final < 0.99)).astype(np.float32)[..., None]
+    clean_rgb = np.clip(rgb * (1.0 - rim_blend * 0.80) + inpainted_rgb * (rim_blend * 0.80), 0, 255).astype(np.uint8)
+
+    rgba = np.dstack([clean_rgb, np.round(alpha_final * 255).astype(np.uint8)])
+    pil_rgba = Image.fromarray(rgba, mode="RGBA")
+    bbox = pil_rgba.getbbox()
+    if bbox:
+        l = max(0, bbox[0] - 6)
+        t = max(0, bbox[1] - 6)
+        r = min(pil_rgba.width, bbox[2] + 6)
+        b = pil_rgba.height
+        pil_rgba = pil_rgba.crop((l, t, r, b))
+
+    pil_rgba.save(REF_DIR / "hero-jasolar-model-cutout.png", "PNG", optimize=True)
+    return pil_rgba
+
+
 def process_photos() -> dict[str, dict]:
     specs = {
         "hero-solar-drone": {
@@ -181,6 +317,12 @@ def process_photos() -> dict[str, dict]:
             "source": "hero-jasolar-model.png",
             "widths": [640, 1024, 1672],
             "object_position": "object-pos-model",
+        },
+        "hero-jasolar-model-cutout": {
+            "source": "hero-jasolar-model.png",
+            "cutout": True,
+            "widths": [480, 720],
+            "object_position": "object-pos-bottom",
         },
         "hero-solar": {
             "source": "hero-solar.png",
@@ -260,7 +402,8 @@ def process_photos() -> dict[str, dict]:
         if not src_path.exists():
             raise FileNotFoundError(f"Missing reference photo: {src_path}")
 
-        img = Image.open(src_path).convert("RGB")
+        is_cutout = bool(cfg.get("cutout"))
+        img = extract_model_cutout(src_path) if is_cutout else Image.open(src_path).convert("RGB")
         orig_w, orig_h = img.size
 
         variants: dict[int, str] = {}
@@ -269,15 +412,15 @@ def process_photos() -> dict[str, dict]:
             resized = resize_to_width(img, actual_w)
             out_name = f"{key}-{actual_w}w.webp"
             out_path = PHOTOS_DIR / out_name
-            resized.save(out_path, "WEBP", quality=84, method=6)
+            resized.save(out_path, "WEBP", quality=88 if is_cutout else 84, method=6)
             variants[actual_w] = f"assets/images/photos/{out_name}"
 
-        # Also save canonical base filename at max configured variant width
         largest_w = max(variants.keys())
         canonical_name = f"{key}.webp"
-        resize_to_width(img, largest_w).save(
-            PHOTOS_DIR / canonical_name, "WEBP", quality=84, method=6
-        )
+        max_img = resize_to_width(img, largest_w)
+        max_img.save(PHOTOS_DIR / canonical_name, "WEBP", quality=88 if is_cutout else 84, method=6)
+        if is_cutout:
+            max_img.save(PHOTOS_DIR / f"{key}.png", "PNG", optimize=True)
 
         canonical_h = round(orig_h * (largest_w / float(orig_w)))
         manifest[key] = {
