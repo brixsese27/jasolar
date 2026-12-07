@@ -70,10 +70,31 @@ function cms_apply_site_overrides(array $site): array
 
     if (isset($settings['contact']) && is_array($settings['contact'])) {
         $c = $settings['contact'];
-        foreach (['email', 'smart_display', 'smart_href', 'globe_display', 'globe_href', 'landline_display', 'landline_href', 'operating_hours', 'map_embed_url'] as $field) {
+        foreach (['email', 'smart_display', 'smart_href', 'globe_display', 'globe_href', 'landline_display', 'landline_href', 'operating_hours', 'map_embed_url', 'google_maps_url'] as $field) {
             if (array_key_exists($field, $c)) {
                 $val = is_string($c[$field]) ? trim($c[$field]) : $c[$field];
-                if ($val === '' && in_array($field, ['operating_hours', 'map_embed_url'], true)) {
+                // Security (SEC-04): Validate tel:, email, and map URL schemes even when restored from JSON backups.
+                if (in_array($field, ['smart_href', 'globe_href', 'landline_href'], true)) {
+                    if (is_string($val) && preg_match('/^tel:\+?[0-9]+$/', $val) === 1) {
+                        $site['contact'][$field] = $val;
+                    }
+                    continue;
+                }
+                if ($field === 'map_embed_url') {
+                    $site['contact'][$field] = is_string($val) ? jasolar_allowed_map_embed_url($val) : null;
+                    continue;
+                }
+                if ($field === 'google_maps_url') {
+                    $site['contact'][$field] = (is_string($val) && $val !== '' && str_starts_with($val, 'https://') && filter_var($val, FILTER_VALIDATE_URL) !== false) ? $val : null;
+                    continue;
+                }
+                if ($field === 'email') {
+                    if (is_string($val) && filter_var($val, FILTER_VALIDATE_EMAIL) !== false) {
+                        $site['contact'][$field] = $val;
+                    }
+                    continue;
+                }
+                if ($val === '' && $field === 'operating_hours') {
                     $site['contact'][$field] = null;
                 } elseif ($val !== '' || $val === null) {
                     $site['contact'][$field] = $val;
@@ -109,23 +130,61 @@ function cms_apply_site_overrides(array $site): array
         foreach (['facebook', 'messenger', 'instagram', 'linkedin'] as $net) {
             if (array_key_exists($net, $settings['social'])) {
                 $u = trim((string) ($settings['social'][$net] ?? ''));
-                $site['social'][$net] = $u !== '' ? $u : null;
+                $site['social'][$net] = ($u !== '' && str_starts_with($u, 'https://') && filter_var($u, FILTER_VALIDATE_URL) !== false) ? $u : null;
             }
         }
     }
 
-    if (isset($settings['formsubmit']) && is_array($settings['formsubmit'])) {
+    if (isset($settings['formsubmit']) && is_array($settings['formsubmit']) && (!isset($settings['mail']) || !is_array($settings['mail']))) {
         $fs = $settings['formsubmit'];
         if (!empty($fs['inquiry_email']) && filter_var((string) $fs['inquiry_email'], FILTER_VALIDATE_EMAIL)) {
-            $site['formsubmit']['inquiry_email'] = trim((string) $fs['inquiry_email']);
-        }
-        if (array_key_exists('endpoint_token', $fs)) {
-            $tok = trim((string) ($fs['endpoint_token'] ?? ''));
-            $site['formsubmit']['endpoint_token'] = $tok !== '' ? $tok : null;
+            $site['mail']['inquiry_email'] = trim((string) $fs['inquiry_email']);
         }
         if (array_key_exists('cc_emails', $fs)) {
-            $site['formsubmit']['cc_emails'] = trim((string) ($fs['cc_emails'] ?? ''));
+            $site['mail']['cc_emails'] = trim((string) ($fs['cc_emails'] ?? ''));
         }
+    }
+
+    if (isset($settings['mail']) && is_array($settings['mail'])) {
+        $m = $settings['mail'];
+        $cmsMailKeys = [];
+        if (!empty($m['inquiry_email']) && filter_var((string) $m['inquiry_email'], FILTER_VALIDATE_EMAIL)) {
+            $site['mail']['inquiry_email'] = trim((string) $m['inquiry_email']);
+            $cmsMailKeys[] = 'inquiry_email';
+        }
+        if (array_key_exists('cc_emails', $m)) {
+            $site['mail']['cc_emails'] = trim((string) ($m['cc_emails'] ?? ''));
+            $cmsMailKeys[] = 'cc_emails';
+        }
+        if (!empty($m['smtp_host'])) {
+            $site['mail']['smtp_host'] = trim((string) $m['smtp_host']);
+            $cmsMailKeys[] = 'smtp_host';
+        }
+        if (isset($m['smtp_port']) && (int) $m['smtp_port'] > 0 && (int) $m['smtp_port'] <= 65535) {
+            $site['mail']['smtp_port'] = (int) $m['smtp_port'];
+            $cmsMailKeys[] = 'smtp_port';
+        }
+        if (!empty($m['smtp_encryption']) && in_array($m['smtp_encryption'], ['tls', 'ssl'], true)) {
+            $site['mail']['smtp_encryption'] = (string) $m['smtp_encryption'];
+            $cmsMailKeys[] = 'smtp_encryption';
+        }
+        if (!empty($m['smtp_username']) && filter_var((string) $m['smtp_username'], FILTER_VALIDATE_EMAIL)) {
+            $site['mail']['smtp_username'] = trim((string) $m['smtp_username']);
+            $cmsMailKeys[] = 'smtp_username';
+        }
+        if (!empty($m['smtp_password'])) {
+            $site['mail']['smtp_password'] = (string) $m['smtp_password'];
+            $cmsMailKeys[] = 'smtp_password';
+        }
+        if (!empty($m['from_email']) && filter_var((string) $m['from_email'], FILTER_VALIDATE_EMAIL)) {
+            $site['mail']['from_email'] = trim((string) $m['from_email']);
+            $cmsMailKeys[] = 'from_email';
+        }
+        if (array_key_exists('from_name', $m) && trim((string) $m['from_name']) !== '') {
+            $site['mail']['from_name'] = trim((string) $m['from_name']);
+            $cmsMailKeys[] = 'from_name';
+        }
+        $site['mail']['_cms_keys'] = $cmsMailKeys;
     }
 
     if (isset($settings['features']) && is_array($settings['features'])) {
@@ -142,15 +201,26 @@ function cms_apply_site_overrides(array $site): array
             'enabled' => !empty($settings['promo_banner']['enabled']),
             'text' => trim((string) ($settings['promo_banner']['text'] ?? '')),
             'cta_label' => trim((string) ($settings['promo_banner']['cta_label'] ?? '')),
-            'cta_href' => trim((string) ($settings['promo_banner']['cta_href'] ?? '/request-quote')),
+            'cta_href' => jasolar_safe_cta_href((string) ($settings['promo_banner']['cta_href'] ?? '/request-quote')),
         ];
     }
 
+    if (isset($settings['seo']) && is_array($settings['seo'])) {
+        if (array_key_exists('google_site_verification', $settings['seo'])) {
+            $gsc = trim((string) ($settings['seo']['google_site_verification'] ?? ''));
+            if ($gsc !== '') {
+                $site['seo']['google_site_verification'] = $gsc;
+            }
+        }
+    }
+
     if (isset($settings['careers']) && is_array($settings['careers'])) {
+        $rawApplyLink = trim((string) ($settings['careers']['apply_link'] ?? ''));
+        $safeApplyLink = ($rawApplyLink !== '' && str_starts_with($rawApplyLink, 'https://') && filter_var($rawApplyLink, FILTER_VALIDATE_URL) !== false) ? $rawApplyLink : '';
         $site['careers'] = [
             'enabled' => !empty($settings['careers']['enabled']),
             'application_email' => trim((string) ($settings['careers']['application_email'] ?? '')),
-            'apply_link' => trim((string) ($settings['careers']['apply_link'] ?? '')),
+            'apply_link' => $safeApplyLink,
             'headline' => trim((string) ($settings['careers']['headline'] ?? 'Join the JASOLAR Team')),
             'intro' => trim((string) ($settings['careers']['intro'] ?? '')),
         ];
@@ -546,6 +616,8 @@ function cms_import_backup(PDO $pdo, array $dump): array
         if ($pdo->inTransaction()) {
             $pdo->rollBack();
         }
-        return ['ok' => false, 'error' => 'Restore failed: ' . $e->getMessage()];
+        // Security (SEC-07): Log database details server-side without leaking schema internals to UI.
+        error_log('JASOLAR CMS backup restore failed: ' . $e->getMessage());
+        return ['ok' => false, 'error' => 'Restore failed. Please verify the backup JSON structure and try again.'];
     }
 }

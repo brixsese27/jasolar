@@ -4,12 +4,12 @@ declare(strict_types=1);
 return [
     'hero-solar-drone' => [
         'src' => 'assets/images/photos/hero-solar-drone.webp',
-        'width' => 1600,
-        'height' => 900,
+        'width' => 1024,
+        'height' => 576,
         'object_position' => 'object-pos-center',
         'variants' => [
             640 => 'assets/images/photos/hero-solar-drone-640w.webp',
-            1024 => 'assets/images/photos/hero-solar-drone-1024w.webp',
+            1024 => 'assets/images/photos/hero-solar-drone.webp',
             1600 => 'assets/images/photos/hero-solar-drone-1600w.webp',
         ],
     ],
@@ -19,7 +19,9 @@ return [
         'height' => 1086,
         'object_position' => 'object-pos-family',
         'variants' => [
+            480 => 'assets/images/photos/solar-family-lifestyle-480w.webp',
             640 => 'assets/images/photos/solar-family-lifestyle-640w.webp',
+            768 => 'assets/images/photos/solar-family-lifestyle-768w.webp',
             1024 => 'assets/images/photos/solar-family-lifestyle-1024w.webp',
             1448 => 'assets/images/photos/solar-family-lifestyle-1448w.webp',
         ],

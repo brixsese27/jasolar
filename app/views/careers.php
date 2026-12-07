@@ -10,6 +10,12 @@ $formConfig = get_form_config('careers');
 $selectedRole = trim((string) ($_GET['role'] ?? ''));
 
 $extraSchemas = !empty($jobs) ? build_careers_schemas($jobs) : [];
+if (!$hiringActive) {
+    $pageMeta['indexable'] = false;
+    if (is_indexing_allowed() && !headers_sent()) {
+        header('X-Robots-Tag: noindex, follow');
+    }
+}
 $showCtaBand = false;
 require APP_PATH . '/includes/header.php';
 ?>
@@ -134,10 +140,6 @@ require APP_PATH . '/includes/header.php';
                         data-fallback-phone="<?= e((string) ($contact['globe_display'] ?? '0927 888 8881')) ?>"
                     >
                         <input type="hidden" name="_subject" value="<?= e($formConfig['subject']) ?>">
-                        <input type="hidden" name="_template" value="table">
-<?php if (!empty($formConfig['cc_emails'])): ?>
-                        <input type="hidden" name="_cc" value="<?= e((string) $formConfig['cc_emails']) ?>">
-<?php endif; ?>
                         <div class="form-field--full">
                             <div class="form-status is-hidden" id="careers-form-status" role="status" aria-live="polite" tabindex="-1"></div>
                         </div>

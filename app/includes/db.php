@@ -32,6 +32,11 @@ function db_ensure_storage_protection(): void
     }
 }
 
+function db_is_configured(): bool
+{
+    return is_file(db_config_path());
+}
+
 function db_load_config(): ?array
 {
     $path = db_config_path();
@@ -42,9 +47,13 @@ function db_load_config(): ?array
     return is_array($cfg) ? $cfg : null;
 }
 
-function db_save_config(array $config): bool
+function db_save_config(array $config, bool $allowOverwrite = false): bool
 {
     $path = db_config_path();
+    // Security (SEC-01): Prevent unauthenticated /admin/setup from overwriting an existing DB config.
+    if (!$allowOverwrite && is_file($path)) {
+        return false;
+    }
     $dir = dirname($path);
     if (!is_dir($dir)) {
         @mkdir($dir, 0755, true);

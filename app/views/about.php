@@ -20,7 +20,7 @@ require APP_PATH . '/includes/header.php';
                     <div>
                         <span class="eyebrow eyebrow--light">About JASOLAR</span>
                         <h1 id="about-hero-heading" class="page-hero__title"><?= e((string) ($aboutOfficial['heading'] ?? 'Powering Bicol with Clean, Reliable Energy')) ?></h1>
-                        <p class="page-hero__lead"><?= e((string) ($siteCompany['industry'] ?? 'Solar Energy Solutions and Turnkey EPC')) ?> serving <?= e((string) ($siteCompany['service_area'] ?? 'Naga City and nearby areas')) ?>.</p>
+                        <p class="page-hero__lead">Government-registered solar panel installer in Camarines Sur delivering <?= e((string) ($siteCompany['industry'] ?? 'Solar Energy Solutions and Turnkey EPC')) ?> across <?= e((string) ($siteCompany['service_area'] ?? 'Naga City and nearby areas')) ?>.</p>
                     </div>
                     <aside class="page-hero__aside" aria-label="Company highlights">
                         <h2 class="page-hero__aside-title"><?= e((string) ($aboutOfficial['established_label'] ?? 'Established in 2018')) ?></h2>
@@ -114,7 +114,6 @@ require APP_PATH . '/includes/header.php';
                     </div>
                     <div class="epc-media" data-animate="media-reveal">
                         <?= render_picture('solar-installation', 'Illustrative solar photovoltaic installation team mounting rooftop solar panels', [
-                            'loading' => 'eager',
                             'sizes' => '(max-width: 959px) 100vw, 620px',
                             'img_class' => 'media-cover object-pos-top',
                         ]) ?>
@@ -220,7 +219,6 @@ if (!empty($teamMembers)):
                 <div class="inspection-card" data-animate="reveal">
                     <div class="inspection-card__media">
                         <?= render_picture('solar-maintenance', 'Illustrative technical inspection of wall-mounted solar inverter and electrical protection gear', [
-                            'loading' => 'eager',
                             'sizes' => '(max-width: 859px) 100vw, 620px',
                             'img_class' => 'media-cover object-pos-top',
                         ]) ?>

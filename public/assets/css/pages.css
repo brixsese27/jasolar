@@ -47,6 +47,16 @@
   opacity: 1;
 }
 
+@media (max-width: 767.98px) {
+  .hero__video {
+    opacity: 1;
+  }
+
+  .hero__video.is-unsupported {
+    opacity: 0;
+  }
+}
+
 .hero__scrim {
   display: block;
   position: absolute;
@@ -2104,6 +2114,26 @@
   height: 17px;
   margin-top: 0.2rem;
   color: var(--color-gold-400);
+}
+
+.contact-office-panel__item a {
+  color: var(--color-gold-300);
+  font-weight: 600;
+}
+
+.contact-office-panel__item a:hover {
+  color: var(--color-white);
+}
+
+.contact-office-panel__map {
+  margin-top: 0.35rem;
+}
+
+.contact-office-panel__map iframe {
+  display: block;
+  width: 100%;
+  border: 0;
+  border-radius: var(--radius-sm);
 }
 
 .contact-channels {

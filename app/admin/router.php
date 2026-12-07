@@ -5,7 +5,18 @@ admin_start_session();
 
 $adminSub = trim(substr($routePath, strlen('/admin')), '/');
 $method = strtoupper((string) ($_SERVER['REQUEST_METHOD'] ?? 'GET'));
+$isConfigured = db_is_configured();
 $isReady = db_is_ready();
+
+// Security (SEC-01): If database.local.php already exists but MySQL is temporarily unreachable,
+// fail closed with HTTP 503 instead of reopening unauthenticated /admin/setup.
+if ($isConfigured && !$isReady) {
+    http_response_code(503);
+    header('Retry-After: 30');
+    header('Content-Type: text/plain; charset=utf-8');
+    echo 'Database temporarily unavailable. Please retry in a moment or verify your hosting MySQL service.';
+    exit;
+}
 
 function admin_render_auth(string $mode, array $vars = []): never
 {
@@ -60,7 +71,7 @@ function admin_format_tel_href(string $display): string
 }
 
 if ($adminSub === 'setup') {
-    if ($isReady) {
+    if ($isReady || $isConfigured) {
         admin_redirect('/admin/login');
     }
 
@@ -136,13 +147,6 @@ if ($adminSub === 'setup') {
                 try {
                     $pdo = db_create_pdo($dbConfig);
                     db_ensure_schema($pdo, $driver);
-                    if (!db_save_config($dbConfig)) {
-                        throw new RuntimeException('Could not write app/config/database.local.php. Check folder permissions.');
-                    }
-                    $pdo = db_connect();
-                    if ($pdo === null) {
-                        throw new RuntimeException('Saved database configuration could not reconnect.');
-                    }
                     db_seed_defaults($pdo, false);
 
                     $now = db_now();
@@ -163,6 +167,10 @@ if ($adminSub === 'setup') {
                         ':c' => $now,
                         ':up' => $now,
                     ]);
+                    // Security (SEC-01): Write database.local.php only after DB initialization succeeds, never overwriting.
+                    if (!db_save_config($dbConfig, false)) {
+                        throw new RuntimeException('Could not write database configuration file.');
+                    }
                     $newUser = admin_find_user_by_identifier($pdo, $username);
                     if ($newUser !== null) {
                         admin_login_user($newUser);
@@ -170,7 +178,9 @@ if ($adminSub === 'setup') {
                     admin_flash('success', 'JASOLAR Admin CMS is ready! Your database tables and default content have been initialized.');
                     admin_redirect('/admin');
                 } catch (Throwable $e) {
-                    $error = 'Database setup error: ' . $e->getMessage();
+                    // Security (SEC-07): Log raw PDO details server-side without exposing internals to unauthenticated clients.
+                    error_log('JASOLAR Admin setup failed: ' . $e->getMessage());
+                    $error = 'Database setup could not complete. Please verify your database host, name, username, password, and folder permissions.';
                 }
             }
         }
@@ -232,8 +242,8 @@ if ($adminSub === 'forgot-password') {
             $error = 'Security token expired. Please try again.';
         } elseif ($pdo === null) {
             $error = 'Database connection unavailable.';
-        } elseif (admin_is_rate_limited($pdo, 'forgot', 5, 900)) {
-            $error = 'Too many incorrect recovery attempts. Please wait 15 minutes before trying again.';
+        } elseif (admin_is_rate_limited($pdo, 'forgot', 5, 900) || admin_is_global_rate_limited($pdo, 'forgot', 10, 1800)) {
+            $error = 'Too many incorrect recovery attempts. Please wait before trying again.';
         } else {
             $action = admin_post_str('recovery_step', 20);
             $identifier = admin_post_str('identifier', 160);
@@ -248,6 +258,7 @@ if ($adminSub === 'forgot-password') {
                 }
             } elseif ($action === 'verify') {
                 if ($targetUser === null) {
+                    admin_record_failed_attempt($pdo, 'forgot');
                     $error = 'Admin account not found. Please start again.';
                 } else {
                     $step = 2;
@@ -390,10 +401,11 @@ if ($adminSub === 'projects') {
             }
             $removeList = isset($_POST['remove_gallery']) && is_array($_POST['remove_gallery']) ? $_POST['remove_gallery'] : [];
             if (!empty($removeList)) {
-                foreach ($removeList as $remPath) {
-                    cms_delete_uploaded_image((string) $remPath);
+                $allowedRemovals = array_values(array_intersect($gallery, array_map('strval', $removeList)));
+                foreach ($allowedRemovals as $remPath) {
+                    cms_delete_uploaded_image($remPath);
                 }
-                $gallery = array_values(array_diff($gallery, $removeList));
+                $gallery = array_values(array_diff($gallery, $allowedRemovals));
             }
             if (isset($_FILES['gallery_files'])) {
                 $newGallery = cms_handle_multi_image_upload($_FILES['gallery_files'], 'projects', 8);
@@ -677,7 +689,7 @@ if ($adminSub === 'careers') {
         if ($action === 'save_settings') {
             $appEmail = admin_post_str('application_email', 160);
             if ($appEmail !== '' && filter_var($appEmail, FILTER_VALIDATE_EMAIL) === false) {
-                admin_flash('error', 'Please enter a valid HR/Careers email address (or leave blank to use default FormSubmit email).');
+                admin_flash('error', 'Please enter a valid HR/Careers email address (or leave blank to use default inquiry email).');
                 admin_redirect('/admin/careers');
             }
             $applyLink = admin_post_str('apply_link', 300);
@@ -903,10 +915,66 @@ if ($adminSub === 'faqs') {
 
 if ($adminSub === 'settings') {
     if ($method === 'POST') {
+        $postAction = admin_post_str('action', 40);
+        if ($postAction === 'test_smtp') {
+            $mailCfg = jasolar_mail_config();
+            $toEmail = trim((string) ($mailCfg['inquiry_email'] ?? ''));
+            if (!jasolar_is_mailer_configured($mailCfg)) {
+                admin_flash('error', 'SMTP credentials are incomplete. Save your SMTP Host, Username, App Password, and Recipient Email first.');
+                admin_redirect('/admin/settings');
+            }
+            $compiled = jasolar_build_inquiry_email('contact', [
+                'Full Name' => 'JASOLAR Admin Test',
+                'Email Address' => $mailCfg['smtp_username'],
+                'Contact Number' => '09278888881',
+                'Subject' => 'PHPMailer SMTP Verification Test',
+                'Message' => 'This is an automated verification email from JASOLAR Admin Settings confirming PHPMailer SMTP delivery is working.',
+            ], [
+                'subject' => 'JASOLAR SMTP Test Email',
+                'source_page' => '/admin/settings',
+                'submitted_at' => gmdate('Y-m-d H:i:s') . ' UTC',
+            ]);
+            $res = jasolar_send_smtp_email([
+                'config' => $mailCfg,
+                'to_email' => $toEmail,
+                'cc_emails' => '',
+                'reply_to_email' => $mailCfg['smtp_username'],
+                'reply_to_name' => 'JASOLAR Admin',
+                'subject' => $compiled['subject'],
+                'html' => $compiled['html'],
+                'text' => $compiled['text'],
+            ]);
+            if (!empty($res['ok'])) {
+                admin_flash('success', 'Test email sent successfully to ' . $toEmail . '!');
+            } else {
+                admin_flash('error', 'SMTP test failed: ' . (string) ($res['error'] ?? 'Unknown error'));
+            }
+            admin_redirect('/admin/settings');
+        }
+
         $contactEmail = admin_post_str('contact_email', 160);
-        $fsEmail = admin_post_str('formsubmit_email', 160);
-        if (filter_var($contactEmail, FILTER_VALIDATE_EMAIL) === false || filter_var($fsEmail, FILTER_VALIDATE_EMAIL) === false) {
-            admin_flash('error', 'Both Public Contact Email and FormSubmit Recipient Email must be valid email addresses.');
+        $mailInquiryEmail = admin_post_str('mail_inquiry_email', 160);
+        if (filter_var($contactEmail, FILTER_VALIDATE_EMAIL) === false || filter_var($mailInquiryEmail, FILTER_VALIDATE_EMAIL) === false) {
+            admin_flash('error', 'Both Public Contact Email and Admin Recipient Email must be valid email addresses.');
+            admin_redirect('/admin/settings');
+        }
+
+        $smtpHost = admin_post_str('smtp_host', 160);
+        $smtpPort = (int) ($_POST['smtp_port'] ?? 587);
+        $smtpEnc = admin_post_str('smtp_encryption', 10);
+        $smtpUser = admin_post_str('smtp_username', 160);
+        $smtpPassInput = preg_replace('/\s+/', '', (string) ($_POST['smtp_password'] ?? '')) ?? '';
+        $smtpFromName = admin_post_str('smtp_from_name', 120) ?: 'JASOLAR Website Inquiries';
+
+        if ($smtpHost === '' || $smtpPort < 1 || $smtpPort > 65535) {
+            admin_flash('error', 'Please enter a valid SMTP host and port (1–65535).');
+            admin_redirect('/admin/settings');
+        }
+        if (!in_array($smtpEnc, ['tls', 'ssl'], true)) {
+            $smtpEnc = 'tls';
+        }
+        if (filter_var($smtpUser, FILTER_VALIDATE_EMAIL) === false) {
+            admin_flash('error', 'SMTP Sender Email must be a valid email address.');
             admin_redirect('/admin/settings');
         }
 
@@ -915,8 +983,17 @@ if ($adminSub === 'settings') {
         $landlineDisplay = admin_post_str('landline_display', 40) ?: '(054) 884 9421';
         $operatingHours = admin_post_str('operating_hours', 160);
         $mapEmbed = admin_post_str('map_embed_url', 500);
-        if ($mapEmbed !== '' && !str_starts_with($mapEmbed, 'https://')) {
-            admin_flash('error', 'Map Embed URL must start with https://');
+        if ($mapEmbed !== '') {
+            $validatedMap = jasolar_allowed_map_embed_url($mapEmbed);
+            if ($validatedMap === null) {
+                admin_flash('error', 'Map Embed URL must be a valid https:// Google Maps embed link (e.g. https://www.google.com/maps/embed?...).');
+                admin_redirect('/admin/settings');
+            }
+            $mapEmbed = $validatedMap;
+        }
+        $googleMapsUrl = admin_post_str('google_maps_url', 500);
+        if ($googleMapsUrl !== '' && (!str_starts_with($googleMapsUrl, 'https://') || filter_var($googleMapsUrl, FILTER_VALIDATE_URL) === false)) {
+            admin_flash('error', 'Google Maps / Business Profile URL must be a valid https:// URL.');
             admin_redirect('/admin/settings');
         }
 
@@ -949,10 +1026,11 @@ if ($adminSub === 'settings') {
             'landline_href' => admin_format_tel_href($landlineDisplay),
             'operating_hours' => $operatingHours !== '' ? $operatingHours : null,
             'map_embed_url' => $mapEmbed !== '' ? $mapEmbed : null,
+            'google_maps_url' => $googleMapsUrl !== '' ? $googleMapsUrl : null,
             'addresses' => $addresses,
         ]);
 
-        $ccRaw = admin_post_str('formsubmit_cc', 300);
+        $ccRaw = admin_post_str('mail_cc_emails', 300);
         $ccValid = [];
         foreach (explode(',', $ccRaw) as $part) {
             $c = trim($part);
@@ -960,14 +1038,18 @@ if ($adminSub === 'settings') {
                 $ccValid[] = $c;
             }
         }
-        $fsToken = admin_post_str('formsubmit_token', 120);
-        if ($fsToken !== '' && preg_match('/^[a-zA-Z0-9._-]+$/', $fsToken) !== 1) {
-            $fsToken = '';
-        }
-        cms_save_setting($pdo, 'formsubmit', [
-            'inquiry_email' => $fsEmail,
-            'endpoint_token' => $fsToken,
+        $existingMailCfg = jasolar_mail_config();
+        $effectivePassword = $smtpPassInput !== '' ? $smtpPassInput : (string) ($existingMailCfg['smtp_password'] ?? '');
+        cms_save_setting($pdo, 'mail', [
+            'inquiry_email' => $mailInquiryEmail,
             'cc_emails' => implode(',', $ccValid),
+            'smtp_host' => $smtpHost,
+            'smtp_port' => $smtpPort,
+            'smtp_encryption' => $smtpEnc,
+            'smtp_username' => $smtpUser,
+            'smtp_password' => $effectivePassword,
+            'from_email' => $smtpUser,
+            'from_name' => $smtpFromName,
         ]);
 
         $social = [];
@@ -977,18 +1059,29 @@ if ($adminSub === 'settings') {
         }
         cms_save_setting($pdo, 'social', $social);
 
+        $promoHrefRaw = admin_post_str('promo_cta_href', 240);
+        $promoHref = jasolar_safe_cta_href($promoHrefRaw, '/request-quote');
         cms_save_setting($pdo, 'promo_banner', [
             'enabled' => !empty($_POST['promo_enabled']),
             'text' => admin_post_str('promo_text', 240),
             'cta_label' => admin_post_str('promo_cta_label', 60),
-            'cta_href' => admin_post_str('promo_cta_href', 240) ?: '/request-quote',
+            'cta_href' => $promoHref,
         ]);
 
-        admin_flash('success', 'Site settings, FormSubmit email routing, social links, and promo banner saved!');
+        $gscRaw = admin_post_str('gsc_verification', 300);
+        if ($gscRaw !== '' && preg_match('/content=["\']([^"\']+)["\']/i', $gscRaw, $gscMatch) === 1) {
+            $gscRaw = trim($gscMatch[1]);
+        }
+        $gscToken = preg_replace('/[^a-zA-Z0-9._\-]/', '', $gscRaw) ?? '';
+        cms_save_setting($pdo, 'seo', [
+            'google_site_verification' => $gscToken,
+        ]);
+
+        admin_flash('success', 'Site settings, PHPMailer SMTP configuration, social links, and promo banner saved!');
         admin_redirect('/admin/settings');
     }
 
-    admin_render_page('settings', 'Site Settings, FormSubmit & Promo Banner', [
+    admin_render_page('settings', 'Site Settings, PHPMailer SMTP & Promo Banner', [
         'adminUser' => $adminUser,
         'siteCfg' => site_config(),
     ]);
@@ -1025,6 +1118,12 @@ if ($adminSub === 'account') {
                 $pdo->prepare('UPDATE admin_users SET username=:u, email=:e, password_hash=:ph, updated_at=:up WHERE id=:id')
                     ->execute([':u' => $finalUser, ':e' => $finalEmail, ':ph' => $finalHash, ':up' => db_now(), ':id' => (int) $adminUser['id']]);
                 $_SESSION['admin_username'] = $finalUser;
+                if ($newPass !== '') {
+                    // Security (SEC-02): Rotate session ID, CSRF token, and password signature so other sessions are invalidated.
+                    session_regenerate_id(true);
+                    $_SESSION['admin_pw_sig'] = admin_password_signature($finalHash);
+                    $_SESSION['admin_csrf'] = bin2hex(random_bytes(32));
+                }
                 admin_flash('success', $newPass !== '' ? 'Password and account details updated immediately!' : 'Account profile updated.');
             }
         } elseif ($action === 'update_security_questions') {
@@ -1063,10 +1162,19 @@ if ($adminSub === 'account') {
             echo json_encode($dump, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);
             exit;
         } elseif ($action === 'import_backup') {
-            if (!isset($_FILES['backup_file']) || (int) ($_FILES['backup_file']['error'] ?? 1) !== UPLOAD_ERR_OK) {
+            $backupTmp = (string) ($_FILES['backup_file']['tmp_name'] ?? '');
+            $backupSize = (int) ($_FILES['backup_file']['size'] ?? 0);
+            if (
+                !isset($_FILES['backup_file'])
+                || (int) ($_FILES['backup_file']['error'] ?? 1) !== UPLOAD_ERR_OK
+                || $backupTmp === ''
+                || !is_uploaded_file($backupTmp)
+            ) {
                 admin_flash('error', 'Please select a valid .json backup file.');
+            } elseif ($backupSize <= 0 || $backupSize > 5 * 1024 * 1024) {
+                admin_flash('error', 'Backup file must be smaller than 5 MB.');
             } else {
-                $raw = (string) file_get_contents((string) $_FILES['backup_file']['tmp_name']);
+                $raw = (string) file_get_contents($backupTmp);
                 $decoded = json_decode($raw, true);
                 if (!is_array($decoded)) {
                     admin_flash('error', 'Backup file is not valid JSON.');

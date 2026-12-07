@@ -6,57 +6,57 @@ function seo_route_defaults(string $routeKey): array
     $routes = [
         'home' => [
             'path' => '/',
-            'title' => 'Solar Installation in Naga City | JASOLAR',
-            'description' => 'Established in 2018, JASOLAR delivers Turnkey Solar EPC, hybrid and grid-tie solar packages, and commercial solar solutions in Naga City and nearby areas.',
+            'title' => 'Solar Installation in Naga City | JASOLAR Camarines Sur',
+            'description' => 'Trusted solar panel installer in Naga City and Camarines Sur since 2018. Turnkey residential and commercial solar installation, hybrid, and grid-tie EPC.',
             'crumb' => 'Home',
             'indexable' => true,
         ],
         'about' => [
             'path' => '/about',
-            'title' => 'About JASOLAR | Turnkey Solar EPC Since 2018',
-            'description' => 'Learn about JASOLAR, established in 2018 to deliver complete in-house solar engineering, Tier-1 photovoltaic systems, and fixed upfront quotations in Naga City and Camarines Sur.',
+            'title' => 'About JASOLAR | Solar Panel Installer in Camarines Sur',
+            'description' => 'Established in 2018, JASOLAR is a government-registered solar panel installer in Naga City and Camarines Sur with PRC/PEE engineers and TESDA crews.',
             'crumb' => 'About Us',
             'indexable' => true,
         ],
         'services' => [
             'path' => '/services',
-            'title' => 'Solar Energy Services & Turnkey EPC | JASOLAR Naga City',
-            'description' => 'Residential solar installation, commercial solar EPC (15 kW–500 kW+), and LiFePO4 energy storage solutions in Naga City and nearby areas.',
+            'title' => 'Solar Energy Services & Solutions | JASOLAR Naga City',
+            'description' => 'Solar energy solutions in Naga City and Bicol: residential and commercial solar installation (15 kW–500 kW+), grid-tie, hybrid, and LiFePO4 battery EPC.',
             'crumb' => 'Services',
             'indexable' => true,
         ],
         'packages' => [
             'path' => '/packages',
             'title' => 'Hybrid & Grid-Tie Solar Packages in Naga City | JASOLAR',
-            'description' => 'Compare JASOLAR Hybrid (3.7 kW–10 kW+) and Grid-Tie solar packages plus custom commercial, farm, and off-grid solar EPC solutions in Naga City and Camarines Sur.',
+            'description' => 'Compare hybrid solar systems in Bicol (3.7 kW–10 kW+) and grid-tie solar installation packages plus custom commercial and farm EPC in Camarines Sur.',
             'crumb' => 'Solar Packages',
             'indexable' => true,
         ],
         'projects' => [
             'path' => '/projects',
             'title' => 'Solar Project Portfolio in Camarines Sur & Bicol | JASOLAR',
-            'description' => 'Explore completed JASOLAR solar installations in Camarines Sur, including our 6 kW Hybrid residential solar setup in Planza, San Fernando, plus custom EPC capabilities.',
+            'description' => 'Completed residential and commercial solar installations in Camarines Sur, including our 6 kW hybrid solar setup in Planza, San Fernando, and Bicol EPC.',
             'crumb' => 'Projects',
             'indexable' => true,
         ],
         'testimonials' => [
             'path' => '/testimonials',
-            'title' => 'Client Testimonials & Customer Feedback | JASOLAR',
-            'description' => 'Read real feedback from solar customers and consultation inquiries across Naga City and nearby areas highlighting JASOLAR\'s safety-first engineering, site inspections, and transparent pricing.',
+            'title' => 'Client Testimonials & Solar Reviews | JASOLAR Naga City',
+            'description' => 'Read real customer feedback from Naga City and Camarines Sur homeowners on JASOLAR safety-first solar engineering, drone audits, and upfront pricing.',
             'crumb' => 'Testimonials',
             'indexable' => true,
         ],
         'contact' => [
             'path' => '/contact',
-            'title' => 'Contact JASOLAR | Naga City & Sipocot',
-            'description' => 'Contact JASOLAR in Naga City (17 Dayangdang) or Sipocot, Camarines Sur (26 Malubago) by phone, email, or direct inquiry for solar panel installation.',
+            'title' => 'Contact JASOLAR | Naga City & Sipocot Solar Installer',
+            'description' => 'Contact JASOLAR in Naga City (17 Dayangdang) or Sipocot, Camarines Sur (26 Malubago) by phone, email, or inquiry form for solar panel installation.',
             'crumb' => 'Contact Us',
             'indexable' => true,
         ],
         'request-quote' => [
             'path' => '/request-quote',
             'title' => 'Get a Free Custom Solar Quote | JASOLAR Naga City',
-            'description' => 'Request a free custom quotation for JASOLAR Hybrid, Grid-Tie, commercial, agricultural farm, or off-grid solar EPC systems.',
+            'description' => 'Request a free custom solar quote and on-site load audit in Naga City and Camarines Sur for hybrid, grid-tie, commercial, farm, or off-grid solar EPC.',
             'crumb' => 'Get a Quote',
             'indexable' => true,
         ],
@@ -106,6 +106,10 @@ function build_base_schemas(array $pageMeta): array
         ['@type' => 'AdministrativeArea', 'name' => 'Bicol Region, Philippines'],
     ];
 
+    $globeTel = preg_replace('/^tel:/i', '', (string) ($contact['globe_href'] ?? '+639278888881')) ?: '+639278888881';
+    $smartTel = preg_replace('/^tel:/i', '', (string) ($contact['smart_href'] ?? '+639187777776')) ?: '+639187777776';
+    $landlineTel = preg_replace('/^tel:/i', '', (string) ($contact['landline_href'] ?? '+63548849421')) ?: '+63548849421';
+
     $orgSchema = [
         '@context' => 'https://schema.org',
         '@type' => 'Organization',
@@ -117,7 +121,7 @@ function build_base_schemas(array $pageMeta): array
         'url' => absolute_url('/'),
         'description' => (string) ($company['short_description'] ?? ''),
         'email' => (string) ($contact['email'] ?? ''),
-        'telephone' => '+639278888881',
+        'telephone' => $globeTel,
         'areaServed' => $areaServed,
         'knowsAbout' => [
             'Turnkey Solar EPC',
@@ -135,21 +139,21 @@ function build_base_schemas(array $pageMeta): array
         'contactPoint' => [
             [
                 '@type' => 'ContactPoint',
-                'telephone' => '+639187777776',
+                'telephone' => $smartTel,
                 'contactType' => 'customer service',
                 'areaServed' => 'PH',
                 'availableLanguage' => ['English', 'Filipino'],
             ],
             [
                 '@type' => 'ContactPoint',
-                'telephone' => '+639278888881',
+                'telephone' => $globeTel,
                 'contactType' => 'customer service',
                 'areaServed' => 'PH',
                 'availableLanguage' => ['English', 'Filipino'],
             ],
             [
                 '@type' => 'ContactPoint',
-                'telephone' => '+63548849421',
+                'telephone' => $landlineTel,
                 'contactType' => 'customer service',
                 'areaServed' => 'PH',
                 'availableLanguage' => ['English', 'Filipino'],
@@ -398,26 +402,123 @@ function build_careers_schemas(array $jobs): array
     return $schemas;
 }
 
+function build_local_business_schemas(): array
+{
+    $company = site_config('company', []);
+    $contact = site_config('contact', []);
+    $branding = site_config('branding', []);
+    $addresses = $contact['addresses'] ?? [];
+    if (empty($addresses) || !is_array($addresses)) {
+        return [];
+    }
+
+    $orgId = absolute_url('/') . '#organization';
+    $contactUrl = absolute_url('/contact');
+    $globeTel = preg_replace('/^tel:/i', '', (string) ($contact['globe_href'] ?? '+639278888881')) ?: '+639278888881';
+    $imageUrl = request_origin() . asset_url((string) ($branding['og_image'] ?? 'assets/images/brand/og-jasolar.jpg'));
+    $operatingHours = trim((string) ($contact['operating_hours'] ?? ''));
+    $mapsUrl = trim((string) ($contact['google_maps_url'] ?? ''));
+
+    $socialSameAs = [];
+    foreach (get_active_social_links() as $item) {
+        $socialSameAs[] = $item['url'];
+    }
+
+    $areaServed = [
+        ['@type' => 'City', 'name' => 'Naga City'],
+        ['@type' => 'AdministrativeArea', 'name' => 'Sipocot, Camarines Sur'],
+        ['@type' => 'AdministrativeArea', 'name' => 'Camarines Sur'],
+        ['@type' => 'AdministrativeArea', 'name' => 'Bicol Region, Philippines'],
+    ];
+
+    $schemas = [];
+    foreach (array_values($addresses) as $idx => $addr) {
+        $locality = trim((string) ($addr['locality'] ?? ''));
+        $street = trim((string) ($addr['street'] ?? ''));
+        $postal = trim((string) ($addr['postal'] ?? ''));
+        if ($street === '' && $locality === '') {
+            continue;
+        }
+
+        $lowerLoc = strtolower($locality);
+        if (str_contains($lowerLoc, 'naga')) {
+            $branchId = 'naga';
+            $branchTitle = 'Naga City Office';
+        } elseif (str_contains($lowerLoc, 'sipocot')) {
+            $branchId = 'sipocot';
+            $branchTitle = 'Sipocot Office';
+        } else {
+            $branchId = 'office-' . ($idx + 1);
+            $branchTitle = $locality !== '' ? ($locality . ' Office') : ('Office ' . ($idx + 1));
+        }
+
+        $lb = [
+            '@context' => 'https://schema.org',
+            '@type' => 'LocalBusiness',
+            '@id' => $contactUrl . '#localbusiness-' . $branchId,
+            'name' => (string) ($company['name'] ?? 'JASOLAR') . ' — ' . $branchTitle,
+            'url' => $contactUrl,
+            'image' => $imageUrl,
+            'telephone' => $globeTel,
+            'email' => (string) ($contact['email'] ?? ''),
+            'address' => [
+                '@type' => 'PostalAddress',
+                'streetAddress' => $street,
+                'addressLocality' => $locality,
+                'addressRegion' => 'Camarines Sur',
+                'postalCode' => $postal,
+                'addressCountry' => 'PH',
+            ],
+            'areaServed' => $areaServed,
+            'parentOrganization' => ['@id' => $orgId],
+        ];
+
+        if ($operatingHours !== '') {
+            $lb['openingHours'] = $operatingHours;
+        }
+        if ($mapsUrl !== '' && str_starts_with($mapsUrl, 'https://') && filter_var($mapsUrl, FILTER_VALIDATE_URL) !== false) {
+            $lb['hasMap'] = $mapsUrl;
+        }
+        if (!empty($socialSameAs)) {
+            $lb['sameAs'] = $socialSameAs;
+        }
+
+        $schemas[] = $lb;
+    }
+
+    return $schemas;
+}
+
 function render_seo_head(array $pageMeta, array $extraSchemas = []): string
 {
     $title = (string) ($pageMeta['title'] ?? 'JASOLAR');
     $description = (string) ($pageMeta['description'] ?? '');
     $canonicalPath = (string) ($pageMeta['path'] ?? '/');
     $canonicalUrl = absolute_url($canonicalPath);
-    $indexable = !empty($pageMeta['indexable'])
-        && is_production()
-        && (bool) site_config('seo.indexing_enabled', false);
+    $indexingAllowed = is_indexing_allowed();
+    $indexable = !empty($pageMeta['indexable']) && $indexingAllowed;
 
-    $robotsContent = $indexable ? 'index, follow' : 'noindex, nofollow, noarchive';
+    if ($indexable) {
+        $robotsContent = 'index, follow';
+    } elseif (!$indexingAllowed) {
+        $robotsContent = 'noindex, nofollow, noarchive';
+    } else {
+        $robotsContent = ($canonicalPath === '/404') ? 'noindex, nofollow, noarchive' : 'noindex, follow';
+    }
+
     $socialOrigin = active_origin();
-    $ogUrl = $socialOrigin . url($canonicalPath);
+    $ogUrl = $indexingAllowed ? $canonicalUrl : ($socialOrigin . url($canonicalPath));
     $ogImage = $socialOrigin . asset_url((string) site_config('branding.og_image', 'assets/images/brand/og-jasolar.jpg'));
     $locale = (string) site_config('seo.default_locale', 'en_PH');
+    $gscToken = trim((string) site_config('seo.google_site_verification', ''));
 
     $lines = [];
     $lines[] = '<title>' . e($title) . '</title>';
     $lines[] = '<meta name="description" content="' . e($description) . '">';
     $lines[] = '<meta name="robots" content="' . e($robotsContent) . '">';
+    if ($gscToken !== '' && $indexingAllowed) {
+        $lines[] = '<meta name="google-site-verification" content="' . e($gscToken) . '">';
+    }
     if (!empty($pageMeta['indexable'])) {
         $lines[] = '<link rel="canonical" href="' . e($canonicalUrl) . '">';
     }
@@ -442,6 +543,7 @@ function render_seo_head(array $pageMeta, array $extraSchemas = []): string
     $lines[] = '<meta name="twitter:title" content="' . e($title) . '">';
     $lines[] = '<meta name="twitter:description" content="' . e($description) . '">';
     $lines[] = '<meta name="twitter:image" content="' . e($ogImage) . '">';
+    $lines[] = '<meta name="twitter:image:alt" content="JASOLAR — Turnkey Solar EPC and Solar Energy Solutions">';
 
     $lines[] = '<link rel="icon" href="' . e(url('/' . ltrim((string) site_config('branding.favicon_ico', 'favicon.ico'), '/'))) . '" sizes="any">';
     $lines[] = '<link rel="icon" type="image/png" sizes="32x32" href="' . e(asset_url((string) site_config('branding.favicon_32'))) . '">';
@@ -453,7 +555,11 @@ function render_seo_head(array $pageMeta, array $extraSchemas = []): string
     if (!empty($pageMeta['indexable'])) {
         $allSchemas = array_merge(build_base_schemas($pageMeta), $extraSchemas);
         foreach ($allSchemas as $schema) {
-            $json = json_encode($schema, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);
+            // Security (SEC-03): Encode <, >, &, ', " so CMS text containing </script> cannot break out of JSON-LD.
+            $json = json_encode(
+                $schema,
+                JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE
+            );
             if ($json !== false) {
                 $lines[] = '<script type="application/ld+json">' . $json . '</script>';
             }

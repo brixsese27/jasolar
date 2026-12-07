@@ -58,7 +58,7 @@ def process_branding() -> None:
     mark_crop = raw_logo.crop((0, 0, raw_logo.width, 795))
     mark_trimmed = trim_rgba(mark_crop, margin=10)
     mark_resized = resize_to_width(mark_trimmed, 440)
-    mark_resized.save(BRAND_DIR / "jasolar-logo-mark.webp", "WEBP", quality=92, method=6)
+    mark_resized.save(BRAND_DIR / "jasolar-logo-mark.webp", "WEBP", quality=80, method=6)
     mark_resized.save(BRAND_DIR / "jasolar-logo-mark.png", "PNG", optimize=True)
 
     def make_square_icon(size: int, radius_ratio: float = 0.18) -> Image.Image:
@@ -285,11 +285,14 @@ def process_photos() -> dict[str, dict]:
         "hero-solar-drone": {
             "source": "hero-solar-drone.png",
             "widths": [640, 1024, 1600],
+            "canonical_width": 1024,
+            "quality": 62,
             "object_position": "object-pos-center",
         },
         "solar-family-lifestyle": {
             "source": "Joyful Family in a Solar-Powered Home.png",
-            "widths": [640, 1024, 1448],
+            "widths": [480, 640, 768, 1024, 1448],
+            "quality": 74,
             "object_position": "object-pos-family",
         },
         "solar-family-portrait": {
@@ -378,31 +381,31 @@ def process_photos() -> dict[str, dict]:
             "source": "Projects/Project1/921779173_122190919328954678_8785486419518926809_n.jpg",
             "widths": [480, 768, 960],
             "object_position": "object-pos-center",
-            "quality": 86,
+            "quality": 76,
         },
         "project-planza-6kw-overhead": {
             "source": "Projects/Project1/928326587_122190919226954678_1051379091171211401_n.jpg",
             "widths": [480, 720],
             "object_position": "object-pos-center",
-            "quality": 86,
+            "quality": 76,
         },
         "project-planza-6kw-installation": {
             "source": "Projects/Project1/921132696_122190919550954678_7007795337487822842_n.jpg",
             "widths": [480, 720],
             "object_position": "object-pos-center",
-            "quality": 86,
+            "quality": 76,
         },
         "project-planza-6kw-team-inverter": {
             "source": "Projects/Project1/JA Solar Team in Technical Room.png",
             "widths": [480, 768, 1086],
             "object_position": "object-pos-top",
-            "quality": 86,
+            "quality": 76,
         },
         "project-planza-6kw-team-balcony": {
             "source": "Projects/Project1/JA Solar Team on the Balcony.png",
             "widths": [480, 768, 1086],
             "object_position": "object-pos-top",
-            "quality": 86,
+            "quality": 76,
         },
     }
 
@@ -433,21 +436,24 @@ def process_photos() -> dict[str, dict]:
             variants[actual_w] = f"assets/images/photos/{out_name}"
 
         largest_w = max(variants.keys())
+        canonical_w = min(int(cfg.get("canonical_width", largest_w)), orig_w)
         canonical_name = f"{key}.webp"
-        max_img = resize_to_width(img, largest_w)
-        max_img.save(PHOTOS_DIR / canonical_name, "WEBP", quality=webp_quality, method=6)
+        canonical_img = resize_to_width(img, canonical_w)
+        canonical_img.save(PHOTOS_DIR / canonical_name, "WEBP", quality=webp_quality, method=6)
+        if cfg.get("canonical_width") and canonical_w in variants:
+            variants[canonical_w] = f"assets/images/photos/{canonical_name}"
         if is_cutout:
-            max_img.save(PHOTOS_DIR / f"{key}.png", "PNG", optimize=True)
+            canonical_img.save(PHOTOS_DIR / f"{key}.png", "PNG", optimize=True)
 
-        canonical_h = round(orig_h * (largest_w / float(orig_w)))
+        canonical_h = round(orig_h * (canonical_w / float(orig_w)))
         manifest[key] = {
             "src": f"assets/images/photos/{canonical_name}",
-            "width": largest_w,
+            "width": canonical_w,
             "height": canonical_h,
             "object_position": cfg["object_position"],
             "variants": variants,
         }
-        print(f"Optimized {key}: {largest_w}x{canonical_h}, variants={list(variants.keys())}")
+        print(f"Optimized {key}: {canonical_w}x{canonical_h}, variants={list(variants.keys())}")
 
     return manifest
 

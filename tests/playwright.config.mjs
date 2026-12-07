@@ -45,6 +45,7 @@ export default defineConfig({
       timeout: 15_000,
       env: {
         JASOLAR_ENV: 'preview',
+        JASOLAR_MAIL_TRANSPORT: 'mock',
       },
     },
     {
@@ -56,6 +57,7 @@ export default defineConfig({
       env: {
         JASOLAR_ENV: 'preview',
         JASOLAR_FORMSUBMIT_MODE: 'active-test',
+        JASOLAR_MAIL_TRANSPORT: 'mock',
       },
     },
     {
@@ -64,6 +66,9 @@ export default defineConfig({
       url: 'http://127.0.0.1:8125/',
       reuseExistingServer: false,
       timeout: 15_000,
+      env: {
+        JASOLAR_MAIL_TRANSPORT: 'mock',
+      },
     },
   ],
 });

@@ -48,9 +48,9 @@ require APP_PATH . '/includes/header.php';
                 </article>
 
                 <article class="legal-section">
-                    <h2>3. Inquiry Processing &amp; Third-Party Services</h2>
-                    <p>Website form submissions are transmitted via HTTPS using FormSubmit (<code>formsubmit.co</code>), a third-party form forwarding service, which delivers your inquiry directly to <?= e((string) $company['name']) ?>&rsquo;s designated business email inbox (<?= e((string) $contact['email']) ?>).</p>
-                    <p>FormSubmit acts as an email forwarding intermediary and is not used by JASOLAR as a permanent customer database. Data handling and retention on FormSubmit&rsquo;s infrastructure are subject to FormSubmit&rsquo;s own service terms and privacy practices. Inquiry emails received by JASOLAR are retained only as necessary to respond to and follow up on customer requests.</p>
+                    <h2>3. Inquiry Processing &amp; Email Delivery</h2>
+                    <p>Website form submissions are transmitted securely over HTTPS to JASOLAR&rsquo;s server and delivered via encrypted SMTP directly to <?= e((string) $company['name']) ?>&rsquo;s designated business email inbox (<?= e((string) $contact['email']) ?>).</p>
+                    <p>Inquiry submissions are not stored in a public database on the website; they are routed directly to our team&rsquo;s email inbox so we can review and respond to your solar consultation, quotation, or career application request. Inquiry emails received by JASOLAR are retained only as necessary to respond to and follow up on customer requests.</p>
                 </article>
 
                 <article class="legal-section">

@@ -7,9 +7,11 @@ blob-report/
 reference-assets/
 app/config/environment.local.php
 app/config/database.local.php
+app/config/mail.local.php
 app/storage/
 public/uploads/*
 !public/uploads/.gitkeep
+!public/uploads/.htaccess
 *.log
 .DS_Store
 Thumbs.db

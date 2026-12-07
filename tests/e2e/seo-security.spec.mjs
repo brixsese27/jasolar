@@ -27,14 +27,19 @@ test.describe('SEO & Security Verification', () => {
       const robots = await page.locator('meta[name="robots"]').getAttribute('content');
       expect(robots).toContain('noindex');
 
-      // Validate every JSON-LD block parses cleanly and does not fabricate LocalBusiness coordinates/ratings
+      // Validate every JSON-LD block parses cleanly and does not fabricate coordinates, ratings, or reviews
       const schemas = await page.locator('script[type="application/ld+json"]').allTextContents();
       expect(schemas.length).toBeGreaterThanOrEqual(3);
       for (const raw of schemas) {
         const parsed = JSON.parse(raw);
-        expect(parsed['@type']).not.toBe('LocalBusiness');
         expect(parsed['@type']).not.toBe('Review');
         expect(parsed.aggregateRating).toBeUndefined();
+        expect(parsed.geo).toBeUndefined();
+        if (parsed['@type'] === 'LocalBusiness') {
+          expect(parsed.address?.streetAddress).toBeTruthy();
+          expect(parsed.telephone).toBeTruthy();
+          expect(parsed.parentOrganization?.['@id']).toContain('#organization');
+        }
       }
     }
   });
@@ -117,7 +122,8 @@ test.describe('SEO & Security Verification', () => {
       expect(robotsTxt).toContain(`User-agent: ${bot}`);
     }
     expect(robotsTxt).toContain('Allow: /');
-    expect(robotsTxt).not.toContain('Disallow: /');
+    expect(robotsTxt).toContain('Disallow: /admin/');
+    expect(robotsTxt).not.toMatch(/^Disallow:\s*\/\s*$/m);
   });
 
   test('Security headers present, CSP forbids unsafe-inline, and private directories return 403', async ({ request }) => {
@@ -130,7 +136,8 @@ test.describe('SEO & Security Verification', () => {
     expect(headers['x-robots-tag']).toContain('noindex');
     expect(headers['content-security-policy']).toContain("default-src 'self'");
     expect(headers['content-security-policy']).not.toContain('unsafe-inline');
-    expect(headers['content-security-policy']).toContain('https://formsubmit.co');
+    expect(headers['content-security-policy']).not.toContain('formsubmit.co');
+    expect(headers['content-security-policy']).toContain("connect-src 'self'");
 
     for (const forbidden of ['/app/config/site.php', '/app/content/company.php', '/.htaccess', '/router.php']) {
       const privRes = await request.get(forbidden);
@@ -165,7 +172,7 @@ test.describe('SEO & Security Verification', () => {
     expect(bodyText).not.toContain('<script>alert(1)</script>');
   });
 
-  test('Zero-config default production boot enables public SEO, FormSubmit, and hides preview notices', async ({ request }) => {
+  test('Zero-config default production boot enables public SEO, PHPMailer endpoint, and hides preview notices', async ({ request }) => {
     const homeRes = await request.get('http://127.0.0.1:8125/');
     expect(homeRes.status()).toBe(200);
     expect(homeRes.headers()['x-robots-tag']).toBeUndefined();
@@ -202,7 +209,7 @@ test.describe('SEO & Security Verification', () => {
     expect(contactRes.status()).toBe(200);
     const contactHtml = await contactRes.text();
     expect(contactHtml).toContain('data-form-mode="active"');
-    expect(contactHtml).toContain('data-form-endpoint="https://formsubmit.co/ajax/alontok@jasolarph.com"');
+    expect(contactHtml).toContain('data-form-endpoint="/api/submit-inquiry"');
 
     const privacyRes = await request.get('http://127.0.0.1:8125/privacy-policy');
     expect(privacyRes.status()).toBe(200);
@@ -215,5 +222,32 @@ test.describe('SEO & Security Verification', () => {
     expect(projectsHtml).toContain('Planza, San Fernando, Camarines Sur');
     expect(projectsHtml).not.toContain('Project Portfolio Entries Pending Verification');
     expect(projectsHtml).not.toContain('Illustrative Layout Preview');
+
+    // LocalBusiness branch schemas present on / and /contact without fabricated geo/ratings
+    expect(homeHtml).toContain('#localbusiness-naga');
+    expect(homeHtml).toContain('#localbusiness-sipocot');
+    expect(contactHtml).toContain('#localbusiness-naga');
+    expect(contactHtml).toContain('#localbusiness-sipocot');
+
+    // Inactive /careers returns noindex and is excluded from sitemap.xml
+    expect(sitemapXml).not.toContain('/careers</loc>');
+    const careersProdRes = await request.get('http://127.0.0.1:8125/careers');
+    expect(careersProdRes.status()).toBe(200);
+    expect(careersProdRes.headers()['x-robots-tag']).toContain('noindex');
+    expect(await careersProdRes.text()).toContain('<meta name="robots" content="noindex, follow">');
+
+    // Staging host header must enforce strict noindex and omit Sitemap in robots.txt
+    const stagingRes = await request.get('http://127.0.0.1:8125/', {
+      headers: { Host: 'jasolarph.smartkeepsake.com' },
+    });
+    expect(stagingRes.status()).toBe(200);
+    expect(stagingRes.headers()['x-robots-tag']).toBe('noindex, nofollow, noarchive');
+    expect(await stagingRes.text()).toContain('<meta name="robots" content="noindex, nofollow, noarchive">');
+
+    const stagingRobotsRes = await request.get('http://127.0.0.1:8125/robots.txt', {
+      headers: { Host: 'jasolarph.smartkeepsake.com' },
+    });
+    expect(stagingRobotsRes.status()).toBe(200);
+    expect(await stagingRobotsRes.text()).not.toContain('Sitemap:');
   });
 });

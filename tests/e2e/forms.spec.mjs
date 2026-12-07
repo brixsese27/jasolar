@@ -17,16 +17,16 @@ test.describe('Form Validation & Preview Protection', () => {
     await expect(page.locator('#quote-privacy-error')).not.toBeEmpty();
   });
 
-  test('Contact Us accepts Philippine phone formats and submits AJAX payload to https://formsubmit.co/ajax/alontok@jasolarph.com', async ({ page }) => {
+  test('Contact Us accepts Philippine phone formats and submits AJAX payload to /api/submit-inquiry', async ({ page }) => {
     const requestedUrls = [];
     const payloads = [];
-    await page.route('https://formsubmit.co/**', async (route) => {
-      requestedUrls.push(route.request().url());
+    await page.route('**/api/submit-inquiry', async (route) => {
+      requestedUrls.push(new URL(route.request().url()).pathname);
       payloads.push(route.request().postDataJSON());
       await route.fulfill({
         status: 200,
         contentType: 'application/json',
-        body: JSON.stringify({ success: 'true', message: 'The form was submitted successfully.' }),
+        body: JSON.stringify({ success: true, message: 'Your inquiry has been submitted successfully.' }),
       });
     });
 
@@ -35,7 +35,7 @@ test.describe('Form Validation & Preview Protection', () => {
       await expect(page.locator('#contact-inquiry-form')).toHaveAttribute('data-form-mode', 'active');
       await expect(page.locator('#contact-inquiry-form')).toHaveAttribute(
         'data-form-endpoint',
-        'https://formsubmit.co/ajax/alontok@jasolarph.com'
+        '/api/submit-inquiry'
       );
 
       await page.locator('#contact-full-name').fill('Maria Santos');
@@ -52,20 +52,20 @@ test.describe('Form Validation & Preview Protection', () => {
     }
 
     expect(requestedUrls).toEqual([
-      'https://formsubmit.co/ajax/alontok@jasolarph.com',
-      'https://formsubmit.co/ajax/alontok@jasolarph.com',
-      'https://formsubmit.co/ajax/alontok@jasolarph.com',
+      '/api/submit-inquiry',
+      '/api/submit-inquiry',
+      '/api/submit-inquiry',
     ]);
     expect(payloads[0].name).toBe('Maria Santos');
+    expect(payloads[0].form_key).toBe('contact');
     expect(payloads[0]._replyto).toBe('maria@example.com');
-    expect(payloads[0]._template).toBe('table');
     expect(payloads[0]._subject).toBe('New Website Inquiry — JASOLAR');
-    expect(payloads[0]._captcha).toBeUndefined();
+    expect(payloads[0]._template).toBeUndefined();
   });
 
   test('Explicit preview-disabled mode blocks external calls and preserves inputs', async ({ page }) => {
     let externalRequests = 0;
-    await page.route('https://formsubmit.co/**', (route) => {
+    await page.route('**/api/submit-inquiry', (route) => {
       externalRequests++;
       route.abort();
     });
@@ -119,7 +119,7 @@ test.describe('Form Validation & Preview Protection', () => {
   });
 });
 
-test.describe('Mocked FormSubmit AJAX Workflows (Active Endpoint Simulation)', () => {
+test.describe('PHPMailer Endpoint & Mocked AJAX Workflows', () => {
   const activeBase = 'http://127.0.0.1:8124';
 
   async function fillValidQuoteForm(page, url = `${activeBase}/request-quote?package=hybrid-6kw`) {
@@ -135,15 +135,36 @@ test.describe('Mocked FormSubmit AJAX Workflows (Active Endpoint Simulation)', (
     await page.locator('#quote-privacy').check();
   }
 
-  test('Valid submission shows loading state, sends table template payload, shows success banner, and clears fields', async ({ page }) => {
+  test('Real PHP /api/submit-inquiry endpoint validates, rejects invalid payloads, and accepts valid submissions in mock transport mode', async ({ page, request }) => {
+    await fillValidQuoteForm(page);
+    await page.locator('#solar-quote-form [data-submit-btn]').click();
+    await expect(page.locator('#quote-form-status')).toContainText('Thank you for your inquiry');
+    await expect(page.locator('#quote-full-name')).toHaveValue('');
+
+    const badRes = await request.post(`${activeBase}/api/submit-inquiry`, {
+      data: { form_key: 'contact', full_name: '', email: 'bad', contact_number: '123', privacy_consent: 'accepted' },
+    });
+    expect(badRes.status()).toBe(422);
+    const badJson = await badRes.json();
+    expect(badJson.success).toBe(false);
+    expect(badJson.code).toBe('VALIDATION_ERROR');
+
+    const honeyRes = await request.post(`${activeBase}/api/submit-inquiry`, {
+      data: { _honey: 'bot-filled', form_key: 'contact' },
+    });
+    expect(honeyRes.status()).toBe(200);
+    expect((await honeyRes.json()).success).toBe(true);
+  });
+
+  test('Valid submission shows loading state, sends expected payload, shows success banner, and clears fields', async ({ page }) => {
     let capturedBody = null;
-    await page.route('https://formsubmit.co/ajax/**', async (route) => {
+    await page.route('**/api/submit-inquiry', async (route) => {
       capturedBody = route.request().postDataJSON();
       await new Promise((r) => setTimeout(r, 650));
       await route.fulfill({
         status: 200,
         contentType: 'application/json',
-        body: JSON.stringify({ success: 'true', message: 'The form was submitted successfully.' }),
+        body: JSON.stringify({ success: true, message: 'Your inquiry has been submitted successfully.' }),
       });
     });
 
@@ -157,18 +178,17 @@ test.describe('Mocked FormSubmit AJAX Workflows (Active Endpoint Simulation)', (
     await expect(page.locator('#quote-full-name')).toHaveValue('');
     await expect(page.locator('#quote-email')).toHaveValue('');
 
-    expect(capturedBody._template).toBe('table');
+    expect(capturedBody.form_key).toBe('quote');
     expect(capturedBody._subject).toBe('New Solar Quotation Request — JASOLAR');
     expect(capturedBody.email).toBe('juan@example.com');
     expect(capturedBody.interested_package).toBe('6 kW Hybrid — Most Popular');
     expect(capturedBody.monthly_electricity_bill).toBe('PHP 9,500');
     expect(capturedBody.form_type).toBe('Solar Quotation Request');
-    expect(capturedBody._captcha).toBeUndefined();
   });
 
   test('Double-click submit triggers strictly one request', async ({ page }) => {
     let requestCount = 0;
-    await page.route('https://formsubmit.co/ajax/**', async (route) => {
+    await page.route('**/api/submit-inquiry', async (route) => {
       requestCount++;
       await new Promise((r) => setTimeout(r, 300));
       await route.fulfill({
@@ -185,9 +205,9 @@ test.describe('Mocked FormSubmit AJAX Workflows (Active Endpoint Simulation)', (
     expect(requestCount).toBe(1);
   });
 
-  test('Provider rejection (success: false), HTTP 500, invalid JSON, and network failure retain all user inputs', async ({ page }) => {
+  test('Mail failure (success: false), HTTP 500, invalid JSON, and network failure retain all user inputs', async ({ page }) => {
     const failureScenarios = [
-      async (route) => route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ success: 'false', message: 'Activation required.' }) }),
+      async (route) => route.fulfill({ status: 502, contentType: 'application/json', body: JSON.stringify({ success: false, code: 'MAIL_FAILED', message: 'SMTP error.' }) }),
       async (route) => route.fulfill({ status: 500, contentType: 'text/plain', body: 'Server Error' }),
       async (route) => route.fulfill({ status: 200, contentType: 'text/html', body: '<html>Not JSON</html>' }),
       async (route) => route.abort('failed'),
@@ -195,7 +215,7 @@ test.describe('Mocked FormSubmit AJAX Workflows (Active Endpoint Simulation)', (
 
     for (const handler of failureScenarios) {
       await page.unrouteAll();
-      await page.route('https://formsubmit.co/ajax/**', handler);
+      await page.route('**/api/submit-inquiry', handler);
 
       await fillValidQuoteForm(page);
       await page.locator('#solar-quote-form [data-submit-btn]').click();
@@ -210,11 +230,11 @@ test.describe('Mocked FormSubmit AJAX Workflows (Active Endpoint Simulation)', (
 
   test('Request timeout does not auto-retry and retains inputs', async ({ page }) => {
     let attempts = 0;
-    await page.route('https://formsubmit.co/ajax/**', async (route) => {
+    await page.route('**/api/submit-inquiry', async (route) => {
       attempts++;
       await new Promise((r) => setTimeout(r, 1200));
       try {
-        await route.fulfill({ status: 200, contentType: 'application/json', body: '{"success":"true"}' });
+        await route.fulfill({ status: 200, contentType: 'application/json', body: '{"success":true}' });
       } catch {
         // already aborted by client timeout
       }
@@ -235,7 +255,7 @@ test.describe('Mocked FormSubmit AJAX Workflows (Active Endpoint Simulation)', (
   test('Unconfigured endpoint shows safe fallback message without firing network calls', async ({ page }) => {
     await page.goto(`${activeBase}/contact`);
     let calls = 0;
-    await page.route('https://formsubmit.co/**', (route) => {
+    await page.route('**/api/submit-inquiry', (route) => {
       calls++;
       route.abort();
     });
@@ -258,14 +278,15 @@ test.describe('Mocked FormSubmit AJAX Workflows (Active Endpoint Simulation)', (
     expect(calls).toBe(0);
   });
 
-  test('FormSubmit activation-required response displays clear alontok@jasolarph.com instructions and keeps inputs', async ({ page }) => {
-    await page.route('https://formsubmit.co/ajax/alontok@jasolarph.com', async (route) => {
+  test('SMTP unconfigured and rate-limit JSON error codes show clear guidance and retain inputs', async ({ page }) => {
+    await page.route('**/api/submit-inquiry', async (route) => {
       await route.fulfill({
-        status: 200,
+        status: 503,
         contentType: 'application/json',
         body: JSON.stringify({
-          success: 'false',
-          message: 'This form needs Activation. We have sent you an email containing an Activation link.',
+          success: false,
+          code: 'SMTP_UNCONFIGURED',
+          message: 'SMTP credentials missing.',
         }),
       });
     });
@@ -275,12 +296,12 @@ test.describe('Mocked FormSubmit AJAX Workflows (Active Endpoint Simulation)', (
     await page.locator('#contact-email').fill('carlos@example.com');
     await page.locator('#contact-phone').fill('09187777776');
     await page.locator('#contact-subject').fill('Package question');
-    await page.locator('#contact-message').fill('Requesting activation guidance test.');
+    await page.locator('#contact-message').fill('Requesting SMTP guidance test.');
     await page.locator('#contact-privacy').check();
     await page.locator('#contact-inquiry-form [data-submit-btn]').click();
 
     await expect(page.locator('#contact-form-status')).toHaveClass(/form-status--error/);
-    await expect(page.locator('#contact-form-status')).toContainText('One-Time Form Activation Required');
+    await expect(page.locator('#contact-form-status')).toContainText('Online Form Service Not Yet Configured');
     await expect(page.locator('#contact-form-status')).toContainText('alontok@jasolarph.com');
     await expect(page.locator('#contact-full-name')).toHaveValue('Carlos Mendoza');
   });

@@ -185,7 +185,7 @@
       data._replyto = data.email;
     }
     data._subject = form.dataset.formSubject || 'New Website Inquiry — JASOLAR';
-    data._template = 'table';
+    data.form_key = formType;
     data.form_type = formType === 'quote'
       ? 'Solar Quotation Request'
       : (formType === 'careers' ? 'Career Application' : 'Direct Website Inquiry');
@@ -195,7 +195,7 @@
     return data;
   }
 
-  async function submitViaFormSubmit(endpoint, payload, timeoutMs) {
+  async function submitInquiry(endpoint, payload, timeoutMs) {
     const controller = new AbortController();
     const timer = window.setTimeout(function () {
       controller.abort();
@@ -207,6 +207,7 @@
         headers: {
           'Content-Type': 'application/json',
           Accept: 'application/json',
+          'X-Requested-With': 'XMLHttpRequest',
         },
         body: JSON.stringify(payload),
         signal: controller.signal,
@@ -227,9 +228,9 @@
 
       if (!accepted) {
         const providerMsg =
-          parsed && typeof parsed.message === 'string' ? parsed.message : 'PROVIDER_REJECTED';
+          parsed && typeof parsed.message === 'string' ? parsed.message : 'DELIVERY_FAILED';
         const err = new Error(providerMsg);
-        err.code = 'PROVIDER_REJECTED';
+        err.code = parsed && typeof parsed.code === 'string' ? parsed.code : 'DELIVERY_FAILED';
         throw err;
       }
 
@@ -350,7 +351,7 @@
           bannerEl,
           'info',
           'Preview Mode: Submission Not Sent',
-          'Validation succeeded, but live FormSubmit delivery is disabled in preview mode to protect the client inbox. Your entered details remain in the form.',
+          'Validation succeeded, but live email delivery is disabled in preview mode to protect the client inbox. Your entered details remain in the form.',
           fallbackEmail,
           fallbackPhone
         );
@@ -377,7 +378,7 @@
 
       try {
         const payload = buildPayload(form, formType);
-        await submitViaFormSubmit(endpoint, payload, timeoutMs);
+        await submitInquiry(endpoint, payload, timeoutMs);
 
         form.reset();
         inputs.forEach(function (field) {
@@ -411,33 +412,33 @@
         const code = err && err.code ? err.code : '';
         const errMsg = err && typeof err.message === 'string' ? err.message : '';
 
-        if (code === 'PROVIDER_REJECTED' && /activat|confirm/i.test(errMsg)) {
-          renderStatusBanner(
-            bannerEl,
-            'error',
-            'One-Time Form Activation Required',
-            'FormSubmit sent an activation confirmation link to ' + fallbackEmail + '. Open that email and click "Activate Form" once so future inquiries deliver automatically. Your entered details have been kept intact.',
-            fallbackEmail,
-            fallbackPhone
-          );
-          return;
-        }
-
+        let title = 'Unable to Complete Submission';
         let message =
-          'We could not confirm delivery through the form provider right now. Your inputs have been kept intact. Please try again shortly or contact us directly.';
+          'We could not confirm delivery of your inquiry right now. Your inputs have been kept intact. Please try again shortly or contact us directly.';
 
         if (code === 'REQUEST_TIMEOUT') {
           message =
             'The request timed out before receiving a confirmation response. Because your request may still be processing, please check or contact us directly rather than submitting repeatedly. Your inputs have been kept intact.';
         } else if (errMsg === 'INVALID_RESPONSE') {
           message =
-            'The form service returned an unexpected response. Your inputs have been preserved so you do not have to retype them.';
+            'The mail service returned an unexpected response. Your inputs have been preserved so you do not have to retype them.';
+        } else if (code === 'RATE_LIMITED') {
+          title = 'Too Many Attempts';
+          message =
+            'You have sent several inquiries in a short time. Please wait a few minutes before trying again, or reach us directly below. Your inputs have been kept intact.';
+        } else if (code === 'SMTP_UNCONFIGURED') {
+          title = 'Online Form Service Not Yet Configured';
+          message =
+            'Email delivery is currently being configured. Please contact JASOLAR directly using the phone or email details below. Your inputs have been kept intact.';
+        } else if (code === 'VALIDATION_ERROR' && errMsg) {
+          title = 'Please check your submission';
+          message = errMsg;
         }
 
         renderStatusBanner(
           bannerEl,
           'error',
-          'Unable to Complete Submission',
+          title,
           message,
           fallbackEmail,
           fallbackPhone

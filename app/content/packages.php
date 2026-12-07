@@ -200,14 +200,14 @@ return [
     ],
     'hybrid' => [
         'title' => 'Hybrid Solar Packages — Grid + Battery Backup',
-        'lead' => 'Our most popular choice for Bicolano homes—designed to reduce monthly electricity expenses while supporting selected household appliances during brownouts and typhoons.',
+        'lead' => 'Our most popular hybrid solar system for Bicol homes—designed to reduce monthly electricity expenses while supporting essential appliances during brownouts and typhoons.',
         'image_key' => 'hybrid-solar-system',
         'image_alt' => 'Illustrative hybrid solar inverter, protective switchgear, and LiFePO4 battery storage unit',
         'items' => $hybridPackages,
     ],
     'grid_tie' => [
         'title' => 'Grid-Tie Solar Packages — Maximum Daytime Savings',
-        'lead' => 'Designed for properties seeking daytime electricity savings and favorable return on investment without battery storage.',
+        'lead' => 'Cost-effective grid-tie solar installation designed for maximum daytime electricity savings and strong ROI without battery storage.',
         'net_metering_note' => 'Includes net-metering application assistance with CASURECO, CANORECO, and ALECO, subject to applicable requirements.',
         'outage_note' => 'Important grid-tie notice: Standard grid-tie solar systems without compatible battery backup equipment automatically disconnect and do not provide electricity during utility grid outages.',
         'image_key' => 'grid-tie-solar-system',

@@ -10,6 +10,7 @@ const releaseDir = path.join(root, 'dist', 'jasolar-release');
 const EXCLUDED_NAMES = new Set([
   'environment.local.php',
   'database.local.php',
+  'mail.local.php',
   'storage',
 ]);
 
@@ -28,6 +29,13 @@ function copyFiltered(srcDir, destDir, relPrefix = '') {
     if (entry.isDirectory()) {
       if (entry.name === 'uploads') {
         fs.mkdirSync(destPath, { recursive: true });
+        // Security (SEC-06): Preserve uploads/.htaccess & .gitkeep in release builds while omitting local uploaded photos.
+        for (const guardFile of ['.htaccess', '.gitkeep']) {
+          const guardSrc = path.join(srcPath, guardFile);
+          if (fs.existsSync(guardSrc)) {
+            fs.copyFileSync(guardSrc, path.join(destPath, guardFile));
+          }
+        }
         continue;
       }
       copyFiltered(srcPath, destPath, relPath);

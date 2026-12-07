@@ -4,7 +4,8 @@ declare(strict_types=1);
 function admin_security_question_presets(): array
 {
     return [
-        'What city or municipality was JASOLAR established in?',
+        // Security (SEC-02): All preset questions require private knowledge not published on the website.
+        'What is the first name of your childhood best friend?',
         'What is the name of your first elementary school?',
         'What is the name of your high school or college?',
         'What is your favorite childhood street or barangay name?',
@@ -42,11 +43,19 @@ function admin_verify_answer(string $answer, string $hash): bool
     return password_verify($normalized, $hash);
 }
 
+function admin_password_signature(string $passwordHash): string
+{
+    return hash('sha256', 'jasolar-pw|' . $passwordHash);
+}
+
 function admin_start_session(): void
 {
     if (session_status() === PHP_SESSION_ACTIVE) {
         return;
     }
+    // Security (SEC-07): Reject uninitialized attacker-supplied session IDs and disallow URL session IDs.
+    ini_set('session.use_strict_mode', '1');
+    ini_set('session.use_only_cookies', '1');
     $secure = is_https_request();
     session_name('JASOLAR_ADMIN_SID');
     session_set_cookie_params([
@@ -104,6 +113,18 @@ function admin_is_rate_limited(PDO $pdo, string $actionType = 'login', int $maxA
     return ((int) $stmt->fetchColumn()) >= $maxAttempts;
 }
 
+function admin_is_global_rate_limited(PDO $pdo, string $actionType = 'forgot', int $maxAttempts = 10, int $windowSec = 1800): bool
+{
+    // Security (SEC-02): Bound distributed/rotating-IP guessing across all client IPs.
+    $cutoff = time() - $windowSec;
+    $stmt = $pdo->prepare('SELECT COUNT(*) FROM login_attempts WHERE action_type = :act AND attempted_at >= :cutoff');
+    $stmt->execute([
+        ':act' => $actionType,
+        ':cutoff' => $cutoff,
+    ]);
+    return ((int) $stmt->fetchColumn()) >= $maxAttempts;
+}
+
 function admin_record_failed_attempt(PDO $pdo, string $actionType = 'login'): void
 {
     $now = time();
@@ -136,10 +157,23 @@ function admin_current_user(): ?array
     if ($pdo === null) {
         return null;
     }
-    $stmt = $pdo->prepare('SELECT id, username, email, sec_q1, sec_q2, sec_q3, created_at, updated_at FROM admin_users WHERE id = :id LIMIT 1');
+    $stmt = $pdo->prepare('SELECT id, username, email, password_hash, sec_q1, sec_q2, sec_q3, created_at, updated_at FROM admin_users WHERE id = :id LIMIT 1');
     $stmt->execute([':id' => $uid]);
     $row = $stmt->fetch();
-    return is_array($row) ? $row : null;
+    if (!is_array($row)) {
+        return null;
+    }
+    // Security (SEC-02): Revoke active sessions immediately after a password reset or change.
+    $currentSig = admin_password_signature((string) ($row['password_hash'] ?? ''));
+    $sessionSig = (string) ($_SESSION['admin_pw_sig'] ?? '');
+    if ($sessionSig === '') {
+        $_SESSION['admin_pw_sig'] = $currentSig;
+    } elseif (!hash_equals($currentSig, $sessionSig)) {
+        admin_logout();
+        return null;
+    }
+    unset($row['password_hash']);
+    return $row;
 }
 
 function admin_find_user_by_identifier(PDO $pdo, string $identifier): ?array
@@ -160,6 +194,7 @@ function admin_login_user(array $user): void
     session_regenerate_id(true);
     $_SESSION['admin_user_id'] = (int) $user['id'];
     $_SESSION['admin_username'] = (string) $user['username'];
+    $_SESSION['admin_pw_sig'] = admin_password_signature((string) ($user['password_hash'] ?? ''));
     $_SESSION['admin_last_active'] = time();
     $_SESSION['admin_csrf'] = bin2hex(random_bytes(32));
 }
@@ -169,7 +204,14 @@ function admin_logout(): void
     if (session_status() === PHP_SESSION_ACTIVE) {
         $_SESSION = [];
         $params = session_get_cookie_params();
-        setcookie(session_name(), '', time() - 3600, $params['path'], $params['domain'], $params['secure'], $params['httponly']);
+        setcookie(session_name(), '', [
+            'expires' => time() - 3600,
+            'path' => $params['path'] ?? '/',
+            'domain' => $params['domain'] ?? '',
+            'secure' => (bool) ($params['secure'] ?? false),
+            'httponly' => (bool) ($params['httponly'] ?? true),
+            'samesite' => (string) ($params['samesite'] ?? 'Lax'),
+        ]);
         session_destroy();
     }
 }

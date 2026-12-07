@@ -24,6 +24,7 @@ test.describe.serial('JASOLAR Admin CMS End-to-End Workflows', () => {
       env: {
         ...process.env,
         JASOLAR_ENV: 'production',
+        JASOLAR_MAIL_TRANSPORT: 'mock',
         JASOLAR_DB_CONFIG: path.join(tempDir, 'database.local.php'),
         JASOLAR_STORAGE_DIR: path.join(tempDir, 'storage'),
       },
@@ -64,21 +65,24 @@ test.describe.serial('JASOLAR Admin CMS End-to-End Workflows', () => {
     const errors = [];
     page.on('pageerror', (err) => errors.push(`pageerror: ${err.message}`));
 
-    // 1. Unconfigured /admin redirects to /admin/setup with noindex header
+    // 1. Unconfigured /admin redirects to /admin/setup with noindex + strict DENY/frame-ancestors headers
     const initRes = await page.goto(`${baseUrl}/admin`);
     expect(page.url()).toContain('/admin/setup');
     expect(initRes?.headers()['x-robots-tag']).toContain('noindex');
+    expect(initRes?.headers()['x-frame-options']).toBe('DENY');
+    expect(initRes?.headers()['content-security-policy']).toContain("frame-ancestors 'none'");
+    expect(initRes?.headers()['content-security-policy']).not.toContain('formsubmit.co');
 
     await page.selectOption('#setup-driver', 'sqlite');
     await page.fill('#setup-username', 'Aldwin Lontok');
     await page.fill('#setup-email', 'owner@jasolarph.com');
     await page.fill('#setup-password', 'InitialPass123!');
     await page.fill('#setup-confirm', 'InitialPass123!');
-    await page.selectOption('#setup-q1', 'What city or municipality was JASOLAR established in?');
+    await page.selectOption('#setup-q1', 'What is the first name of your childhood best friend?');
     await page.selectOption('#setup-q2', 'What is your favorite Bicolano dish?');
     await page.selectOption('#setup-q3', '__custom__');
     await page.fill('#setup-q3-custom', 'What is our primary office street name?');
-    await page.fill('#setup-a1', 'Naga City');
+    await page.fill('#setup-a1', 'Marco');
     await page.fill('#setup-a2', 'Bicol Express');
     await page.fill('#setup-a3', 'Dayangdang');
     await page.click('button[type="submit"]');
@@ -111,7 +115,7 @@ test.describe.serial('JASOLAR Admin CMS End-to-End Workflows', () => {
 
     await expect(page.locator('#forgot-a1')).toBeVisible();
     await expect(page.locator('label[for="forgot-a3"]')).toContainText('What is our primary office street name?');
-    await page.fill('#forgot-a1', '  NAGA   CITY ');
+    await page.fill('#forgot-a1', '  MARCO ');
     await page.fill('#forgot-a2', 'bicol EXPRESS');
     await page.fill('#forgot-a3', 'DAYANGDANG');
     await page.fill('#forgot-new-pass', 'RecoveredPass456!');
@@ -226,7 +230,7 @@ test.describe.serial('JASOLAR Admin CMS End-to-End Workflows', () => {
 
     await page.goto(`${baseUrl}/careers`);
     await expect(page.locator('main')).toContainText('TESDA-Certified Solar PV Installer');
-    await expect(page.locator('#careers-application-form')).toHaveAttribute('data-form-endpoint', 'https://formsubmit.co/ajax/hr@jasolarph.com');
+    await expect(page.locator('#careers-application-form')).toHaveAttribute('data-form-endpoint', '/api/submit-inquiry');
     const careerSchemas = (await page.locator('script[type="application/ld+json"]').allTextContents()).map((s) => JSON.parse(s));
     expect(careerSchemas.some((s) => s['@type'] === 'JobPosting')).toBe(true);
     await expect(page.locator('footer')).toContainText('Careers');
@@ -250,20 +254,25 @@ test.describe.serial('JASOLAR Admin CMS End-to-End Workflows', () => {
       expect(raw).not.toContain('"@type":"Review"');
     }
 
-    // 9. Update FormSubmit Recipient Email, CC, Social Link, and Promo Banner -> verify on / and /contact
+    // 9. Update PHPMailer SMTP Recipient Email, CC, Social Link, and Promo Banner -> verify on / and /contact
     await page.goto(`${baseUrl}/admin/settings`);
-    await page.fill('#set-fs-email', 'sales@jasolarph.com');
-    await page.fill('#set-fs-cc', 'ops@jasolarph.com');
+    await page.fill('#set-mail-email', 'sales@jasolarph.com');
+    await page.fill('#set-mail-cc', 'ops@jasolarph.com');
+    await page.fill('#set-smtp-username', 'adminsmartkeepsake@gmail.com');
+    await page.fill('#set-smtp-password', 'testapppassword16');
     await page.fill('#soc-fb', 'https://www.facebook.com/jasolarphofficial');
     await page.locator('input[name="promo_enabled"]').check();
     await page.fill('#promo-text', 'Free On-Site Roof & Load Audit in Naga City & Camarines Sur!');
-    await page.click('form:has(#set-fs-email) button[type="submit"]');
+    await page.click('form:has(#set-mail-email) button[type="submit"]');
     await expect(page.locator('.admin-alert--success')).toBeVisible();
+
+    await page.click('#btn-test-smtp');
+    await expect(page.locator('.admin-alert--success')).toContainText('sales@jasolarph.com');
 
     await page.goto(`${baseUrl}/contact`);
     await expect(page.locator('.site-promo-banner')).toContainText('Free On-Site Roof & Load Audit');
-    await expect(page.locator('#contact-inquiry-form')).toHaveAttribute('data-form-endpoint', 'https://formsubmit.co/ajax/sales@jasolarph.com');
-    await expect(page.locator('#contact-inquiry-form input[name="_cc"]')).toHaveValue('ops@jasolarph.com');
+    await expect(page.locator('#contact-inquiry-form')).toHaveAttribute('data-form-endpoint', '/api/submit-inquiry');
+    await expect(page.locator('#contact-inquiry-form')).toHaveAttribute('data-form-mode', 'active');
     await expect(page.locator('footer a[href="https://www.facebook.com/jasolarphofficial"]')).toBeVisible();
 
     // Capture public screenshots showing CMS-driven updates
@@ -280,6 +289,28 @@ test.describe.serial('JASOLAR Admin CMS End-to-End Workflows', () => {
     await page.locator('#hybrid-packages').scrollIntoViewIfNeeded();
     await page.waitForTimeout(450);
     await page.locator('#hybrid-packages').screenshot({ path: path.join(SCREENSHOT_DIR, 'public-packages-priced-1440.png') });
+
+    // 10. Security regressions: SEC-04 reject crafted map URL, SEC-03 escape </script> in JSON-LD, SEC-01 fail-closed 503 on DB outage
+    await page.goto(`${baseUrl}/admin/settings`);
+    await page.fill('#set-map', 'https://evil.com;script-src/x');
+    await page.click('form:has(#set-mail-email) button[type="submit"]');
+    await expect(page.locator('.admin-alert--error')).toContainText('Google Maps embed link');
+
+    await page.goto(`${baseUrl}/admin/faqs`);
+    await page.fill('#faq-q', 'Does JSON-LD stay safe with </script><meta http-equiv="refresh">?');
+    await page.fill('#faq-a', 'Yes, JSON_HEX_TAG escapes </script> cleanly.');
+    await page.click('form:has(#faq-q) button[type="submit"]');
+    await expect(page.locator('.admin-alert--success')).toBeVisible();
+    const faqHtml = await (await page.request.get(`${baseUrl}/`)).text();
+    expect(faqHtml).not.toContain('</script><meta http-equiv="refresh">');
+    expect(faqHtml).toContain('\\u003C/script\\u003E');
+
+    const dbCfgFile = path.join(tempDir, 'database.local.php');
+    const savedCfg = fs.readFileSync(dbCfgFile, 'utf8');
+    fs.writeFileSync(dbCfgFile, "<?php\nreturn ['driver' => 'mysql', 'host' => '127.0.0.1', 'port' => 1, 'database' => 'down', 'username' => 'x', 'password' => 'y'];\n");
+    const outageRes = await page.request.get(`${baseUrl}/admin/setup`, { maxRedirects: 0 });
+    expect(outageRes.status()).toBe(503);
+    fs.writeFileSync(dbCfgFile, savedCfg);
 
     expect(errors).toEqual([]);
   });

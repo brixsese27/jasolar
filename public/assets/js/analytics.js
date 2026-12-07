@@ -8,7 +8,8 @@
   const measurementId = (body.dataset.gaId || '').trim();
   const consentState = body.dataset.analyticsConsent || 'required';
 
-  if (!enabled || !measurementId || consentState !== 'granted') {
+  // Security (SEC-07): Validate GA4 measurement ID format before injecting external script URL.
+  if (!enabled || !/^G-[A-Z0-9]+$/i.test(measurementId) || consentState !== 'granted') {
     return;
   }
 

@@ -3,7 +3,9 @@ declare(strict_types=1);
 
 $csrf = admin_csrf_token();
 $contact = $siteCfg['contact'] ?? [];
-$fs = $siteCfg['formsubmit'] ?? [];
+$mailCfg = function_exists('jasolar_mail_config') ? jasolar_mail_config() : ($siteCfg['mail'] ?? []);
+$smtpReady = function_exists('jasolar_is_mailer_configured') && jasolar_is_mailer_configured($mailCfg);
+$hasSavedPassword = trim((string) ($mailCfg['smtp_password'] ?? '')) !== '';
 $social = $siteCfg['social'] ?? [];
 $promo = $siteCfg['promo_banner'] ?? [];
 $addresses = $contact['addresses'] ?? [];
@@ -16,26 +18,52 @@ while (count($addresses) < 3) {
 
     <section class="admin-card">
         <div class="admin-card__head">
-            <h2>FormSubmit Email Routing (Contact, Quote &amp; Careers)</h2>
+            <h2>PHPMailer SMTP Email Delivery (Contact, Quote &amp; Careers)</h2>
+            <span class="admin-pill <?= $smtpReady ? 'admin-pill--on' : 'admin-pill--off' ?>">
+                <?= $smtpReady ? 'SMTP Configured' : 'Needs App Password' ?>
+            </span>
         </div>
         <div class="admin-callout">
             <?= icon('info') ?>
             <div>
-                <strong>Automatic FormSubmit Update:</strong> Changing the recipient email below immediately updates the Contact Us, Request a Quote, and Careers forms. If you enter a brand-new email address, submit one quick test message on the Contact page and click FormSubmit&rsquo;s 1-time <strong>&ldquo;Activate Form&rdquo;</strong> link in that inbox.
+                <strong>Direct SMTP Delivery via PHPMailer:</strong> Inquiries from Contact Us, Request a Quote, and Careers are sent directly through your configured SMTP account without relying on third-party form forwarding. For Gmail (<code>smtp.gmail.com</code>, port <code>587</code>, <code>TLS</code>), use your 16-character Google App Password.
             </div>
         </div>
         <div class="admin-grid-2">
             <div class="admin-field">
-                <label for="set-fs-email">FormSubmit Recipient Email *</label>
-                <input type="email" id="set-fs-email" name="formsubmit_email" value="<?= e((string) ($fs['inquiry_email'] ?? 'alontok@jasolarph.com')) ?>" required>
+                <label for="set-mail-email">Admin Recipient Email *</label>
+                <input type="email" id="set-mail-email" name="mail_inquiry_email" value="<?= e((string) ($mailCfg['inquiry_email'] ?? 'alontok@jasolarph.com')) ?>" required>
             </div>
             <div class="admin-field">
-                <label for="set-fs-cc">Optional CC Emails (comma-separated)</label>
-                <input type="text" id="set-fs-cc" name="formsubmit_cc" value="<?= e((string) ($fs['cc_emails'] ?? '')) ?>" placeholder="e.g. sales@jasolarph.com, ops@jasolarph.com">
+                <label for="set-mail-cc">Optional CC Emails (comma-separated)</label>
+                <input type="text" id="set-mail-cc" name="mail_cc_emails" value="<?= e((string) ($mailCfg['cc_emails'] ?? '')) ?>" placeholder="e.g. sales@jasolarph.com, ops@jasolarph.com">
             </div>
-            <div class="admin-field admin-field--full">
-                <label for="set-fs-token">Optional FormSubmit Hashed Endpoint Token</label>
-                <input type="text" id="set-fs-token" name="formsubmit_token" value="<?= e((string) ($fs['endpoint_token'] ?? '')) ?>" placeholder="Optional — paste random token from FormSubmit email to hide raw address in HTML">
+            <div class="admin-field">
+                <label for="set-smtp-host">SMTP Host *</label>
+                <input type="text" id="set-smtp-host" name="smtp_host" value="<?= e((string) ($mailCfg['smtp_host'] ?? 'smtp.gmail.com')) ?>" placeholder="smtp.gmail.com" required>
+            </div>
+            <div class="admin-field">
+                <label for="set-smtp-port">SMTP Port *</label>
+                <input type="number" id="set-smtp-port" name="smtp_port" min="1" max="65535" value="<?= e((string) ($mailCfg['smtp_port'] ?? 587)) ?>" required>
+            </div>
+            <div class="admin-field">
+                <label for="set-smtp-encryption">Encryption *</label>
+                <select id="set-smtp-encryption" name="smtp_encryption">
+                    <option value="tls"<?= (($mailCfg['smtp_encryption'] ?? 'tls') === 'tls') ? ' selected' : '' ?>>STARTTLS (Port 587)</option>
+                    <option value="ssl"<?= (($mailCfg['smtp_encryption'] ?? 'tls') === 'ssl') ? ' selected' : '' ?>>SSL / SMTPS (Port 465)</option>
+                </select>
+            </div>
+            <div class="admin-field">
+                <label for="set-smtp-username">SMTP Sender Email (Gmail / Account) *</label>
+                <input type="email" id="set-smtp-username" name="smtp_username" value="<?= e((string) ($mailCfg['smtp_username'] ?? 'adminsmartkeepsake@gmail.com')) ?>" required>
+            </div>
+            <div class="admin-field">
+                <label for="set-smtp-password">SMTP App Password <?= $hasSavedPassword ? '(Saved — leave blank to keep)' : '*' ?></label>
+                <input type="password" id="set-smtp-password" name="smtp_password" value="" autocomplete="new-password" placeholder="<?= $hasSavedPassword ? '•••••••••••••••• (configured)' : 'Paste 16-character Google App Password' ?>">
+            </div>
+            <div class="admin-field">
+                <label for="set-smtp-from-name">Sender Display Name</label>
+                <input type="text" id="set-smtp-from-name" name="smtp_from_name" value="<?= e((string) ($mailCfg['from_name'] ?? 'JASOLAR Website Inquiries')) ?>" placeholder="JASOLAR Website Inquiries">
             </div>
         </div>
     </section>
@@ -68,6 +96,10 @@ while (count($addresses) < 3) {
             <div class="admin-field">
                 <label for="set-map">Google Maps Embed URL (Optional, https://)</label>
                 <input type="url" id="set-map" name="map_embed_url" value="<?= e((string) ($contact['map_embed_url'] ?? '')) ?>" placeholder="https://www.google.com/maps/embed?pb=...">
+            </div>
+            <div class="admin-field admin-field--full">
+                <label for="set-gmaps-url">Google Maps / Business Profile URL (Optional, https://)</label>
+                <input type="url" id="set-gmaps-url" name="google_maps_url" value="<?= e((string) ($contact['google_maps_url'] ?? '')) ?>" placeholder="https://maps.app.goo.gl/... or https://www.google.com/maps/place/...">
             </div>
         </div>
 
@@ -116,6 +148,18 @@ while (count($addresses) < 3) {
 
     <section class="admin-card">
         <div class="admin-card__head">
+            <h2>Google Search Console Verification</h2>
+        </div>
+        <div class="admin-grid-2">
+            <div class="admin-field admin-field--full">
+                <label for="seo-gsc">Google Search Console Verification Meta Token (Optional)</label>
+                <input type="text" id="seo-gsc" name="gsc_verification" value="<?= e((string) ($siteCfg['seo']['google_site_verification'] ?? '')) ?>" placeholder="Paste token or full &lt;meta name=&quot;google-site-verification&quot; content=&quot;...&quot;&gt; tag">
+            </div>
+        </div>
+    </section>
+
+    <section class="admin-card">
+        <div class="admin-card__head">
             <h2>Top Announcement / Promo Banner</h2>
         </div>
         <label class="admin-toggle">
@@ -142,3 +186,17 @@ while (count($addresses) < 3) {
         <button type="submit" class="admin-btn admin-btn--gold admin-btn--lg">Save All Site Settings</button>
     </div>
 </form>
+
+<section class="admin-card" style="margin-top: 1.5rem;">
+    <div class="admin-card__head">
+        <h2>Verify PHPMailer SMTP Connection</h2>
+    </div>
+    <p class="admin-card__sub" style="margin-bottom: 1rem;">
+        Send a quick test email to <strong><?= e((string) ($mailCfg['inquiry_email'] ?? 'alontok@jasolarph.com')) ?></strong> using your currently saved SMTP configuration to confirm live inbox delivery.
+    </p>
+    <form method="POST" action="<?= e(url('/admin/settings')) ?>" class="admin-form">
+        <input type="hidden" name="_csrf" value="<?= e($csrf) ?>">
+        <input type="hidden" name="action" value="test_smtp">
+        <button type="submit" class="admin-btn admin-btn--outline-dark" id="btn-test-smtp">Send Test Email Now</button>
+    </form>
+</section>

@@ -19,9 +19,10 @@ function cms_ensure_uploads_protection(): void
     $htaccess = $root . '/.htaccess';
     if (is_dir($root) && !is_file($htaccess)) {
         $rules = "Options -Indexes -ExecCGI\n"
+            . "<IfModule mod_mime.c>\n    RemoveHandler .php .phtml .php3 .php4 .php5 .php7 .php8 .phar .cgi .pl .py .sh\n    RemoveType .php .phtml .php3 .php4 .php5 .php7 .php8 .phar\n</IfModule>\n"
             . "<IfModule mod_php.c>\n    php_flag engine off\n</IfModule>\n"
             . "<IfModule mod_php8.c>\n    php_flag engine off\n</IfModule>\n"
-            . "<FilesMatch \"\\.(php|phtml|php\\d|phar|cgi|pl|py|sh|exe)$\">\n"
+            . "<FilesMatch \"(?i)\\.(php|phtml|php\\d|phar|cgi|pl|py|sh|exe|svg|html?)$\">\n"
             . "    <IfModule mod_authz_core.c>\n        Require all denied\n    </IfModule>\n"
             . "    <IfModule !mod_authz_core.c>\n        Order allow,deny\n        Deny from all\n    </IfModule>\n"
             . "</FilesMatch>\n";
@@ -45,7 +46,8 @@ function cms_handle_image_upload(array $file, string $folder, int $maxWidth = 16
     }
 
     $tmpPath = (string) ($file['tmp_name'] ?? '');
-    if ($tmpPath === '' || !is_file($tmpPath)) {
+    // Security (SEC-07): Ensure file originated from an actual PHP HTTP upload.
+    if ($tmpPath === '' || !is_uploaded_file($tmpPath)) {
         return ['ok' => false, 'error' => 'Uploaded file could not be read.'];
     }
 
@@ -72,8 +74,9 @@ function cms_handle_image_upload(array $file, string $folder, int $maxWidth = 16
 
     $srcW = (int) $imgInfo[0];
     $srcH = (int) $imgInfo[1];
-    if ($srcW < 32 || $srcH < 32 || $srcW > 12000 || $srcH > 12000) {
-        return ['ok' => false, 'error' => 'Image dimensions must be between 32px and 12000px.'];
+    // Security (SEC-07): Cap total pixel area (~25 MP) to prevent GD decompression memory-exhaustion bombs.
+    if ($srcW < 32 || $srcH < 32 || $srcW > 8000 || $srcH > 8000 || ($srcW * $srcH) > 25000000) {
+        return ['ok' => false, 'error' => 'Image dimensions must be between 32px and 8000px (max 25 megapixels).'];
     }
 
     $srcImg = match ($mime) {

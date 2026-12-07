@@ -5,7 +5,7 @@ return [
     'hero' => [
         'eyebrow' => 'Turnkey Solar EPC · Established 2018',
         'headline' => 'Powering Better Lives. Building a Brighter Future.',
-        'subheadline' => 'Engineered solar energy solutions for homes, businesses, and agricultural properties in Naga City and nearby areas.',
+        'subheadline' => 'Solar energy solutions in Naga City and Camarines Sur—turnkey residential and commercial solar installation for homes, businesses, and farms.',
         'primary_cta' => 'Get a Free Custom Quote',
         'secondary_cta' => 'Explore Solar Packages',
         'image_key' => 'hero-solar-drone',

@@ -18,12 +18,11 @@
     const heroItems = document.querySelectorAll('[data-animate="hero-item"]');
     if (heroItems.length > 0) {
       gsap.from(heroItems, {
-        y: 16,
-        opacity: 0,
-        duration: 0.65,
-        stagger: 0.08,
+        y: 12,
+        duration: 0.55,
+        stagger: 0.06,
         ease: 'power3.out',
-        clearProps: 'transform,opacity',
+        clearProps: 'transform',
       });
     }
 
@@ -99,7 +98,11 @@
     });
 
     const revealEls = document.querySelectorAll('[data-animate="reveal"]');
+    const foldLimit = window.innerHeight * 0.96;
     revealEls.forEach(function (el) {
+      if (el.getBoundingClientRect().top < foldLimit) {
+        return;
+      }
       gsap.from(el, {
         y: 10,
         opacity: 0,
@@ -117,6 +120,9 @@
 
     const staggerGroups = document.querySelectorAll('[data-animate="stagger-group"]');
     staggerGroups.forEach(function (group) {
+      if (group.getBoundingClientRect().top < foldLimit) {
+        return;
+      }
       const items = group.querySelectorAll('[data-animate="stagger-item"]');
       if (items.length === 0) return;
       gsap.from(items, {

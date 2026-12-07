@@ -35,6 +35,7 @@
   function handleUnsupportedPlayback() {
     hasMediaError = true;
     video.classList.remove('is-ready');
+    video.classList.add('is-unsupported');
   }
 
   function markReady() {
@@ -90,63 +91,75 @@
     }
   }
 
-  video.muted = true;
-  video.defaultMuted = true;
-  video.setAttribute('muted', '');
-  video.loop = true;
-  video.playsInline = true;
-  video.setAttribute('playsinline', '');
-  video.setAttribute('webkit-playsinline', 'true');
-  video.setAttribute('preload', 'auto');
-  video.src = chosenSrc;
-  video.load();
+  let started = false;
 
-  video.addEventListener('playing', markReady);
-  video.addEventListener('canplay', function () {
-    if (!video.paused) {
-      markReady();
-    }
-  });
-  video.addEventListener('loadeddata', function () {
-    if (!video.paused) {
-      markReady();
-    }
-  });
-  video.addEventListener('timeupdate', function () {
-    if (video.currentTime > 0 && !video.paused) {
-      markReady();
-    }
-  });
-  video.addEventListener('error', handleUnsupportedPlayback);
+  function startVideo() {
+    if (started) return;
+    started = true;
 
-  if (heroSection && 'IntersectionObserver' in window) {
-    const observer = new IntersectionObserver(
-      function (entries) {
-        entries.forEach(function (entry) {
-          isHeroVisible = entry.isIntersecting;
-          if (!isHeroVisible) {
-            if (!video.paused) {
-              video.pause();
+    video.muted = true;
+    video.defaultMuted = true;
+    video.setAttribute('muted', '');
+    video.loop = true;
+    video.playsInline = true;
+    video.setAttribute('playsinline', '');
+    video.setAttribute('webkit-playsinline', 'true');
+    video.setAttribute('preload', 'metadata');
+    video.src = chosenSrc;
+
+    video.addEventListener('playing', markReady);
+    video.addEventListener('canplay', function () {
+      if (!video.paused) {
+        markReady();
+      }
+    });
+    video.addEventListener('loadeddata', function () {
+      if (!video.paused) {
+        markReady();
+      }
+    });
+    video.addEventListener('timeupdate', function () {
+      if (video.currentTime > 0 && !video.paused) {
+        markReady();
+      }
+    });
+    video.addEventListener('error', handleUnsupportedPlayback);
+
+    if (heroSection && 'IntersectionObserver' in window) {
+      const observer = new IntersectionObserver(
+        function (entries) {
+          entries.forEach(function (entry) {
+            isHeroVisible = entry.isIntersecting;
+            if (!isHeroVisible) {
+              if (!video.paused) {
+                video.pause();
+              }
+            } else {
+              attemptPlay();
             }
-          } else {
-            attemptPlay();
-          }
-        });
-      },
-      { threshold: 0.08 }
-    );
-    observer.observe(heroSection);
+          });
+        },
+        { threshold: 0.08 }
+      );
+      observer.observe(heroSection);
+    }
+
+    document.addEventListener('visibilitychange', function () {
+      if (document.hidden) {
+        if (!video.paused) {
+          video.pause();
+        }
+      } else {
+        attemptPlay();
+      }
+    });
+
+    attemptPlay();
   }
 
-  document.addEventListener('visibilitychange', function () {
-    if (document.hidden) {
-      if (!video.paused) {
-        video.pause();
-      }
-    } else {
-      attemptPlay();
-    }
-  });
-
-  attemptPlay();
+  if (document.readyState === 'complete') {
+    startVideo();
+  } else {
+    window.addEventListener('load', startVideo, { once: true });
+  }
 })();

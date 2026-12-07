@@ -19,7 +19,7 @@ $isEdit = is_array($editJob);
         <div class="admin-grid-2">
             <div class="admin-field">
                 <label for="car-email">HR / Application Recipient Email (Optional)</label>
-                <input type="email" id="car-email" name="application_email" value="<?= e((string) ($careersData['application_email'] ?? '')) ?>" placeholder="Leave blank to use default FormSubmit email">
+                <input type="email" id="car-email" name="application_email" value="<?= e((string) ($careersData['application_email'] ?? '')) ?>" placeholder="Leave blank to use default inquiry email">
             </div>
             <div class="admin-field">
                 <label for="car-link">Optional External Apply Link (e.g. Facebook Messenger / Google Form)</label>

@@ -4,6 +4,7 @@ declare(strict_types=1);
 $contact = site_config('contact', []);
 $company = site_config('company', []);
 $socialLinks = get_active_social_links();
+$extraSchemas = build_local_business_schemas();
 $showCtaBand = false;
 
 require APP_PATH . '/includes/header.php';
@@ -55,6 +56,32 @@ require APP_PATH . '/includes/header.php';
                             <?= icon('map-pin') ?>
                             <span>Primary Service Coverage: <?= e((string) ($company['service_area'] ?? 'Naga City and nearby areas')) ?></span>
                         </div>
+<?php if (!empty($contact['operating_hours'])): ?>
+                        <div class="contact-office-panel__item">
+                            <?= icon('clock') ?>
+                            <span>Operating Hours: <?= e((string) $contact['operating_hours']) ?></span>
+                        </div>
+<?php endif; ?>
+<?php
+$googleMapsUrl = trim((string) ($contact['google_maps_url'] ?? ''));
+if ($googleMapsUrl !== '' && str_starts_with($googleMapsUrl, 'https://') && filter_var($googleMapsUrl, FILTER_VALIDATE_URL) !== false):
+?>
+                        <div class="contact-office-panel__item">
+                            <?= icon('external-link') ?>
+                            <a href="<?= e($googleMapsUrl) ?>" target="_blank" rel="noopener noreferrer">View on Google Maps</a>
+                        </div>
+<?php endif; ?>
+<?php
+$mapEmbedUrl = trim((string) ($contact['map_embed_url'] ?? ''));
+if ($mapEmbedUrl !== '' && str_starts_with($mapEmbedUrl, 'https://') && filter_var($mapEmbedUrl, FILTER_VALIDATE_URL) !== false):
+?>
+                        <div class="contact-office-panel__map" data-map-container data-map-src="<?= e($mapEmbedUrl) ?>">
+                            <button type="button" class="btn btn--outline-light btn--sm" data-map-load-btn>
+                                <?= icon('map-pin') ?>
+                                <span>Load Interactive Map</span>
+                            </button>
+                        </div>
+<?php endif; ?>
                     </div>
 
                     <div class="contact-channels">

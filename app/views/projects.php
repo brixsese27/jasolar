@@ -9,6 +9,11 @@ $displayProjects = !empty($verifiedProjects) ? $verifiedProjects : ($showPreview
 $verifiedCategories = array_unique(array_filter(array_map(static fn(array $p): string => (string) ($p['category'] ?? ''), $verifiedProjects)));
 $enableFilters = (count($verifiedProjects) >= 4 && count($verifiedCategories) >= 2);
 
+if (!empty($displayProjects[0]['image_key']) && media_info((string) $displayProjects[0]['image_key']) !== null) {
+    $preloadHero = true;
+    $heroPreloadKey = (string) $displayProjects[0]['image_key'];
+}
+
 $showCtaBand = true;
 require APP_PATH . '/includes/header.php';
 ?>
@@ -108,7 +113,7 @@ require APP_PATH . '/includes/header.php';
                                     data-lightbox-label="<?= e($primaryLabel) ?>"
                                     data-lightbox-title="<?= e($projTitle . ' — ' . $primaryLabel) ?>"
                                     data-lightbox-meta="<?= e($primaryMeta) ?>"
-                                    aria-label="Open full-size photo 1 of <?= $totalPhotos ?>: <?= e($primaryLabel . ' — ' . $projTitle) ?>"
+                                    aria-label="<?= e($primaryLabel . ' — 1 / ' . $totalPhotos . ' View Gallery for ' . $projTitle) ?>"
                                 >
                                     <?= render_media_image($primaryKey, $primaryPath, $primaryAlt, [
                                         'priority' => $projIdx === 0,
@@ -157,7 +162,7 @@ require APP_PATH . '/includes/header.php';
                                     aria-label="Open photo <?= $photoNum ?> of <?= $totalPhotos ?>: <?= e($pLabel) ?>"
                                 >
                                     <?= render_media_image($pKey, $pPath, $pAlt, [
-                                        'loading' => $projIdx === 0 ? 'eager' : 'lazy',
+                                        'loading' => 'lazy',
                                         'sizes' => '(max-width: 559px) 48vw, (max-width: 1023px) 24vw, 190px',
                                         'img_class' => 'media-cover',
                                     ]) ?>

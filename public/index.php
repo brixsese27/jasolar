@@ -68,9 +68,10 @@ if ($routePath === '/robots.txt') {
     ];
     foreach ($allowedAgents as $agent) {
         echo "User-agent: {$agent}\n";
-        echo "Allow: /\n\n";
+        echo "Allow: /\n";
+        echo "Disallow: /admin/\n\n";
     }
-    if (is_production() && !empty($site['seo']['indexing_enabled'])) {
+    if (is_indexing_allowed()) {
         echo 'Sitemap: ' . absolute_url('/sitemap.xml') . "\n";
     }
     exit;
@@ -79,14 +80,34 @@ if ($routePath === '/robots.txt') {
 if ($routePath === '/sitemap.xml') {
     jasolar_send_security_headers($site, false);
     header('Content-Type: application/xml; charset=utf-8');
-    $publicRoutes = ['/', '/about', '/services', '/packages', '/projects', '/testimonials', '/contact', '/request-quote', '/privacy-policy'];
+    $routeSources = [
+        '/' => ['views/home.php', 'content/company.php', 'content/services.php', 'content/packages.php', 'content/projects.php', 'content/faq.php', 'content/testimonials.php'],
+        '/about' => ['views/about.php', 'content/company.php', 'content/team.php', 'content/testimonials.php'],
+        '/services' => ['views/services.php', 'content/services.php'],
+        '/packages' => ['views/packages.php', 'content/packages.php'],
+        '/projects' => ['views/projects.php', 'content/projects.php'],
+        '/testimonials' => ['views/testimonials.php', 'content/testimonials.php'],
+        '/contact' => ['views/contact.php', 'config/site.php'],
+        '/request-quote' => ['views/request-quote.php', 'content/packages.php', 'content/services.php'],
+        '/privacy-policy' => ['views/privacy-policy.php'],
+    ];
     if (function_exists('cms_is_hiring_live') && cms_is_hiring_live()) {
-        $publicRoutes[] = '/careers';
+        $routeSources['/careers'] = ['views/careers.php', 'content/careers.php'];
     }
-    $lastMod = gmdate('Y-m-d');
     echo '<?xml version="1.0" encoding="UTF-8"?>' . "\n";
     echo '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">' . "\n";
-    foreach ($publicRoutes as $r) {
+    foreach ($routeSources as $r => $files) {
+        $maxMtime = 0;
+        foreach ($files as $rel) {
+            $fp = APP_PATH . '/' . $rel;
+            if (is_file($fp)) {
+                $mt = @filemtime($fp);
+                if ($mt !== false && $mt > $maxMtime) {
+                    $maxMtime = $mt;
+                }
+            }
+        }
+        $lastMod = $maxMtime > 0 ? gmdate('Y-m-d', $maxMtime) : gmdate('Y-m-d');
         echo "  <url>\n";
         echo '    <loc>' . e(absolute_url($r)) . "</loc>\n";
         echo '    <lastmod>' . e($lastMod) . "</lastmod>\n";
@@ -112,9 +133,16 @@ if ($routePath === '/llms-full.txt') {
     exit;
 }
 
+if ($routePath === '/api/submit-inquiry') {
+    jasolar_send_security_headers($site, false);
+    require APP_PATH . '/includes/submit-inquiry.php';
+    exit;
+}
+
 if ($routePath === '/admin' || str_starts_with($routePath, '/admin/')) {
-    jasolar_send_security_headers($site, true);
+    jasolar_send_security_headers($site, true, true);
     header('X-Robots-Tag: noindex, nofollow, noarchive');
+    header('Cache-Control: no-cache, no-store, must-revalidate, max-age=0');
     require APP_PATH . '/admin/router.php';
     exit;
 }

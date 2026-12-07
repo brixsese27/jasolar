@@ -4,7 +4,8 @@ declare(strict_types=1);
 $showPricing = !empty(site_config('features.show_pricing', false));
 $hiringLive = cms_is_hiring_live();
 $promoOn = !empty(site_config('promo_banner.enabled', false)) && trim((string) site_config('promo_banner.text', '')) !== '';
-$fsEmail = (string) site_config('formsubmit.inquiry_email', 'alontok@jasolarph.com');
+$mailCfg = function_exists('jasolar_mail_config') ? jasolar_mail_config() : site_config('mail', []);
+$fsEmail = (string) ($mailCfg['inquiry_email'] ?? 'alontok@jasolarph.com');
 $welcomeName = (string) ($adminUser['username'] ?? 'Admin');
 ?>
 <section class="admin-welcome" aria-label="Dashboard overview">
@@ -15,7 +16,7 @@ $welcomeName = (string) ($adminUser['username'] ?? 'Admin');
     </div>
     <div class="admin-welcome__actions">
         <a class="admin-btn admin-btn--gold" href="<?= e(url('/admin/projects')) ?>">+ Upload New Project</a>
-        <a class="admin-btn admin-btn--outline-dark" href="<?= e(url('/admin/settings')) ?>">Site &amp; FormSubmit Settings</a>
+        <a class="admin-btn admin-btn--outline-dark" href="<?= e(url('/admin/settings')) ?>">Site &amp; SMTP Settings</a>
     </div>
 </section>
 
@@ -109,7 +110,7 @@ $welcomeName = (string) ($adminUser['username'] ?? 'Admin');
             </a>
             <a class="admin-status-row" href="<?= e(url('/admin/settings')) ?>">
                 <div>
-                    <strong>Inquiry Email (FormSubmit)</strong>
+                    <strong>Inquiry Email (PHPMailer SMTP)</strong>
                     <span>Receives Contact &amp; Quote submissions automatically</span>
                 </div>
                 <strong class="admin-mono"><?= e($fsEmail) ?></strong>

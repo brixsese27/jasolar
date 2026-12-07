@@ -46,6 +46,7 @@ $config = [
         'address' => null,
         'operating_hours' => null,
         'map_embed_url' => null,
+        'google_maps_url' => null,
         'confirmed_service_areas' => ['Naga City and nearby areas'],
     ],
 
@@ -53,6 +54,7 @@ $config = [
         'production' => 'https://jasolarph.com',
         'production_confirmed' => true,
         'local' => 'http://127.0.0.1:8123',
+        'allowed_hosts' => ['jasolarph.com', 'www.jasolarph.com', 'jasolarph.smartkeepsake.com'],
     ],
 
     'branding' => [
@@ -75,16 +77,24 @@ $config = [
         'linkedin' => null,
     ],
 
-    'formsubmit' => [
+    'mail' => [
+        'enabled' => true,
         'inquiry_email' => 'alontok@jasolarph.com',
-        'endpoint_token' => null,
-        'activated' => true,
+        'cc_emails' => '',
+        'smtp_host' => 'smtp.gmail.com',
+        'smtp_port' => 587,
+        'smtp_encryption' => 'tls',
+        'smtp_username' => 'adminsmartkeepsake@gmail.com',
+        'smtp_password' => '',
+        'from_email' => 'adminsmartkeepsake@gmail.com',
+        'from_name' => 'JASOLAR Website Inquiries',
         'allow_preview_submission' => true,
         'test_mode_override' => $env['formsubmit_test_mode'] ?? null,
-        'timeout_ms' => 15000,
+        'timeout_ms' => 20000,
         'subjects' => [
             'contact' => 'New Website Inquiry — JASOLAR',
             'quote' => 'New Solar Quotation Request — JASOLAR',
+            'careers' => 'New Career Application — JASOLAR',
         ],
     ],
 
@@ -98,6 +108,7 @@ $config = [
 
         'indexing_enabled' => $isProduction,
         'default_locale' => 'en_PH',
+        'google_site_verification' => trim((string) ($_SERVER['JASOLAR_GSC_VERIFICATION'] ?? getenv('JASOLAR_GSC_VERIFICATION') ?: '')),
     ],
 
     'security' => [
@@ -133,7 +144,7 @@ if (!empty($env['overrides']['site']) && is_array($env['overrides']['site'])) {
 if ($isProduction) {
     $config['features']['show_preview_projects'] = false;
     $config['features']['show_preview_testimonials'] = false;
-    $config['formsubmit']['test_mode_override'] = null;
+    $config['mail']['test_mode_override'] = null;
 }
 
 return $config;

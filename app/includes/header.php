@@ -23,8 +23,9 @@ $_hdrHeroManifest = $preloadHero ? media_info((string) ($heroPreloadKey ?? 'hero
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
     <?= render_seo_head($pageMeta, $extraSchemas) ?>
 
-    <link rel="preload" href="<?= e(asset_url('assets/fonts/manrope-700.woff2')) ?>" as="font" type="font/woff2" crossorigin>
-    <link rel="preload" href="<?= e(asset_url('assets/fonts/inter-400.woff2')) ?>" as="font" type="font/woff2" crossorigin>
+    <link rel="preload" href="<?= e(url('/assets/fonts/manrope-800.woff2')) ?>" as="font" type="font/woff2" crossorigin>
+    <link rel="preload" href="<?= e(url('/assets/fonts/manrope-700.woff2')) ?>" as="font" type="font/woff2" crossorigin>
+    <link rel="preload" href="<?= e(url('/assets/fonts/inter-400.woff2')) ?>" as="font" type="font/woff2" crossorigin>
 <?php if ($_hdrHeroManifest !== null && !empty($_hdrHeroManifest['variants'])): ?>
 <?php
     $_hdrHeroSrcset = [];
@@ -35,23 +36,53 @@ $_hdrHeroManifest = $preloadHero ? media_info((string) ($heroPreloadKey ?? 'hero
     <link rel="preload" as="image" href="<?= e(asset_url($_hdrHeroManifest['src'])) ?>" imagesrcset="<?= e(implode(', ', $_hdrHeroSrcset)) ?>" imagesizes="100vw" fetchpriority="high">
 <?php endif; ?>
 
+<?php if (is_file(dirname(APP_PATH) . '/public/assets/css/site.min.css')): ?>
+    <link rel="stylesheet" href="<?= e(asset_url('assets/css/site.min.css')) ?>">
+<?php else: ?>
     <link rel="stylesheet" href="<?= e(asset_url('assets/css/tokens.css')) ?>">
     <link rel="stylesheet" href="<?= e(asset_url('assets/css/base.css')) ?>">
     <link rel="stylesheet" href="<?= e(asset_url('assets/css/layouts.css')) ?>">
     <link rel="stylesheet" href="<?= e(asset_url('assets/css/components.css')) ?>">
     <link rel="stylesheet" href="<?= e(asset_url('assets/css/pages.css')) ?>">
     <link rel="stylesheet" href="<?= e(asset_url('assets/css/responsive.css')) ?>">
+<?php endif; ?>
 
+<?php
+$_hdrHasAnimations = !in_array($routeKey, ['privacy-policy', '404'], true);
+$_hdrJsPath = static function (string $name): string {
+    $minRel = 'assets/js/' . $name . '.min.js';
+    if (is_file(dirname(APP_PATH) . '/public/' . $minRel)) {
+        return asset_url($minRel);
+    }
+    return asset_url('assets/js/' . $name . '.js');
+};
+?>
+<?php if ($_hdrHasAnimations): ?>
     <script src="<?= e(asset_url('assets/vendor/gsap/gsap.min.js')) ?>" defer></script>
     <script src="<?= e(asset_url('assets/vendor/gsap/ScrollTrigger.min.js')) ?>" defer></script>
+<?php endif; ?>
+<?php if (is_file(dirname(APP_PATH) . '/public/assets/js/core.min.js')): ?>
+    <script src="<?= e(asset_url('assets/js/core.min.js')) ?>" defer></script>
+<?php else: ?>
     <script src="<?= e(asset_url('assets/js/navigation.js')) ?>" defer></script>
-    <script src="<?= e(asset_url('assets/js/hero-video.js')) ?>" defer></script>
-    <script src="<?= e(asset_url('assets/js/testimonials.js')) ?>" defer></script>
-    <script src="<?= e(asset_url('assets/js/animations.js')) ?>" defer></script>
-    <script src="<?= e(asset_url('assets/js/forms.js')) ?>" defer></script>
-    <script src="<?= e(asset_url('assets/js/gallery.js')) ?>" defer></script>
-    <script src="<?= e(asset_url('assets/js/analytics.js')) ?>" defer></script>
     <script src="<?= e(asset_url('assets/js/main.js')) ?>" defer></script>
+    <script src="<?= e(asset_url('assets/js/analytics.js')) ?>" defer></script>
+<?php endif; ?>
+<?php if ($routeKey === 'home'): ?>
+    <script src="<?= e($_hdrJsPath('hero-video')) ?>" defer></script>
+<?php endif; ?>
+<?php if (in_array($routeKey, ['home', 'about', 'testimonials'], true)): ?>
+    <script src="<?= e($_hdrJsPath('testimonials')) ?>" defer></script>
+<?php endif; ?>
+<?php if ($_hdrHasAnimations): ?>
+    <script src="<?= e($_hdrJsPath('animations')) ?>" defer></script>
+<?php endif; ?>
+<?php if (in_array($routeKey, ['contact', 'request-quote', 'careers'], true)): ?>
+    <script src="<?= e($_hdrJsPath('forms')) ?>" defer></script>
+<?php endif; ?>
+<?php if ($routeKey === 'projects'): ?>
+    <script src="<?= e($_hdrJsPath('gallery')) ?>" defer></script>
+<?php endif; ?>
 </head>
 <body data-env="<?= e(site_config('environment', 'production')) ?>" data-analytics-enabled="<?= $_hdrAnalyticsEnabled ? 'true' : 'false' ?>" data-ga-id="<?= $_hdrAnalyticsEnabled ? e((string) $_hdrAnalytics['measurement_id']) : '' ?>" data-analytics-consent="<?= !empty($_hdrAnalytics['require_consent']) ? 'required' : 'granted' ?>">
     <a class="skip-link" href="#main-content">Skip to main content</a>

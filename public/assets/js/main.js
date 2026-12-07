@@ -52,27 +52,35 @@
   document.querySelectorAll('[data-map-container]').forEach(function (container) {
     const loadBtn = container.querySelector('[data-map-load-btn]');
     const mapSrc = container.dataset.mapSrc || '';
-    if (!loadBtn || !mapSrc.startsWith('https://')) return;
+    if (!loadBtn || !mapSrc) return;
+    let parsedMapUrl = null;
+    try {
+      parsedMapUrl = new URL(mapSrc);
+    } catch (e) {
+      return;
+    }
+    // Security (SEC-04 / SEC-07): Allow only HTTPS Google Maps embed URLs and sandbox the iframe.
+    const allowedMapHosts = ['www.google.com', 'maps.google.com', 'www.google.com.ph'];
+    if (
+      parsedMapUrl.protocol !== 'https:'
+      || !allowedMapHosts.includes(parsedMapUrl.hostname.toLowerCase())
+      || !parsedMapUrl.pathname.startsWith('/maps/')
+    ) {
+      return;
+    }
 
     loadBtn.addEventListener('click', function () {
       const iframe = document.createElement('iframe');
-      iframe.src = mapSrc;
+      iframe.src = parsedMapUrl.toString();
       iframe.title = 'JASOLAR Office Location Map';
       iframe.loading = 'lazy';
       iframe.referrerPolicy = 'no-referrer-when-downgrade';
+      iframe.sandbox = 'allow-scripts allow-same-origin allow-popups';
       iframe.width = '100%';
       iframe.height = '320';
       container.innerHTML = '';
       container.appendChild(iframe);
     });
-  });
-
-  window.addEventListener('load', function () {
-    window.setTimeout(function () {
-      document.querySelectorAll('img[loading="lazy"]').forEach(function (img) {
-        img.loading = 'eager';
-      });
-    }, 150);
   });
 
   const subnavLinks = Array.from(document.querySelectorAll('.packages-subnav__link[href^="#"]'));
@@ -153,6 +161,7 @@
       });
     });
   }
+
   const promoBanner = document.querySelector('[data-promo-banner]');
   if (promoBanner) {
     const promoKey = promoBanner.getAttribute('data-promo-key') || '';

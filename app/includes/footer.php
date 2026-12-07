@@ -40,7 +40,7 @@ $_ftrSocialLinks = get_active_social_links();
                         <div class="cta-band__model-stage" data-animate="media-reveal">
                             <div class="cta-band__solar-halo" aria-hidden="true"></div>
                             <?= render_picture('hero-jasolar-model-cutout', 'Illustrative JASOLAR corporate brand representative in a navy polo shirt for solar consultation', [
-                                'loading' => 'eager',
+                                'loading' => 'lazy',
                                 'sizes' => '(max-width: 959px) 280px, 380px',
                                 'class' => 'cta-band__model-picture',
                                 'img_class' => 'cta-band__model-img',

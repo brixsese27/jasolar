@@ -34,6 +34,40 @@ function is_production(): bool
     return site_config('environment', 'production') === 'production';
 }
 
+function is_staging_host(): bool
+{
+    $rawHost = strtolower(trim((string) ($_SERVER['HTTP_HOST'] ?? '')));
+    if ($rawHost === '') {
+        return false;
+    }
+
+    $hostOnly = (string) preg_replace('/:\d+$/', '', $rawHost);
+    if (str_starts_with($rawHost, '[')) {
+        $endBracket = strpos($rawHost, ']');
+        if ($endBracket !== false) {
+            $hostOnly = substr($rawHost, 0, $endBracket + 1);
+        }
+    }
+
+    if (in_array($hostOnly, ['localhost', '127.0.0.1', '::1', '[::1]'], true)) {
+        return false;
+    }
+
+    $prodHost = strtolower((string) (parse_url((string) site_config('urls.production', 'https://jasolarph.com'), PHP_URL_HOST) ?: 'jasolarph.com'));
+    if ($prodHost === '') {
+        return false;
+    }
+
+    return $hostOnly !== $prodHost && $hostOnly !== ('www.' . $prodHost);
+}
+
+function is_indexing_allowed(): bool
+{
+    return is_production()
+        && !empty(site_config('seo.indexing_enabled', false))
+        && !is_staging_host();
+}
+
 function base_path(): string
 {
     return rtrim((string) site_config('base_path', ''), '/');
@@ -93,17 +127,68 @@ function request_origin(): string
 
 function active_origin(): string
 {
-    $host = (string) ($_SERVER['HTTP_HOST'] ?? '');
+    $host = strtolower(trim((string) ($_SERVER['HTTP_HOST'] ?? '')));
     if (
         $host !== ''
-        && preg_match('/^[a-zA-Z0-9.\-:]+$/', $host) === 1
+        && preg_match('/^[a-z0-9.\-:]+$/', $host) === 1
         && preg_match('/^(localhost|127\.0\.0\.1|\[::1\])(:\d+)?$/i', $host) !== 1
     ) {
-        $scheme = (is_https_request() || is_production()) ? 'https' : 'http';
+        // Security (SEC-07): Restrict production Host header reflection to configured site domains.
+        if (is_production()) {
+            $hostNoPort = (string) preg_replace('/:\d+$/', '', $host);
+            $allowedHosts = array_map('strtolower', (array) site_config('urls.allowed_hosts', ['jasolarph.com', 'www.jasolarph.com', 'jasolarph.smartkeepsake.com']));
+            if (!in_array($hostNoPort, $allowedHosts, true)) {
+                return request_origin();
+            }
+            return 'https://' . $hostNoPort;
+        }
+        $scheme = is_https_request() ? 'https' : 'http';
         return $scheme . '://' . $host;
     }
 
     return request_origin();
+}
+
+function jasolar_allowed_map_embed_url(?string $rawUrl): ?string
+{
+    // Security (SEC-04): Allow only clean HTTPS Google Maps embed URLs to prevent CSP/iframe injection.
+    $clean = trim((string) $rawUrl);
+    if ($clean === '' || filter_var($clean, FILTER_VALIDATE_URL) === false) {
+        return null;
+    }
+    $parts = parse_url($clean);
+    if (!is_array($parts)) {
+        return null;
+    }
+    $scheme = strtolower((string) ($parts['scheme'] ?? ''));
+    $host = strtolower((string) ($parts['host'] ?? ''));
+    $path = (string) ($parts['path'] ?? '');
+    if (
+        $scheme !== 'https'
+        || !empty($parts['user'])
+        || !empty($parts['pass'])
+        || preg_match('/^[a-z0-9.-]+$/', $host) !== 1
+        || !in_array($host, ['www.google.com', 'maps.google.com', 'www.google.com.ph'], true)
+        || !str_starts_with($path, '/maps/')
+    ) {
+        return null;
+    }
+    return $clean;
+}
+
+function jasolar_safe_cta_href(?string $rawHref, string $fallback = '/request-quote'): string
+{
+    $clean = trim((string) $rawHref);
+    if ($clean === '') {
+        return $fallback;
+    }
+    if (str_starts_with($clean, 'https://') && filter_var($clean, FILTER_VALIDATE_URL) !== false) {
+        return $clean;
+    }
+    if (str_starts_with($clean, '/') && !str_starts_with($clean, '//') && preg_match('/[\r\n\0]/', $clean) !== 1) {
+        return $clean;
+    }
+    return $fallback;
 }
 
 function absolute_url(string $path = '/'): string
@@ -292,30 +377,36 @@ function resolve_allowed_service(?string $raw): string
 
 function get_form_config(string $formType): array
 {
-    $fs = site_config('formsubmit', []);
-    $override = $fs['test_mode_override'] ?? null;
-    $subjects = $fs['subjects'] ?? [];
-    $subject = (string) ($subjects[$formType] ?? 'New Website Inquiry — JASOLAR');
-    $timeoutMs = (int) ($fs['timeout_ms'] ?? 15000);
+    $mail = function_exists('jasolar_mail_config') ? jasolar_mail_config() : site_config('mail', []);
+    $override = $mail['test_mode_override'] ?? null;
+    $subjects = $mail['subjects'] ?? [];
+    $defaultSubjects = [
+        'contact' => 'New Website Inquiry — JASOLAR',
+        'quote' => 'New Solar Quotation Request — JASOLAR',
+        'careers' => 'New Career Application — JASOLAR',
+    ];
+    $subject = (string) ($subjects[$formType] ?? $defaultSubjects[$formType] ?? 'New Website Inquiry — JASOLAR');
+    $timeoutMs = (int) ($mail['timeout_ms'] ?? 20000);
 
-    $token = trim((string) ($fs['endpoint_token'] ?? ''));
-    $email = trim((string) ($fs['inquiry_email'] ?? ''));
+    $email = trim((string) ($mail['inquiry_email'] ?? ''));
     if ($formType === 'careers') {
         $careersEmail = trim((string) site_config('careers.application_email', ''));
         if ($careersEmail !== '' && filter_var($careersEmail, FILTER_VALIDATE_EMAIL) !== false) {
             $email = $careersEmail;
-            $token = '';
         }
         $subject = 'New Career Application — JASOLAR';
     }
-    $ccEmails = trim((string) ($fs['cc_emails'] ?? ''));
-    $activated = !empty($fs['activated']);
+
+    $transport = strtolower(trim((string) ($_SERVER['JASOLAR_MAIL_TRANSPORT'] ?? getenv('JASOLAR_MAIL_TRANSPORT') ?: 'smtp')));
+    $mailerReady = $transport === 'mock'
+        || (function_exists('jasolar_is_mailer_configured') && jasolar_is_mailer_configured(array_merge($mail, ['inquiry_email' => $email])));
+
+    $endpointUrl = url('/api/submit-inquiry');
 
     if ($override === 'active-test') {
         $mode = 'active';
-        $safeTarget = ($token !== '' && preg_match('/^[a-zA-Z0-9._-]+$/', $token) === 1) ? $token : 'jasolar-test-endpoint';
-        $endpoint = 'https://formsubmit.co/ajax/' . $safeTarget;
-        $action = 'https://formsubmit.co/' . $safeTarget;
+        $endpoint = $endpointUrl;
+        $action = $endpointUrl;
     } elseif ($override === 'unconfigured') {
         $mode = 'unconfigured';
         $endpoint = '';
@@ -324,27 +415,18 @@ function get_form_config(string $formType): array
         $mode = 'preview-disabled';
         $endpoint = '';
         $action = '';
-    } elseif (is_preview() && empty($fs['allow_preview_submission'])) {
+    } elseif (is_preview() && empty($mail['allow_preview_submission'])) {
         $mode = 'preview-disabled';
         $endpoint = '';
         $action = '';
-    } elseif (!$activated || ($token === '' && $email === '')) {
+    } elseif (empty($mail['enabled']) || filter_var($email, FILTER_VALIDATE_EMAIL) === false || !$mailerReady) {
         $mode = 'unconfigured';
         $endpoint = '';
         $action = '';
     } else {
-        $rawIdentifier = $token !== '' ? $token : $email;
-        $isValidEmail = filter_var($rawIdentifier, FILTER_VALIDATE_EMAIL) !== false;
-        $isValidToken = preg_match('/^[a-zA-Z0-9._-]+$/', $rawIdentifier) === 1;
-        if (!$isValidEmail && !$isValidToken) {
-            $mode = 'unconfigured';
-            $endpoint = '';
-            $action = '';
-        } else {
-            $mode = 'active';
-            $endpoint = 'https://formsubmit.co/ajax/' . $rawIdentifier;
-            $action = 'https://formsubmit.co/' . $rawIdentifier;
-        }
+        $mode = 'active';
+        $endpoint = $endpointUrl;
+        $action = $endpointUrl;
     }
 
     return [
@@ -352,7 +434,6 @@ function get_form_config(string $formType): array
         'endpoint' => $endpoint,
         'action' => $action,
         'subject' => $subject,
-        'cc_emails' => $ccEmails,
         'timeout_ms' => $timeoutMs,
     ];
 }
