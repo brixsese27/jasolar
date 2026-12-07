@@ -153,4 +153,36 @@
       });
     });
   }
+  const promoBanner = document.querySelector('[data-promo-banner]');
+  if (promoBanner) {
+    const promoKey = promoBanner.getAttribute('data-promo-key') || '';
+    const storageKey = 'jasolar_promo_dismissed';
+    const dismissBtn = promoBanner.querySelector('[data-promo-dismiss]');
+
+    let dismissedKey = '';
+    try {
+      dismissedKey = window.sessionStorage ? window.sessionStorage.getItem(storageKey) || '' : '';
+    } catch (_) {
+      dismissedKey = '';
+    }
+
+    if (promoKey !== '' && dismissedKey === promoKey) {
+      promoBanner.classList.add('is-dismissed');
+      promoBanner.hidden = true;
+    }
+
+    if (dismissBtn) {
+      dismissBtn.addEventListener('click', function () {
+        promoBanner.classList.add('is-dismissed');
+        promoBanner.hidden = true;
+        if (promoKey !== '') {
+          try {
+            if (window.sessionStorage) {
+              window.sessionStorage.setItem(storageKey, promoKey);
+            }
+          } catch (_) {}
+        }
+      });
+    }
+  }
 })();

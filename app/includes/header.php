@@ -58,15 +58,31 @@ $_hdrHeroManifest = $preloadHero ? media_info((string) ($heroPreloadKey ?? 'hero
 <?php
 $_hdrPromo = $_hdrSite['promo_banner'] ?? [];
 if (!empty($_hdrPromo['enabled']) && trim((string) ($_hdrPromo['text'] ?? '')) !== ''):
+    $_hdrPromoText = trim((string) $_hdrPromo['text']);
+    $_hdrPromoCtaLabel = trim((string) ($_hdrPromo['cta_label'] ?? ''));
     $_hdrPromoHref = trim((string) ($_hdrPromo['cta_href'] ?? '/request-quote'));
     $_hdrPromoUrl = str_starts_with($_hdrPromoHref, 'https://') ? $_hdrPromoHref : url($_hdrPromoHref);
+    $_hdrPromoKey = substr(hash('sha256', $_hdrPromoText . '|' . $_hdrPromoCtaLabel . '|' . $_hdrPromoHref), 0, 12);
 ?>
-    <div class="site-promo-banner" role="region" aria-label="Announcement">
+    <div class="site-promo-banner" role="region" aria-label="Announcement" data-promo-banner data-promo-key="<?= e($_hdrPromoKey) ?>">
         <div class="container site-promo-banner__inner">
-            <span class="site-promo-banner__text"><?= e((string) $_hdrPromo['text']) ?></span>
-<?php if (trim((string) ($_hdrPromo['cta_label'] ?? '')) !== ''): ?>
-            <a class="site-promo-banner__cta" href="<?= e($_hdrPromoUrl) ?>"><?= e((string) $_hdrPromo['cta_label']) ?> &rarr;</a>
+            <div class="site-promo-banner__content">
+                <span class="site-promo-banner__badge" aria-hidden="true">
+                    <span class="site-promo-banner__dot"></span>
+                    <?= icon('zap', 'icon site-promo-banner__icon') ?>
+                    <span class="site-promo-banner__badge-label">Promo</span>
+                </span>
+                <span class="site-promo-banner__text"><?= e($_hdrPromoText) ?></span>
+<?php if ($_hdrPromoCtaLabel !== ''): ?>
+                <a class="site-promo-banner__cta" href="<?= e($_hdrPromoUrl) ?>">
+                    <span><?= e($_hdrPromoCtaLabel) ?></span>
+                    <?= icon('arrow-right', 'icon site-promo-banner__cta-icon') ?>
+                </a>
 <?php endif; ?>
+            </div>
+            <button type="button" class="site-promo-banner__close" data-promo-dismiss aria-label="Dismiss announcement">
+                <?= icon('x', 'icon') ?>
+            </button>
         </div>
     </div>
 <?php endif; ?>
