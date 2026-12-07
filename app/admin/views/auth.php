@@ -189,7 +189,7 @@ $pageTitle = match ($authMode) {
 
                 <fieldset class="admin-fieldset">
                     <legend>3. Security Questions for Forgot Password (Choose 3 · Case-Insensitive)</legend>
-                    <p class="admin-hint">Pick 3 different questions from the dropdowns (or choose &ldquo;Write my own custom question&rdquo;). You can change these anytime in <strong>Account &amp; Backup</strong>. Answers work with both uppercase and lowercase letters.</p>
+                    <p class="admin-hint">Pick 3 different questions from the dropdowns (or choose &ldquo;Write my own custom question&rdquo;). You can change these anytime in <strong>Account &amp; Security</strong>. Answers work with both uppercase and lowercase letters.</p>
 <?php for ($i = 1; $i <= 3; $i++): ?>
 <?php
     $curQ = (string) ($form['sec_q' . $i] ?? ($presets[$i - 1] ?? ''));

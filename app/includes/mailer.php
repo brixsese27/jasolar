@@ -16,6 +16,8 @@ function jasolar_mail_config(): array
     }
 
     $cmsKeys = isset($cfg['_cms_keys']) && is_array($cfg['_cms_keys']) ? $cfg['_cms_keys'] : [];
+    // Only routing fields edited in Admin Settings should take precedence over local/env transport config.
+    $cmsRoutingKeys = array_values(array_intersect($cmsKeys, ['inquiry_email', 'cc_emails']));
     unset($cfg['_cms_keys']);
 
     $localFile = APP_PATH . '/config/mail.local.php';
@@ -23,7 +25,7 @@ function jasolar_mail_config(): array
         $local = require $localFile;
         if (is_array($local)) {
             foreach ($local as $key => $val) {
-                if (!in_array($key, $cmsKeys, true) && $val !== null && $val !== '') {
+                if (!in_array($key, $cmsRoutingKeys, true) && $val !== null && $val !== '') {
                     $cfg[$key] = $val;
                 }
             }
@@ -42,7 +44,7 @@ function jasolar_mail_config(): array
         'JASOLAR_MAIL_CC_EMAILS' => 'cc_emails',
     ];
     foreach ($envMap as $envKey => $cfgKey) {
-        if (in_array($cfgKey, $cmsKeys, true)) {
+        if (in_array($cfgKey, $cmsRoutingKeys, true)) {
             continue;
         }
         $raw = $_SERVER[$envKey] ?? getenv($envKey);
@@ -161,6 +163,28 @@ function jasolar_build_inquiry_email(string $formType, array $fields, array $met
 }
 
 /**
+ * Write password-free SMTP diagnostics to error_log and protected storage logs.
+ */
+function jasolar_log_mail_error(string $message): void
+{
+    $clean = str_replace(["\r", "\n"], ' ', trim($message));
+    error_log('[JASOLAR Mailer] ' . $clean);
+
+    if (function_exists('db_ensure_storage_protection')) {
+        db_ensure_storage_protection();
+    }
+    $baseDir = function_exists('db_storage_dir') ? db_storage_dir() : (APP_PATH . '/storage');
+    $logDir = rtrim($baseDir, '/\\') . DIRECTORY_SEPARATOR . 'logs';
+    if (!is_dir($logDir)) {
+        @mkdir($logDir, 0755, true);
+    }
+    if (is_dir($logDir)) {
+        $line = '[' . gmdate('Y-m-d H:i:s') . ' UTC] ' . $clean . "\n";
+        @file_put_contents($logDir . DIRECTORY_SEPARATOR . 'mail-errors.log', $line, FILE_APPEND | LOCK_EX);
+    }
+}
+
+/**
  * Send an email via PHPMailer SMTP (or mock transport in automated E2E tests).
  */
 function jasolar_send_smtp_email(array $params): array
@@ -191,52 +215,74 @@ function jasolar_send_smtp_email(array $params): array
     require_once APP_PATH . '/vendor/phpmailer/PHPMailer.php';
     require_once APP_PATH . '/vendor/phpmailer/SMTP.php';
 
-    $mail = new PHPMailer(true);
-    try {
-        $mail->isSMTP();
-        $mail->Host = $cfg['smtp_host'];
-        $mail->SMTPAuth = true;
-        $mail->Username = $cfg['smtp_username'];
-        $mail->Password = $cfg['smtp_password'];
-        $mail->Port = (int) $cfg['smtp_port'];
-        $mail->SMTPSecure = $cfg['smtp_encryption'] === 'ssl'
-            ? PHPMailer::ENCRYPTION_SMTPS
-            : PHPMailer::ENCRYPTION_STARTTLS;
-        $mail->CharSet = 'UTF-8';
-        $mail->Timeout = 15;
+    // Gmail SMTP rejects arbitrary spoofed From addresses; use authenticated sender and put visitor in Reply-To.
+    $fromEmail = filter_var($cfg['from_email'], FILTER_VALIDATE_EMAIL) !== false
+        ? $cfg['from_email']
+        : $cfg['smtp_username'];
+    $fromName = jasolar_sanitize_header_str((string) $cfg['from_name'], 100);
 
-        // Gmail SMTP rejects arbitrary spoofed From addresses; use authenticated sender and put visitor in Reply-To.
-        $fromEmail = filter_var($cfg['from_email'], FILTER_VALIDATE_EMAIL) !== false
-            ? $cfg['from_email']
-            : $cfg['smtp_username'];
-        $fromName = jasolar_sanitize_header_str((string) $cfg['from_name'], 100);
+    $attempts = [[(int) $cfg['smtp_port'], (string) $cfg['smtp_encryption']]];
+    if (strtolower((string) $cfg['smtp_host']) === 'smtp.gmail.com' && (int) $cfg['smtp_port'] === 587 && $cfg['smtp_encryption'] === 'tls') {
+        $attempts[] = [465, 'ssl'];
+    }
 
-        $mail->setFrom($fromEmail, $fromName !== '' ? $fromName : 'JASOLAR Website Inquiries');
-        $mail->addAddress($toEmail);
+    $lastDetail = 'SMTP send failed.';
+    $attemptCount = count($attempts);
+    foreach ($attempts as $idx => [$port, $encryption]) {
+        $mail = new PHPMailer(true);
+        try {
+            $mail->isSMTP();
+            $mail->Host = $cfg['smtp_host'];
+            $mail->SMTPAuth = true;
+            $mail->Username = $cfg['smtp_username'];
+            $mail->Password = $cfg['smtp_password'];
+            $mail->Port = $port;
+            $mail->SMTPSecure = $encryption === 'ssl'
+                ? PHPMailer::ENCRYPTION_SMTPS
+                : PHPMailer::ENCRYPTION_STARTTLS;
+            $mail->CharSet = 'UTF-8';
+            $mail->Timeout = 15;
 
-        if ($ccRaw !== '') {
-            foreach (explode(',', $ccRaw) as $ccPart) {
-                $cc = trim($ccPart);
-                if ($cc !== '' && filter_var($cc, FILTER_VALIDATE_EMAIL) !== false && strcasecmp($cc, $toEmail) !== 0) {
-                    $mail->addCC($cc);
+            $mail->setFrom($fromEmail, $fromName !== '' ? $fromName : 'JASOLAR Website Inquiries');
+            $mail->addAddress($toEmail);
+
+            if ($ccRaw !== '') {
+                foreach (explode(',', $ccRaw) as $ccPart) {
+                    $cc = trim($ccPart);
+                    if ($cc !== '' && filter_var($cc, FILTER_VALIDATE_EMAIL) !== false && strcasecmp($cc, $toEmail) !== 0) {
+                        $mail->addCC($cc);
+                    }
                 }
             }
+
+            if ($replyToEmail !== '' && filter_var($replyToEmail, FILTER_VALIDATE_EMAIL) !== false) {
+                $mail->addReplyTo($replyToEmail, $replyToName);
+            }
+
+            $mail->isHTML(true);
+            $mail->Subject = $subject;
+            $mail->Body = $htmlBody;
+            $mail->AltBody = $textBody;
+
+            $mail->send();
+            return ['ok' => true, 'error' => ''];
+        } catch (PHPMailerException|\Throwable $e) {
+            $lastDetail = $mail->ErrorInfo !== '' ? $mail->ErrorInfo : $e->getMessage();
+            $isAuthError = stripos($lastDetail, 'authenticate') !== false || str_contains($lastDetail, '535');
+            if ($isAuthError || $idx === $attemptCount - 1) {
+                jasolar_log_mail_error(sprintf(
+                    'SMTP send failed (%s:%d %s user=%s to=%s): %s',
+                    $cfg['smtp_host'],
+                    $port,
+                    $encryption,
+                    $cfg['smtp_username'],
+                    $toEmail,
+                    $lastDetail
+                ));
+                return ['ok' => false, 'error' => $lastDetail];
+            }
         }
-
-        if ($replyToEmail !== '' && filter_var($replyToEmail, FILTER_VALIDATE_EMAIL) !== false) {
-            $mail->addReplyTo($replyToEmail, $replyToName);
-        }
-
-        $mail->isHTML(true);
-        $mail->Subject = $subject;
-        $mail->Body = $htmlBody;
-        $mail->AltBody = $textBody;
-
-        $mail->send();
-        return ['ok' => true, 'error' => ''];
-    } catch (PHPMailerException|\Throwable $e) {
-        $detail = $mail->ErrorInfo !== '' ? $mail->ErrorInfo : $e->getMessage();
-        error_log('[JASOLAR Mailer] SMTP send failed: ' . $detail);
-        return ['ok' => false, 'error' => $detail];
     }
+
+    return ['ok' => false, 'error' => $lastDetail];
 }

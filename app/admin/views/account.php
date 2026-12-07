@@ -80,34 +80,3 @@ $csrf = admin_csrf_token();
         </form>
     </section>
 </div>
-
-<section class="admin-card admin-card--spaced-top">
-    <div class="admin-card__head">
-        <h2>Content Backup &amp; Restore</h2>
-    </div>
-    <div class="admin-grid-3">
-        <form method="POST" action="<?= e(url('/admin/account')) ?>" class="admin-backup-box">
-            <input type="hidden" name="_csrf" value="<?= e($csrf) ?>">
-            <input type="hidden" name="action" value="export_backup">
-            <h3>1. Download Full Backup</h3>
-            <p class="admin-hint">Export all projects, packages, team, jobs, testimonials, FAQs, and site settings as a portable <code>.json</code> file.</p>
-            <button type="submit" class="admin-btn admin-btn--gold admin-btn--sm">Download Backup (.json)</button>
-        </form>
-
-        <form method="POST" action="<?= e(url('/admin/account')) ?>" enctype="multipart/form-data" class="admin-backup-box" data-confirm="Restoring a backup replaces all current CMS database entries. Continue?">
-            <input type="hidden" name="_csrf" value="<?= e($csrf) ?>">
-            <input type="hidden" name="action" value="import_backup">
-            <h3>2. Restore from Backup</h3>
-            <input type="file" name="backup_file" accept="application/json,.json" required>
-            <button type="submit" class="admin-btn admin-btn--outline admin-btn--sm">Restore Backup</button>
-        </form>
-
-        <form method="POST" action="<?= e(url('/admin/account')) ?>" class="admin-backup-box" data-confirm="Reset default packages, testimonials, and FAQs back to original JASOLAR defaults?">
-            <input type="hidden" name="_csrf" value="<?= e($csrf) ?>">
-            <input type="hidden" name="action" value="reset_defaults">
-            <h3>3. Reset Starter Content</h3>
-            <p class="admin-hint">Restore original default packages, 16 testimonials, and FAQs without affecting your admin login.</p>
-            <button type="submit" class="admin-btn admin-btn--danger admin-btn--sm">Reset Defaults</button>
-        </form>
-    </div>
-</section>

@@ -982,19 +982,16 @@ if ($adminSub === 'settings') {
                 $ccValid[] = $c;
             }
         }
-        // Preserve already-configured SMTP transport credentials while updating recipient & CC routing.
-        $existingMailCfg = jasolar_mail_config();
-        cms_save_setting($pdo, 'mail', [
+        // Update inquiry & CC routing while preserving any legacy DB-stored mail fields without copying mail.local.php secrets into the database.
+        $existingDbSettings = cms_get_settings();
+        $existingDbMail = isset($existingDbSettings['mail']) && is_array($existingDbSettings['mail'])
+            ? $existingDbSettings['mail']
+            : [];
+        $mailPayload = array_merge($existingDbMail, [
             'inquiry_email' => $mailInquiryEmail,
             'cc_emails' => implode(',', $ccValid),
-            'smtp_host' => (string) ($existingMailCfg['smtp_host'] ?? 'smtp.gmail.com'),
-            'smtp_port' => (int) ($existingMailCfg['smtp_port'] ?? 587),
-            'smtp_encryption' => (string) ($existingMailCfg['smtp_encryption'] ?? 'tls'),
-            'smtp_username' => (string) ($existingMailCfg['smtp_username'] ?? 'adminsmartkeepsake@gmail.com'),
-            'smtp_password' => (string) ($existingMailCfg['smtp_password'] ?? ''),
-            'from_email' => (string) ($existingMailCfg['from_email'] ?? $existingMailCfg['smtp_username'] ?? 'adminsmartkeepsake@gmail.com'),
-            'from_name' => (string) ($existingMailCfg['from_name'] ?? 'JASOLAR Website Inquiries'),
         ]);
+        cms_save_setting($pdo, 'mail', $mailPayload);
 
         $promoHrefRaw = admin_post_str('promo_cta_href', 240);
         $promoHref = jasolar_safe_cta_href($promoHrefRaw, '/request-quote');
@@ -1083,42 +1080,11 @@ if ($adminSub === 'account') {
                     ]);
                 admin_flash('success', 'All 3 security questions and recovery answers updated!');
             }
-        } elseif ($action === 'export_backup') {
-            $dump = cms_export_backup($pdo);
-            header('Content-Type: application/json; charset=utf-8');
-            header('Content-Disposition: attachment; filename="jasolar-cms-backup-' . gmdate('Ymd-His') . '.json"');
-            echo json_encode($dump, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);
-            exit;
-        } elseif ($action === 'import_backup') {
-            $backupTmp = (string) ($_FILES['backup_file']['tmp_name'] ?? '');
-            $backupSize = (int) ($_FILES['backup_file']['size'] ?? 0);
-            if (
-                !isset($_FILES['backup_file'])
-                || (int) ($_FILES['backup_file']['error'] ?? 1) !== UPLOAD_ERR_OK
-                || $backupTmp === ''
-                || !is_uploaded_file($backupTmp)
-            ) {
-                admin_flash('error', 'Please select a valid .json backup file.');
-            } elseif ($backupSize <= 0 || $backupSize > 5 * 1024 * 1024) {
-                admin_flash('error', 'Backup file must be smaller than 5 MB.');
-            } else {
-                $raw = (string) file_get_contents($backupTmp);
-                $decoded = json_decode($raw, true);
-                if (!is_array($decoded)) {
-                    admin_flash('error', 'Backup file is not valid JSON.');
-                } else {
-                    $res = cms_import_backup($pdo, $decoded);
-                    admin_flash(!empty($res['ok']) ? 'success' : 'error', !empty($res['ok']) ? 'Backup restored successfully!' : (string) ($res['error'] ?? 'Restore failed.'));
-                }
-            }
-        } elseif ($action === 'reset_defaults') {
-            db_seed_defaults($pdo, true);
-            admin_flash('success', 'Default packages, testimonials, and FAQs restored.');
         }
         admin_redirect('/admin/account');
     }
 
-    admin_render_page('account', 'Account, Security Questions & Backup', [
+    admin_render_page('account', 'Account & Security Questions', [
         'adminUser' => $adminUser,
         'presets' => admin_security_question_presets(),
         'dbDriver' => strtoupper(db_driver()),

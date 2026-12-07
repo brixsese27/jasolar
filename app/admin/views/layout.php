@@ -15,7 +15,7 @@ $navGroups = [
     ],
     'Settings & Security' => [
         ['key' => 'settings', 'path' => '/admin/settings', 'label' => 'Site & Promo', 'icon' => 'mail'],
-        ['key' => 'account', 'path' => '/admin/account', 'label' => 'Account & Backup', 'icon' => 'shield-check'],
+        ['key' => 'account', 'path' => '/admin/account', 'label' => 'Account & Security', 'icon' => 'shield-check'],
     ],
 ];
 

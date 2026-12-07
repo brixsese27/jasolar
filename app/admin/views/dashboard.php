@@ -153,8 +153,8 @@ $welcomeName = (string) ($adminUser['username'] ?? 'Admin');
             </a>
             <a class="admin-shortcut-tile" href="<?= e(url('/admin/account')) ?>">
                 <span class="admin-shortcut-tile__icon"><?= icon('shield-check') ?></span>
-                <strong>Password &amp; Backups</strong>
-                <span>Update password, 3 security questions, or export</span>
+                <strong>Account &amp; Security</strong>
+                <span>Update password and 3 recovery security questions</span>
             </a>
         </div>
 <?php if (empty($health['uploads_writable'])): ?>
