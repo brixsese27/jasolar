@@ -114,6 +114,8 @@ function build_base_schemas(array $pageMeta): array
         'areaServed' => $areaServed,
         'knowsAbout' => [
             'Turnkey Solar EPC',
+            'PRC and PEE Licensed Solar Electrical Engineering',
+            'TESDA-Certified Solar PV Installation',
             'Residential Hybrid Solar Systems',
             'Residential Grid-Tie Solar Systems',
             'Commercial and Industrial Solar EPC (15 kW to 500 kW+)',

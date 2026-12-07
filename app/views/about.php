@@ -25,6 +25,7 @@ require APP_PATH . '/includes/header.php';
                     <aside class="page-hero__aside" aria-label="Company highlights">
                         <h2 class="page-hero__aside-title"><?= e((string) ($aboutOfficial['established_label'] ?? 'Established in 2018')) ?></h2>
                         <ul class="page-hero__aside-list">
+                            <li><?= icon('shield-check') ?><span>Government-Registered · PRC/PEE &amp; TESDA Team</span></li>
                             <li><?= icon('check-circle') ?><span>Complete In-House Execution</span></li>
                             <li><?= icon('check-circle') ?><span>Global Tier-1 Technology</span></li>
                             <li><?= icon('check-circle') ?><span>Fixed, Transparent Pricing</span></li>
@@ -58,7 +59,7 @@ require APP_PATH . '/includes/header.php';
                         <p><?= e((string) ($aboutOfficial['accountability_lead'] ?? '')) ?></p>
                         <div class="value-badge-plaque">
                             <strong class="value-badge-plaque__year">Est. 2018</strong>
-                            <span class="value-badge-plaque__text">Certified Solar Engineers &amp;<br>Local Bicolano Installers</span>
+                            <span class="value-badge-plaque__text">PRC &amp; PEE Licensed Engineers &amp;<br>TESDA-Certified Installers</span>
                         </div>
                         <div class="hero__actions">
                             <a class="btn btn--gold" href="<?= e(url('/packages')) ?>">
@@ -135,6 +136,15 @@ require APP_PATH . '/includes/header.php';
                 </div>
             </div>
         </section>
+
+<?php
+$credentialSectionOptions = [
+    'section_id' => 'about-credentials',
+    'heading_id' => 'about-credentials-heading',
+    'surface' => 'ivory',
+];
+require APP_PATH . '/includes/credentials-section.php';
+?>
 
         <section class="section section--silver" aria-labelledby="commissioning-heading">
             <div class="container">

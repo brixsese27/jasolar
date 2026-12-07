@@ -41,6 +41,7 @@ function render_llms_txt(array $site): string
     $lines[] = '';
     $lines[] = '## Key Facts';
     $lines[] = '- Established: ' . (string) ($company['established'] ?? '2018');
+    $lines[] = '- Credentials & Licensing: Government-registered solar EPC backed by a group of PRC and PEE licensed engineers and TESDA-certified solar installers.';
     $lines[] = '- Panel & Hardware Standards: 620W Tier-1 panels, certified inverters, typhoon-rated anodized aluminum mounting, complete DC/AC protection.';
     $lines[] = '- Engineering & Monitoring: Free on-site load audit and roof inspection, applicable Professional Electrical Engineer (PEE) plans, and 24/7 app monitoring.';
     $lines[] = '- Pricing Policy: Fixed upfront quotations issued after on-site inspection; no fixed online selling prices; savings and ROI estimates are indicative.';
@@ -77,6 +78,7 @@ function render_llms_full_txt(array $site): string
         '',
         '## Company Overview',
         (string) ($companyContent['about_official']['intro'] ?? ''),
+        'Credentials & Licensing: Government-registered Turnkey Solar EPC established in 2018, staffed by a group of PRC and PEE licensed engineers and TESDA-certified solar installers.',
         '',
         '### Turnkey EPC Phases (Engineering, Procurement, Construction)',
     ];

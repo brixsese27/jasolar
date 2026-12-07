@@ -167,9 +167,42 @@ return [
         'disclaimer' => 'System recommendations, appliance coverage, backup duration, energy savings, and ROI are indicative and subject to site assessment, actual electrical loads, battery capacity, system configuration, and operating conditions.',
     ],
 
+    'credentials' => [
+        'eyebrow' => 'Verified Credentials · Local Accountability',
+        'title' => 'Licensed Engineers. Certified Installers. Legitimate Operations.',
+        'lead' => 'Every JASOLAR installation is backed by a government-registered Turnkey Solar EPC with a group of PRC and PEE licensed engineers and TESDA-certified installation teams.',
+        'items' => [
+            [
+                'icon' => 'building-2',
+                'badge' => 'Registered · Est. 2018',
+                'title' => 'Government-Registered Business',
+                'description' => 'Legitimate Philippine Turnkey Solar EPC operating since 2018 with physical offices in Naga City and Sipocot, Camarines Sur—providing accountable contracts and fixed upfront proposals.',
+                'highlight' => 'Physical offices in Naga City & Sipocot',
+            ],
+            [
+                'icon' => 'award',
+                'badge' => 'PRC & PEE Oversight',
+                'title' => 'PRC & PEE Licensed Engineers',
+                'description' => 'On-site load audits, electrical design, structural safety checks, and applicable signed and sealed electrical plans are handled by our group of PRC-registered and Professional Electrical Engineers (PEE).',
+                'highlight' => 'Signed & sealed electrical plans (PEE)',
+            ],
+            [
+                'icon' => 'shield-check',
+                'badge' => 'Certified Field Execution',
+                'title' => 'TESDA-Certified Solar Installers',
+                'description' => 'Rooftop typhoon-rated mounting, DC and AC wiring, earthing, and commissioning are performed by TESDA-certified solar technicians adhering to strict structural and electrical safety practices.',
+                'highlight' => 'Standards-based mounting & DC/AC wiring',
+            ],
+        ],
+    ],
+
     'mission' => null,
     'vision' => null,
     'history' => null,
-    'certifications' => [],
+    'certifications' => [
+        'Government-Registered Solar EPC (Est. 2018)',
+        'PRC & PEE Licensed Engineers',
+        'TESDA-Certified Solar Installers',
+    ],
     'warranty_policy' => null,
 ];

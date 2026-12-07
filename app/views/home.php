@@ -95,7 +95,7 @@ $aboutOfficial = $companyContent['about_official'] ?? [];
                         <span class="credibility-strip__icon"><?= icon('clipboard-check') ?></span>
                         <div>
                             <strong class="credibility-strip__label">Complete In-House Execution</strong>
-                            <span class="credibility-strip__sub">Load audit, PEE-signed plans, net-metering permits &amp; 24/7 app monitoring</span>
+                            <span class="credibility-strip__sub">PRC &amp; PEE licensed engineers, TESDA-certified installers &amp; 24/7 monitoring</span>
                         </div>
                     </div>
                     <div class="credibility-strip__item" data-animate="credibility-item">
@@ -113,10 +113,10 @@ $aboutOfficial = $companyContent['about_official'] ?? [];
                         </div>
                     </div>
                     <div class="credibility-strip__item" data-animate="credibility-item">
-                        <span class="credibility-strip__icon"><?= icon('sun') ?></span>
+                        <span class="credibility-strip__icon"><?= icon('award') ?></span>
                         <div>
-                            <strong class="credibility-strip__label">Established in 2018</strong>
-                            <span class="credibility-strip__sub">Tier-1 hardware &amp; local Bicolano technical support</span>
+                            <strong class="credibility-strip__label">Government-Registered EPC</strong>
+                            <span class="credibility-strip__sub">Established 2018 &middot; Offices in Naga City &amp; Sipocot</span>
                         </div>
                     </div>
                 </div>
@@ -166,7 +166,7 @@ $aboutOfficial = $companyContent['about_official'] ?? [];
                         <p><?= e((string) ($aboutOfficial['accountability_lead'] ?? '')) ?></p>
                         <div class="value-badge-plaque">
                             <strong class="value-badge-plaque__year">Est. 2018</strong>
-                            <span class="value-badge-plaque__text">Certified Solar Engineers &amp;<br>Local Bicolano Installers</span>
+                            <span class="value-badge-plaque__text">PRC &amp; PEE Licensed Engineers &amp;<br>TESDA-Certified Installers</span>
                         </div>
                         <div class="hero__actions">
                             <a class="btn btn--primary" href="<?= e(url('/about')) ?>">
@@ -538,6 +538,13 @@ $aboutOfficial = $companyContent['about_official'] ?? [];
 <?php endif; ?>
 
 <?php
+$credentialSectionOptions = [
+    'section_id' => 'credentials',
+    'heading_id' => 'credentials-heading',
+    'surface' => 'silver',
+];
+require APP_PATH . '/includes/credentials-section.php';
+
 $testimonialSectionOptions = [
     'mode' => 'carousel',
     'section_id' => 'testimonials',

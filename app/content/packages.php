@@ -125,12 +125,12 @@ $inclusions = [
     [
         'icon' => 'clipboard-check',
         'title' => 'Signed & Sealed Electrical Plans (PEE)',
-        'description' => 'Applicable Professional Electrical Engineer (PEE) plans and net-metering permit assistance when required.',
+        'description' => 'Prepared by our group of PRC and Professional Electrical Engineer (PEE) licensed engineers, including net-metering permit assistance when required.',
     ],
     [
         'icon' => 'shield-check',
         'title' => 'Typhoon-Rated Anodized Aluminum Mounting & Grounding',
-        'description' => 'Corrosion-resistant structural mounting hardware and proper earthing built for Philippine weather conditions.',
+        'description' => 'Installed by TESDA-certified solar technicians using corrosion-resistant structural mounting hardware and proper earthing built for Philippine weather conditions.',
     ],
     [
         'icon' => 'zap',
@@ -173,7 +173,7 @@ $packageFaq = [
     [
         'id' => 'pkg-typhoon-safety',
         'question' => 'How does JASOLAR engineer solar installations for typhoons and electrical safety in Bicol?',
-        'answer' => 'Typhoon resilience and electrical safety are mandatory engineering steps in every JASOLAR Turnkey Solar EPC installation across Naga City, Sipocot, Camarines Sur, and the Bicol Region. Before mounting any equipment, JASOLAR engineers perform an on-site load audit and physical roof structural integrity assessment so arrays are never attached blindly onto compromised trusses or roofing sheets. Each package utilizes corrosion-resistant typhoon-rated anodized aluminum mounting hardware, secure structural fasteners, dedicated equipment grounding, UV-rated photovoltaic cabling, and complete DC/AC circuit breakers and surge protection devices integrated safely into your distribution panel. Applicable projects also incorporate signed and sealed Professional Electrical Engineer (PEE) plans plus 24/7 app monitoring for early fault visibility. Established in 2018, JASOLAR backs every system with manufacturer hardware warranties and responsive local after-sales technical support from our Naga City and Sipocot teams.',
+        'answer' => 'Typhoon resilience and electrical safety are mandatory engineering steps in every JASOLAR government-registered Turnkey Solar EPC installation across Naga City, Sipocot, Camarines Sur, and the Bicol Region. Before mounting any equipment, our group of PRC and PEE licensed engineers conducts an on-site load audit and roof structural integrity assessment so panels are never attached blindly onto weak trusses. Field installation is executed by TESDA-certified solar installers using corrosion-resistant typhoon-rated anodized aluminum mounting rails, secure structural fasteners, dedicated equipment grounding, UV-rated photovoltaic cabling, and complete DC/AC circuit breakers and surge protection devices integrated safely into your panel. Applicable projects also include signed and sealed Professional Electrical Engineer (PEE) plans plus 24/7 app monitoring. Operating since 2018, JASOLAR backs every installation with hardware warranties and local after-sales technical support from our Naga City and Sipocot offices.',
     ],
 ];
 

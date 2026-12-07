@@ -3209,12 +3209,130 @@ a.contact-channel__value:hover {
 
   .testimonial-card,
   .testimonials-nav-btn,
-  .testimonials-dot::before {
+  .testimonials-dot::before,
+  .credential-card,
+  .credential-card__icon {
     transition: none;
   }
 
   .testimonial-card:hover,
-  .testimonials-nav-btn:hover:not(:disabled) {
+  .testimonials-nav-btn:hover:not(:disabled),
+  .credential-card:hover {
+    transform: none;
+  }
+}
+
+.credentials-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 1.35rem;
+  margin-top: clamp(2rem, 3.8vw, 2.85rem);
+}
+
+@media (min-width: 900px) {
+  .credentials-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+.credential-card {
+  display: flex;
+  flex-direction: column;
+  padding: clamp(1.45rem, 2.4vw, 1.9rem);
+  background-color: var(--color-white);
+  border: 1px solid var(--color-border);
+  border-top: 3px solid var(--color-gold-400);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-subtle);
+  transition: border-color var(--duration-base) var(--ease-out), box-shadow var(--duration-base) var(--ease-out), transform var(--duration-base) var(--ease-out);
+}
+
+.credential-card:hover {
+  border-color: var(--color-gold-400);
+  box-shadow: var(--shadow-card);
+  transform: translateY(-2px);
+}
+
+.credential-card__top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+  margin-bottom: 1.15rem;
+}
+
+.credential-card__icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 44px;
+  height: 44px;
+  border-radius: var(--radius-sm);
+  background-color: var(--color-navy-900);
+  color: var(--color-gold-400);
+  transition: background-color var(--duration-base) var(--ease-out), color var(--duration-base) var(--ease-out);
+}
+
+.credential-card:hover .credential-card__icon {
+  background-color: var(--color-gold-400);
+  color: var(--color-navy-950);
+}
+
+.credential-card__badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.28rem 0.68rem;
+  font-family: var(--font-display);
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--color-gold-700);
+  background-color: var(--color-gold-50);
+  border: 1px solid var(--color-gold-border);
+  border-radius: var(--radius-pill);
+}
+
+.credential-card__title {
+  margin: 0 0 0.65rem;
+  color: var(--color-navy-900);
+}
+
+.credential-card__desc {
+  margin: 0 0 1.25rem;
+  font-size: var(--text-sm);
+  line-height: 1.65;
+  color: var(--color-ink);
+  flex-grow: 1;
+}
+
+.credential-card__meta {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding-top: 0.95rem;
+  border-top: 1px solid var(--color-border);
+  font-size: var(--text-xs);
+  font-weight: 600;
+  color: var(--color-navy-850);
+}
+
+.credential-card__meta .icon {
+  flex-shrink: 0;
+  width: 16px;
+  height: 16px;
+  color: var(--color-gold-500);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .credential-card,
+  .credential-card__icon {
+    transition: none;
+  }
+
+  .credential-card:hover {
     transform: none;
   }
 }

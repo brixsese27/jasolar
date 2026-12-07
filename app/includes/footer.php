@@ -70,7 +70,7 @@ $_ftrSocialLinks = get_active_social_links();
                 <p class="site-footer__desc"><?= e((string) $_ftrCompany['short_description']) ?></p>
                 <span class="site-footer__est">
                     <?= icon('shield-check') ?>
-                    <span>Est. <?= (int) ($_ftrCompany['established'] ?? 2018) ?> &bull; Turnkey Solar EPC</span>
+                    <span>Est. <?= (int) ($_ftrCompany['established'] ?? 2018) ?> &bull; Government-Registered Solar EPC</span>
                 </span>
             </div>
 

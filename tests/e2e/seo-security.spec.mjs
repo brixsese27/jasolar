@@ -73,6 +73,23 @@ test.describe('SEO & Security Verification', () => {
     expect(llmsPreviewTxt).toContain('# JASOLAR');
     expect(llmsPreviewTxt).toContain('\n>');
     expect(llmsPreviewTxt).toContain('alontok@jasolarph.com');
+    expect(llmsPreviewTxt).toContain('Government-registered');
+    expect(llmsPreviewTxt).toContain('PRC');
+    expect(llmsPreviewTxt).toContain('PEE');
+    expect(llmsPreviewTxt).toContain('TESDA');
+
+    const homeCreds = page.locator('#credentials');
+    await page.goto('/');
+    await expect(homeCreds.locator('.credential-card')).toHaveCount(3);
+    const homeCredText = await homeCreds.innerText();
+    expect(homeCredText).toContain('Government-Registered Business');
+    expect(homeCredText).toContain('PRC & PEE Licensed Engineers');
+    expect(homeCredText).toContain('TESDA-Certified Solar Installers');
+
+    await page.goto('/about');
+    const aboutCreds = page.locator('#about-credentials');
+    await expect(aboutCreds.locator('.credential-card')).toHaveCount(3);
+    expect(await aboutCreds.innerText()).toContain('TESDA-Certified Solar Installers');
 
     const llmsFullPreview = await request.get('/llms-full.txt');
     expect(llmsFullPreview.status()).toBe(200);
