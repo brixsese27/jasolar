@@ -70,13 +70,17 @@ test.describe.serial('JASOLAR Admin CMS End-to-End Workflows', () => {
     expect(initRes?.headers()['x-robots-tag']).toContain('noindex');
 
     await page.selectOption('#setup-driver', 'sqlite');
-    await page.fill('#setup-username', 'jasolar_owner');
+    await page.fill('#setup-username', 'Aldwin Lontok');
     await page.fill('#setup-email', 'owner@jasolarph.com');
     await page.fill('#setup-password', 'InitialPass123!');
     await page.fill('#setup-confirm', 'InitialPass123!');
+    await page.selectOption('#setup-q1', 'What city or municipality was JASOLAR established in?');
+    await page.selectOption('#setup-q2', 'What is your favorite Bicolano dish?');
+    await page.selectOption('#setup-q3', '__custom__');
+    await page.fill('#setup-q3-custom', 'What is our primary office street name?');
     await page.fill('#setup-a1', 'Naga City');
-    await page.fill('#setup-a2', 'Ateneo de Naga');
-    await page.fill('#setup-a3', 'Bicol Express');
+    await page.fill('#setup-a2', 'Bicol Express');
+    await page.fill('#setup-a3', 'Dayangdang');
     await page.click('button[type="submit"]');
 
     await expect(page).toHaveURL(new RegExp(`${baseUrl}/admin$`));
@@ -91,13 +95,14 @@ test.describe.serial('JASOLAR Admin CMS End-to-End Workflows', () => {
     await expect(page).toHaveURL(new RegExp(`${baseUrl}/admin/login`));
 
     await page.goto(`${baseUrl}/admin/forgot-password`);
-    await page.fill('#forgot-identifier', 'jasolar_owner');
+    await page.fill('#forgot-identifier', 'Aldwin Lontok');
     await page.click('button[type="submit"]');
 
     await expect(page.locator('#forgot-a1')).toBeVisible();
+    await expect(page.locator('label[for="forgot-a3"]')).toContainText('What is our primary office street name?');
     await page.fill('#forgot-a1', '  NAGA   CITY ');
-    await page.fill('#forgot-a2', 'ateneo DE naga');
-    await page.fill('#forgot-a3', 'bicol express');
+    await page.fill('#forgot-a2', 'bicol EXPRESS');
+    await page.fill('#forgot-a3', 'DAYANGDANG');
     await page.fill('#forgot-new-pass', 'RecoveredPass456!');
     await page.fill('#forgot-confirm-pass', 'RecoveredPass456!');
     await page.click('button[type="submit"]');
@@ -111,13 +116,23 @@ test.describe.serial('JASOLAR Admin CMS End-to-End Workflows', () => {
     await page.click('button[type="submit"]');
     await expect(page).toHaveURL(new RegExp(`${baseUrl}/admin$`));
 
-    // 3. Direct Change Password (no email verification required)
+    // 3. Direct Change Password & Update 3 Security Questions (no email verification required)
     await page.goto(`${baseUrl}/admin/account`);
     await page.fill('#acc-cur', 'RecoveredPass456!');
     await page.fill('#acc-new', 'FinalAdminPass789!');
     await page.fill('#acc-confirm', 'FinalAdminPass789!');
     await page.click('form:has(#acc-cur) button[type="submit"]');
     await expect(page.locator('.admin-alert--success')).toContainText('Password and account details updated');
+
+    await page.fill('#sq-cur-pass', 'FinalAdminPass789!');
+    await page.selectOption('#sq-q1', 'What city or town were you born in?');
+    await page.fill('#sq-a1', 'Sipocot');
+    await page.selectOption('#sq-q2', 'What is the name of your first pet?');
+    await page.fill('#sq-a2', 'Bantay');
+    await page.selectOption('#sq-q3', 'What is your favorite vacation destination in the Philippines?');
+    await page.fill('#sq-a3', 'Caramoan');
+    await page.click('form:has(#sq-cur-pass) button[type="submit"]');
+    await expect(page.locator('.admin-alert--success')).toContainText('All 3 security questions and recovery answers updated');
 
     // 4. Upload a Completed Project with PNG -> GD WebP conversion & live /projects check
     await page.goto(`${baseUrl}/admin/projects`);

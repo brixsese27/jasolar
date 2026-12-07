@@ -36,6 +36,19 @@
     syncDbFields();
   }
 
+  document.querySelectorAll('[data-sq-select]').forEach(function (selectEl) {
+    const targetSel = selectEl.getAttribute('data-sq-select');
+    const customInput = targetSel ? document.querySelector(targetSel) : null;
+    if (!customInput) return;
+    function syncCustomQuestion() {
+      const isCustom = selectEl.value === '__custom__';
+      customInput.classList.toggle('is-hidden', !isCustom);
+      customInput.required = isCustom;
+    }
+    selectEl.addEventListener('change', syncCustomQuestion);
+    syncCustomQuestion();
+  });
+
   document.querySelectorAll('[data-image-preview-input]').forEach(function (input) {
     input.addEventListener('change', function () {
       const targetSel = input.getAttribute('data-image-preview-input');

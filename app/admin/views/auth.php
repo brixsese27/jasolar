@@ -180,18 +180,23 @@ $pageTitle = match ($authMode) {
                 </fieldset>
 
                 <fieldset class="admin-fieldset">
-                    <legend>3. Security Questions for Forgot Password (Case-Insensitive)</legend>
-                    <p class="admin-hint">Pick or type 3 personal recovery questions. Answers work with both uppercase and lowercase letters later.</p>
-                    <datalist id="security-question-presets">
-<?php foreach ($presets ?? [] as $p): ?>
-                        <option value="<?= e($p) ?>"></option>
-<?php endforeach; ?>
-                    </datalist>
+                    <legend>3. Security Questions for Forgot Password (Choose 3 · Case-Insensitive)</legend>
+                    <p class="admin-hint">Pick 3 different questions from the dropdowns (or choose &ldquo;Write my own custom question&rdquo;). You can change these anytime in <strong>Account &amp; Backup</strong>. Answers work with both uppercase and lowercase letters.</p>
 <?php for ($i = 1; $i <= 3; $i++): ?>
+<?php
+    $curQ = (string) ($form['sec_q' . $i] ?? ($presets[$i - 1] ?? ''));
+    $isCustom = $curQ !== '' && !in_array($curQ, $presets ?? [], true);
+?>
                     <div class="admin-grid-2">
                         <div class="admin-field">
                             <label for="setup-q<?= $i ?>">Security Question <?= $i ?></label>
-                            <input type="text" id="setup-q<?= $i ?>" name="sec_q<?= $i ?>" list="security-question-presets" value="<?= e((string) ($form['sec_q' . $i] ?? '')) ?>" required>
+                            <select id="setup-q<?= $i ?>" name="sec_q<?= $i ?>_select" data-sq-select="#setup-q<?= $i ?>-custom" required>
+<?php foreach ($presets ?? [] as $p): ?>
+                                <option value="<?= e($p) ?>"<?= (!$isCustom && $curQ === $p) ? ' selected' : '' ?>><?= e($p) ?></option>
+<?php endforeach; ?>
+                                <option value="__custom__"<?= $isCustom ? ' selected' : '' ?>>Write my own custom question&hellip;</option>
+                            </select>
+                            <input type="text" id="setup-q<?= $i ?>-custom" name="sec_q<?= $i ?>_custom" class="<?= $isCustom ? '' : 'is-hidden' ?>" value="<?= $isCustom ? e($curQ) : '' ?>" placeholder="Type your custom security question"<?= $isCustom ? ' required' : '' ?>>
                         </div>
                         <div class="admin-field">
                             <label for="setup-a<?= $i ?>">Answer <?= $i ?></label>

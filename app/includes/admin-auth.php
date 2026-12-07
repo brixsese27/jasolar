@@ -5,14 +5,20 @@ function admin_security_question_presets(): array
 {
     return [
         'What city or municipality was JASOLAR established in?',
-        'What is the name of your first school?',
+        'What is the name of your first elementary school?',
+        'What is the name of your high school or college?',
         'What is your favorite childhood street or barangay name?',
         'What is the first name of your eldest sibling or family member?',
-        'What was the brand or model of your first vehicle?',
+        'What is your mother\'s maiden last name?',
+        'What is your father\'s middle name?',
+        'What was the brand or model of your first car or motorcycle?',
         'What is the name of your first pet?',
-        'What is your mother\'s maiden middle or last name?',
-        'What is your favorite Bicol dish?',
+        'What is your favorite Bicolano dish?',
         'What is the nickname your family calls you?',
+        'What city or town were you born in?',
+        'What is the name of your favorite teacher?',
+        'What was the name of your first business or job?',
+        'What is your favorite vacation destination in the Philippines?',
     ];
 }
 

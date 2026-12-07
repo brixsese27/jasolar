@@ -32,6 +32,18 @@ function admin_post_str(string $key, int $maxLen = 5000): string
     return $maxLen > 0 ? mb_substr($val, 0, $maxLen, 'UTF-8') : $val;
 }
 
+function admin_post_security_question(int $num): string
+{
+    $sel = admin_post_str('sec_q' . $num . '_select', 240);
+    if ($sel === '__custom__') {
+        return admin_post_str('sec_q' . $num . '_custom', 240);
+    }
+    if ($sel !== '') {
+        return $sel;
+    }
+    return admin_post_str('sec_q' . $num, 240);
+}
+
 function admin_format_tel_href(string $display): string
 {
     $digits = (string) preg_replace('/\D+/', '', $display);
@@ -77,16 +89,16 @@ if ($adminSub === 'setup') {
             $dbUser = admin_post_str('db_user', 120);
             $dbPass = (string) ($_POST['db_password'] ?? '');
 
-            $username = admin_post_str('username', 80);
+            $username = trim((string) preg_replace('/\s+/', ' ', admin_post_str('username', 80)));
             $email = admin_post_str('email', 160);
             $password = (string) ($_POST['password'] ?? '');
             $confirm = (string) ($_POST['password_confirm'] ?? '');
 
-            $q1 = admin_post_str('sec_q1', 240);
+            $q1 = admin_post_security_question(1);
             $a1 = (string) ($_POST['sec_a1'] ?? '');
-            $q2 = admin_post_str('sec_q2', 240);
+            $q2 = admin_post_security_question(2);
             $a2 = (string) ($_POST['sec_a2'] ?? '');
-            $q3 = admin_post_str('sec_q3', 240);
+            $q3 = admin_post_security_question(3);
             $a3 = (string) ($_POST['sec_a3'] ?? '');
 
             $form = array_merge($form, [
@@ -104,8 +116,8 @@ if ($adminSub === 'setup') {
 
             if ($driver === 'mysql' && ($dbName === '' || $dbUser === '')) {
                 $error = 'Please enter your MySQL Database Name and Username (from Z.com cPanel).';
-            } elseif (preg_match('/^[a-zA-Z0-9._-]{3,80}$/', $username) !== 1) {
-                $error = 'Username must be 3–80 characters using letters, numbers, dots, hyphens, or underscores.';
+            } elseif (preg_match('/^[a-zA-Z0-9 ._-]{3,80}$/', $username) !== 1) {
+                $error = 'Username must be 3–80 characters using letters, numbers, spaces, dots, hyphens, or underscores.';
             } elseif (filter_var($email, FILTER_VALIDATE_EMAIL) === false) {
                 $error = 'Please enter a valid admin email address.';
             } elseif (strlen($password) < 8) {
@@ -989,7 +1001,7 @@ if ($adminSub === 'account') {
             $current = (string) ($_POST['current_password'] ?? '');
             $newPass = (string) ($_POST['new_password'] ?? '');
             $confirm = (string) ($_POST['confirm_password'] ?? '');
-            $newUsername = admin_post_str('username', 80);
+            $newUsername = trim((string) preg_replace('/\s+/', ' ', admin_post_str('username', 80)));
             $newEmail = admin_post_str('email', 160);
 
             $st = $pdo->prepare('SELECT * FROM admin_users WHERE id = :id LIMIT 1');
@@ -998,8 +1010,8 @@ if ($adminSub === 'account') {
 
             if (!$fullUser || !password_verify($current, (string) $fullUser['password_hash'])) {
                 admin_flash('error', 'Current password is incorrect.');
-            } elseif ($newUsername !== '' && preg_match('/^[a-zA-Z0-9._-]{3,80}$/', $newUsername) !== 1) {
-                admin_flash('error', 'Username must be 3–80 characters (letters, numbers, dots, hyphens, underscores).');
+            } elseif ($newUsername !== '' && preg_match('/^[a-zA-Z0-9 ._-]{3,80}$/', $newUsername) !== 1) {
+                admin_flash('error', 'Username must be 3–80 characters (letters, numbers, spaces, dots, hyphens, underscores).');
             } elseif ($newEmail !== '' && filter_var($newEmail, FILTER_VALIDATE_EMAIL) === false) {
                 admin_flash('error', 'Please enter a valid email address.');
             } elseif ($newPass !== '' && strlen($newPass) < 8) {
@@ -1017,11 +1029,11 @@ if ($adminSub === 'account') {
             }
         } elseif ($action === 'update_security_questions') {
             $current = (string) ($_POST['current_password_sq'] ?? '');
-            $q1 = admin_post_str('sec_q1', 240);
+            $q1 = admin_post_security_question(1);
             $a1 = (string) ($_POST['sec_a1'] ?? '');
-            $q2 = admin_post_str('sec_q2', 240);
+            $q2 = admin_post_security_question(2);
             $a2 = (string) ($_POST['sec_a2'] ?? '');
-            $q3 = admin_post_str('sec_q3', 240);
+            $q3 = admin_post_security_question(3);
             $a3 = (string) ($_POST['sec_a3'] ?? '');
 
             $st = $pdo->prepare('SELECT password_hash FROM admin_users WHERE id = :id LIMIT 1');

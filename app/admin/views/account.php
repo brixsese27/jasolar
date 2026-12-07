@@ -45,12 +45,7 @@ $csrf = admin_csrf_token();
         <div class="admin-card__head">
             <h2>3 Security Questions (Forgot Password)</h2>
         </div>
-        <p class="admin-hint">Used on <code>/admin/forgot-password</code>. Answers are stored encrypted and match both <strong>uppercase and lowercase</strong> letters automatically.</p>
-        <datalist id="account-sq-presets">
-<?php foreach ($presets ?? [] as $p): ?>
-            <option value="<?= e($p) ?>"></option>
-<?php endforeach; ?>
-        </datalist>
+        <p class="admin-hint">Used on <code>/admin/forgot-password</code> (3 active recovery questions). Pick any 3 from the dropdown list or type your own custom questions. Answers match both <strong>uppercase and lowercase</strong> letters automatically.</p>
         <form method="POST" action="<?= e(url('/admin/account')) ?>" class="admin-form">
             <input type="hidden" name="_csrf" value="<?= e($csrf) ?>">
             <input type="hidden" name="action" value="update_security_questions">
@@ -60,10 +55,20 @@ $csrf = admin_csrf_token();
                 <input type="password" id="sq-cur-pass" name="current_password_sq" autocomplete="current-password" required>
             </div>
 <?php for ($i = 1; $i <= 3; $i++): ?>
+<?php
+    $curQ = (string) ($adminUser['sec_q' . $i] ?? ($presets[$i - 1] ?? ''));
+    $isCustom = $curQ !== '' && !in_array($curQ, $presets ?? [], true);
+?>
             <div class="admin-grid-2">
                 <div class="admin-field">
                     <label for="sq-q<?= $i ?>">Security Question <?= $i ?></label>
-                    <input type="text" id="sq-q<?= $i ?>" name="sec_q<?= $i ?>" list="account-sq-presets" value="<?= e((string) ($adminUser['sec_q' . $i] ?? '')) ?>" required>
+                    <select id="sq-q<?= $i ?>" name="sec_q<?= $i ?>_select" data-sq-select="#sq-q<?= $i ?>-custom" required>
+<?php foreach ($presets ?? [] as $p): ?>
+                        <option value="<?= e($p) ?>"<?= (!$isCustom && $curQ === $p) ? ' selected' : '' ?>><?= e($p) ?></option>
+<?php endforeach; ?>
+                        <option value="__custom__"<?= $isCustom ? ' selected' : '' ?>>Write my own custom question&hellip;</option>
+                    </select>
+                    <input type="text" id="sq-q<?= $i ?>-custom" name="sec_q<?= $i ?>_custom" class="<?= $isCustom ? '' : 'is-hidden' ?>" value="<?= $isCustom ? e($curQ) : '' ?>" placeholder="Type your custom security question"<?= $isCustom ? ' required' : '' ?>>
                 </div>
                 <div class="admin-field">
                     <label for="sq-a<?= $i ?>">New Answer <?= $i ?></label>
