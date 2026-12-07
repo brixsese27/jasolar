@@ -165,7 +165,7 @@ $aboutOfficial = $companyContent['about_official'] ?? [];
                         <span class="eyebrow">Why Choose JASOLAR</span>
                         <h2 id="value-heading"><?= e((string) ($aboutOfficial['heading'] ?? 'Powering Bicol with Clean, Reliable Energy')) ?></h2>
                         <p class="section-lead"><?= e((string) ($siteCompany['short_description'] ?? '')) ?></p>
-                        <p><?= e((string) ($aboutOfficial['accountability_lead'] ?? '')) ?></p>
+                        <p><?= e(rtrim((string) ($aboutOfficial['accountability_lead'] ?? ''), ': ') . '.') ?></p>
                         <div class="value-badge-plaque">
                             <strong class="value-badge-plaque__year">Est. 2018</strong>
                             <span class="value-badge-plaque__text">PRC &amp; PEE Licensed Engineers &amp;<br>TESDA-Certified Installers</span>

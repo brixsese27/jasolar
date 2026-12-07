@@ -53,10 +53,9 @@ require APP_PATH . '/includes/header.php';
                         <figcaption class="about-model-caption">Illustrative JASOLAR corporate brand photography.</figcaption>
                     </figure>
                     <div class="solution-feature__body">
-                        <span class="eyebrow"><?= e((string) ($aboutOfficial['established_label'] ?? 'Established in 2018')) ?></span>
+                        <span class="eyebrow">Company Profile</span>
                         <h2 id="company-profile-heading" class="about-subhead">Local Expertise. Professional Engineering.</h2>
                         <p><?= e((string) ($aboutOfficial['intro'] ?? '')) ?></p>
-                        <p><?= e((string) ($aboutOfficial['accountability_lead'] ?? '')) ?></p>
                         <div class="value-badge-plaque">
                             <strong class="value-badge-plaque__year">Est. 2018</strong>
                             <span class="value-badge-plaque__text">PRC &amp; PEE Licensed Engineers &amp;<br>TESDA-Certified Installers</span>
