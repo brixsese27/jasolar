@@ -4,10 +4,22 @@ ServerSignature Off
 <IfModule mod_rewrite.c>
     RewriteEngine On
 
+    # Allow cPanel AutoSSL / Let's Encrypt / Sectigo DCV verification files directly under public_html/.well-known/
+    RewriteRule ^\.well-known/ - [L]
+
     RewriteRule ^(app|database|scripts|tests|docs|reference-assets|node_modules|dist|test-results|playwright-report)(/|$) - [F,L,NC]
     RewriteRule ^(\.git|\.gitignore|package\.json|package-lock\.json|README\.md|public/router\.php|router\.php)(/|$) - [F,L,NC]
 
+    RewriteCond %{HTTP_HOST} ^www\.jasolarph\.com$ [NC]
+    RewriteRule ^(.*)$ https://jasolarph.com/$1 [R=301,L]
+
+    RewriteCond %{HTTP_HOST} ^jasolarph\.com$ [NC]
+    RewriteCond %{HTTPS} !=on
+    RewriteCond %{HTTP:X-Forwarded-Proto} !https [NC]
+    RewriteRule ^(.*)$ https://jasolarph.com/$1 [R=301,L]
+
     RewriteRule ^$ public/index.php [L]
+    RewriteCond %{REQUEST_URI} !^/\.well-known/
     RewriteCond %{REQUEST_URI} !^/public/
     RewriteRule ^(.*)$ public/$1 [L]
 </IfModule>
