@@ -80,6 +80,9 @@ if ($routePath === '/sitemap.xml') {
     jasolar_send_security_headers($site, false);
     header('Content-Type: application/xml; charset=utf-8');
     $publicRoutes = ['/', '/about', '/services', '/packages', '/projects', '/testimonials', '/contact', '/request-quote', '/privacy-policy'];
+    if (function_exists('cms_is_hiring_live') && cms_is_hiring_live()) {
+        $publicRoutes[] = '/careers';
+    }
     $lastMod = gmdate('Y-m-d');
     echo '<?xml version="1.0" encoding="UTF-8"?>' . "\n";
     echo '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">' . "\n";
@@ -109,6 +112,13 @@ if ($routePath === '/llms-full.txt') {
     exit;
 }
 
+if ($routePath === '/admin' || str_starts_with($routePath, '/admin/')) {
+    jasolar_send_security_headers($site, true);
+    header('X-Robots-Tag: noindex, nofollow, noarchive');
+    require APP_PATH . '/admin/router.php';
+    exit;
+}
+
 $routes = [
     '/' => 'home',
     '/about' => 'about',
@@ -116,6 +126,7 @@ $routes = [
     '/packages' => 'packages',
     '/projects' => 'projects',
     '/testimonials' => 'testimonials',
+    '/careers' => 'careers',
     '/contact' => 'contact',
     '/request-quote' => 'request-quote',
     '/privacy-policy' => 'privacy-policy',

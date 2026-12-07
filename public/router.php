@@ -6,7 +6,8 @@ $uriPath = (string) (parse_url((string) ($_SERVER['REQUEST_URI'] ?? '/'), PHP_UR
 if (
     str_contains($uriPath, '..')
     || preg_match('#(^|/)\.#', $uriPath) === 1
-    || preg_match('#^/(app|scripts|tests|docs|reference-assets|node_modules|dist)(/|$)#i', $uriPath) === 1
+    || preg_match('#^/(app|database|scripts|tests|docs|reference-assets|node_modules|dist)(/|$)#i', $uriPath) === 1
+    || preg_match('#^/uploads/.*\.(php|phtml|phar)$#i', $uriPath) === 1
     || $uriPath === '/router.php'
 ) {
     http_response_code(403);

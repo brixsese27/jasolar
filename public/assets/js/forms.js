@@ -186,7 +186,9 @@
     }
     data._subject = form.dataset.formSubject || 'New Website Inquiry — JASOLAR';
     data._template = 'table';
-    data.form_type = formType === 'quote' ? 'Solar Quotation Request' : 'Direct Website Inquiry';
+    data.form_type = formType === 'quote'
+      ? 'Solar Quotation Request'
+      : (formType === 'careers' ? 'Career Application' : 'Direct Website Inquiry');
     data.source_page = form.dataset.sourcePage || window.location.pathname;
     data.submitted_at = new Date().toISOString();
 

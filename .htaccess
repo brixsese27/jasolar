@@ -4,7 +4,7 @@ ServerSignature Off
 <IfModule mod_rewrite.c>
     RewriteEngine On
 
-    RewriteRule ^(app|scripts|tests|docs|reference-assets|node_modules|dist|test-results|playwright-report)(/|$) - [F,L,NC]
+    RewriteRule ^(app|database|scripts|tests|docs|reference-assets|node_modules|dist|test-results|playwright-report)(/|$) - [F,L,NC]
     RewriteRule ^(\.git|\.gitignore|package\.json|package-lock\.json|README\.md|public/router\.php|router\.php)(/|$) - [F,L,NC]
 
     RewriteRule ^$ public/index.php [L]

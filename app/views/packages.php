@@ -9,6 +9,7 @@ $customEpc = $packagesContent['custom_epc'] ?? [];
 $inclusions = $packagesContent['inclusions'] ?? [];
 $faqItems = $packagesContent['faq'] ?? [];
 $disclaimer = (string) ($packagesContent['disclaimer'] ?? '');
+$showPricing = !empty(site_config('features.show_pricing', false));
 
 $extraSchemas = [build_packages_catalog_schema($packagesContent)];
 $pkgFaqSchema = build_faq_schema($faqItems);
@@ -72,7 +73,11 @@ require APP_PATH . '/includes/header.php';
                         <span class="eyebrow">Grid + Battery Backup</span>
                         <h2 id="hybrid-heading"><?= e((string) ($hybrid['title'] ?? 'Hybrid Solar Packages — Grid + Battery Backup')) ?></h2>
                         <p class="section-lead"><?= e((string) ($hybrid['lead'] ?? '')) ?></p>
+<?php if ($showPricing): ?>
+                        <p class="pkg-consult-note"><strong>Indicative Turnkey Pricing:</strong> Displayed package rates are standard turnkey estimates subject to confirmation after our free on-site load audit and roof inspection.</p>
+<?php else: ?>
                         <p class="pkg-consult-note"><strong>Consultation-Based Pricing:</strong> Monthly figures below show each tier&rsquo;s <em>Ideal Monthly Electricity Bill</em> for sizing guidance, not a fixed package selling price. Upfront turnkey pricing is issued after site inspection.</p>
+<?php endif; ?>
                     </div>
                     <figure class="pkg-intro-media" data-animate="media-reveal">
                         <div class="pkg-intro-media__frame">
@@ -117,6 +122,8 @@ require APP_PATH . '/includes/header.php';
 <?php
     $isPopular = !empty($pkg['popular']);
     $pkgSlug = (string) $pkg['slug'];
+    $pkgPrice = trim((string) ($pkg['price_display'] ?? ''));
+    $pkgPromo = trim((string) ($pkg['promo_label'] ?? ''));
     $billTier = str_contains($pkgSlug, '3-7kw') ? 'tier-3-7kw'
         : (str_contains($pkgSlug, '6kw') ? 'tier-6kw'
         : (str_contains($pkgSlug, '8kw') ? 'tier-8kw' : 'tier-10kw'));
@@ -125,8 +132,13 @@ require APP_PATH . '/includes/header.php';
                                 <td class="pkg-cell pkg-cell--name" data-label="Package">
                                     <div class="pkg-name-wrap">
                                         <strong class="pkg-title"><?= e((string) $pkg['name']) ?></strong>
-<?php if ($isPopular): ?>
+<?php if ($pkgPromo !== ''): ?>
+                                        <span class="badge badge--popular"><?= e($pkgPromo) ?></span>
+<?php elseif ($isPopular): ?>
                                         <span class="badge badge--popular">Most Popular</span>
+<?php endif; ?>
+<?php if ($showPricing && $pkgPrice !== ''): ?>
+                                        <span class="pkg-price-pill tabular-nums"><?= e($pkgPrice) ?></span>
 <?php endif; ?>
                                     </div>
                                 </td>
@@ -196,13 +208,23 @@ require APP_PATH . '/includes/header.php';
 <?php foreach ($gridTie['items'] ?? [] as $pkg): ?>
 <?php
     $pkgSlug = (string) $pkg['slug'];
+    $pkgPrice = trim((string) ($pkg['price_display'] ?? ''));
+    $pkgPromo = trim((string) ($pkg['promo_label'] ?? ''));
     $billTier = str_contains($pkgSlug, '3-7kw') ? 'tier-3-7kw'
         : (str_contains($pkgSlug, '6kw') ? 'tier-6kw'
         : (str_contains($pkgSlug, '8kw') ? 'tier-8kw' : 'tier-10kw'));
 ?>
                             <tr class="pkg-row" data-bill-tier="<?= e($billTier) ?>">
                                 <td class="pkg-cell pkg-cell--name" data-label="Package">
-                                    <strong class="pkg-title"><?= e((string) $pkg['name']) ?></strong>
+                                    <div class="pkg-name-wrap">
+                                        <strong class="pkg-title"><?= e((string) $pkg['name']) ?></strong>
+<?php if ($pkgPromo !== ''): ?>
+                                        <span class="badge badge--popular"><?= e($pkgPromo) ?></span>
+<?php endif; ?>
+<?php if ($showPricing && $pkgPrice !== ''): ?>
+                                        <span class="pkg-price-pill tabular-nums"><?= e($pkgPrice) ?></span>
+<?php endif; ?>
+                                    </div>
                                 </td>
                                 <td class="pkg-cell pkg-cell--bill tabular-nums" data-label="Ideal Monthly Bill">
                                     <span class="pkg-bill-val"><?= e((string) $pkg['ideal_bill']) ?></span>
@@ -241,7 +263,7 @@ require APP_PATH . '/includes/header.php';
 <?php $isReversed = ($idx % 2 === 1); ?>
                     <article class="solution-feature<?= $isReversed ? ' solution-feature--reversed' : '' ?>" data-animate="reveal">
                         <div class="solution-feature__media" data-animate="media-reveal">
-                            <?= render_picture((string) $epc['image_key'], (string) $epc['image_alt'], [
+                            <?= render_media_image((string) ($epc['image_key'] ?? 'commercial-solar'), (string) ($epc['image_path'] ?? ''), (string) $epc['image_alt'], [
                                 'sizes' => '(max-width: 959px) 100vw, 620px',
                                 'img_class' => 'media-cover',
                             ]) ?>
@@ -249,6 +271,9 @@ require APP_PATH . '/includes/header.php';
                         </div>
                         <div class="solution-feature__body">
                             <span class="badge badge--on-dark"><?= e((string) $epc['capacity_range']) ?></span>
+<?php if ($showPricing && !empty($epc['price_display'])): ?>
+                            <span class="pkg-price-pill pkg-price-pill--dark tabular-nums"><?= e((string) $epc['price_display']) ?></span>
+<?php endif; ?>
                             <h3 class="solution-feature__title"><?= e((string) $epc['title']) ?></h3>
                             <p class="section-lead"><?= e((string) $epc['description']) ?></p>
                             <p class="solution-feature__desc"><?= e((string) $epc['detail']) ?></p>

@@ -36,6 +36,9 @@ $sourcePath = $pageMeta['path'] ?? '/contact';
     >
         <input type="hidden" name="_subject" value="<?= e($formConfig['subject']) ?>">
         <input type="hidden" name="_template" value="table">
+<?php if (!empty($formConfig['cc_emails'])): ?>
+        <input type="hidden" name="_cc" value="<?= e((string) $formConfig['cc_emails']) ?>">
+<?php endif; ?>
         <div class="form-field--full">
             <div class="form-status is-hidden" id="contact-form-status" role="status" aria-live="polite" tabindex="-1"></div>
         </div>

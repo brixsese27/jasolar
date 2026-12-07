@@ -130,11 +130,15 @@ function asset_url(string $relativePath): string
 function load_content(string $name): array
 {
     static $cache = [];
+    if (!empty($GLOBALS['jasolar_cms_cache_bust'])) {
+        $cache = [];
+        $GLOBALS['jasolar_cms_cache_bust'] = false;
+    }
     if (isset($cache[$name])) {
         return $cache[$name];
     }
 
-    $allowed = ['company', 'services', 'packages', 'projects', 'faq', 'testimonials'];
+    $allowed = ['company', 'services', 'packages', 'projects', 'faq', 'testimonials', 'team', 'careers'];
     if (!in_array($name, $allowed, true)) {
         return [];
     }
@@ -145,7 +149,21 @@ function load_content(string $name): array
     }
 
     $data = require $path;
-    $cache[$name] = is_array($data) ? $data : [];
+    $resolved = is_array($data) ? $data : [];
+
+    if (function_exists('db_connect')) {
+        $resolved = match ($name) {
+            'projects' => cms_load_projects($resolved),
+            'packages' => cms_load_packages($resolved),
+            'testimonials' => cms_load_testimonials($resolved),
+            'faq' => cms_load_home_faqs($resolved),
+            'team' => cms_load_team($resolved),
+            'careers' => cms_load_careers($resolved),
+            default => $resolved,
+        };
+    }
+
+    $cache[$name] = $resolved;
     return $cache[$name];
 }
 
@@ -211,6 +229,34 @@ function render_picture(string $key, string $alt, array $options = []): string
     return $html;
 }
 
+function render_media_image(string $key, ?string $uploadedPath, string $alt, array $options = []): string
+{
+    $cleanPath = ltrim(trim((string) $uploadedPath), '/');
+    if ($cleanPath !== '' && str_starts_with($cleanPath, 'uploads/')) {
+        $class = trim((string) ($options['class'] ?? ''));
+        $imgClass = trim((string) ($options['img_class'] ?? 'media-cover'));
+        $priority = !empty($options['priority']);
+        $loading = $priority ? 'eager' : (string) ($options['loading'] ?? 'lazy');
+        $decoding = $priority ? 'sync' : 'async';
+        $pictureAttr = $class !== '' ? ' class="' . e($class) . '"' : '';
+        $imgAttrs = [
+            'src="' . e(asset_url($cleanPath)) . '"',
+            'alt="' . e($alt) . '"',
+            'loading="' . e($loading) . '"',
+            'decoding="' . e($decoding) . '"',
+        ];
+        if ($priority) {
+            $imgAttrs[] = 'fetchpriority="high"';
+        }
+        if ($imgClass !== '') {
+            $imgAttrs[] = 'class="' . e($imgClass) . '"';
+        }
+        return '<picture' . $pictureAttr . '><img ' . implode(' ', $imgAttrs) . '></picture>';
+    }
+
+    return render_picture($key, $alt, $options);
+}
+
 function resolve_allowed_package(?string $rawPackage, ?string $legacyService = null): string
 {
     $packagesData = load_content('packages');
@@ -254,6 +300,15 @@ function get_form_config(string $formType): array
 
     $token = trim((string) ($fs['endpoint_token'] ?? ''));
     $email = trim((string) ($fs['inquiry_email'] ?? ''));
+    if ($formType === 'careers') {
+        $careersEmail = trim((string) site_config('careers.application_email', ''));
+        if ($careersEmail !== '' && filter_var($careersEmail, FILTER_VALIDATE_EMAIL) !== false) {
+            $email = $careersEmail;
+            $token = '';
+        }
+        $subject = 'New Career Application — JASOLAR';
+    }
+    $ccEmails = trim((string) ($fs['cc_emails'] ?? ''));
     $activated = !empty($fs['activated']);
 
     if ($override === 'active-test') {
@@ -297,6 +352,7 @@ function get_form_config(string $formType): array
         'endpoint' => $endpoint,
         'action' => $action,
         'subject' => $subject,
+        'cc_emails' => $ccEmails,
         'timeout_ms' => $timeoutMs,
     ];
 }

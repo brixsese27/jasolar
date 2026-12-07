@@ -55,6 +55,21 @@ $_hdrHeroManifest = $preloadHero ? media_info((string) ($heroPreloadKey ?? 'hero
 </head>
 <body data-env="<?= e(site_config('environment', 'production')) ?>" data-analytics-enabled="<?= $_hdrAnalyticsEnabled ? 'true' : 'false' ?>" data-ga-id="<?= $_hdrAnalyticsEnabled ? e((string) $_hdrAnalytics['measurement_id']) : '' ?>" data-analytics-consent="<?= !empty($_hdrAnalytics['require_consent']) ? 'required' : 'granted' ?>">
     <a class="skip-link" href="#main-content">Skip to main content</a>
+<?php
+$_hdrPromo = $_hdrSite['promo_banner'] ?? [];
+if (!empty($_hdrPromo['enabled']) && trim((string) ($_hdrPromo['text'] ?? '')) !== ''):
+    $_hdrPromoHref = trim((string) ($_hdrPromo['cta_href'] ?? '/request-quote'));
+    $_hdrPromoUrl = str_starts_with($_hdrPromoHref, 'https://') ? $_hdrPromoHref : url($_hdrPromoHref);
+?>
+    <div class="site-promo-banner" role="region" aria-label="Announcement">
+        <div class="container site-promo-banner__inner">
+            <span class="site-promo-banner__text"><?= e((string) $_hdrPromo['text']) ?></span>
+<?php if (trim((string) ($_hdrPromo['cta_label'] ?? '')) !== ''): ?>
+            <a class="site-promo-banner__cta" href="<?= e($_hdrPromoUrl) ?>"><?= e((string) $_hdrPromo['cta_label']) ?> &rarr;</a>
+<?php endif; ?>
+        </div>
+    </div>
+<?php endif; ?>
 
     <div class="site-utility-bar">
         <div class="container site-utility-bar__inner">

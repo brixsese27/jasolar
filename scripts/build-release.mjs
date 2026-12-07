@@ -10,6 +10,8 @@ const releaseDir = path.join(root, 'dist', 'jasolar-release');
 const EXCLUDED_FILES = new Set([
   'router.php',
   'environment.local.php',
+  'database.local.php',
+  'storage',
 ]);
 
 function copyFiltered(srcDir, destDir) {
@@ -24,6 +26,10 @@ function copyFiltered(srcDir, destDir) {
     const destPath = path.join(destDir, entry.name);
 
     if (entry.isDirectory()) {
+      if (entry.name === 'uploads') {
+        fs.mkdirSync(destPath, { recursive: true });
+        continue;
+      }
       copyFiltered(srcPath, destPath);
     } else if (entry.isFile()) {
       fs.copyFileSync(srcPath, destPath);
@@ -37,6 +43,11 @@ if (fs.existsSync(releaseDir)) {
 
 copyFiltered(path.join(root, 'app'), path.join(releaseDir, 'app'));
 copyFiltered(path.join(root, 'public'), path.join(releaseDir, 'public'));
+if (fs.existsSync(path.join(root, 'database'))) {
+  copyFiltered(path.join(root, 'database'), path.join(releaseDir, 'database'));
+}
+fs.mkdirSync(path.join(releaseDir, 'app', 'storage'), { recursive: true });
+fs.mkdirSync(path.join(releaseDir, 'public', 'uploads'), { recursive: true });
 
 const rootHtaccess = path.join(root, '.htaccess');
 if (fs.existsSync(rootHtaccess)) {

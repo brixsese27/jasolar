@@ -10,8 +10,10 @@ $faqItems = load_content('faq');
 $siteCompany = site_config('company', []);
 $activeServices = array_values(array_filter($servicesData['items'] ?? [], static fn(array $s): bool => !empty($s['enabled'])));
 $verifiedProjects = $projectsData['verified'] ?? [];
+$featuredVerified = array_values(array_filter($verifiedProjects, static fn(array $p): bool => !empty($p['featured'])));
+$homeVerifiedProjects = array_slice(!empty($featuredVerified) ? $featuredVerified : $verifiedProjects, 0, 3);
 $showPreviewProjects = !empty(site_config('features.show_preview_projects')) && empty($verifiedProjects) && is_preview();
-$displayProjects = !empty($verifiedProjects) ? $verifiedProjects : ($showPreviewProjects ? ($projectsData['preview_samples'] ?? []) : []);
+$displayProjects = !empty($homeVerifiedProjects) ? $homeVerifiedProjects : ($showPreviewProjects ? ($projectsData['preview_samples'] ?? []) : []);
 
 $heroVideo = site_config('media.hero_video', []);
 $heroPosterKey = (string) ($heroVideo['poster_key'] ?? ($companyContent['hero']['image_key'] ?? 'hero-solar-drone'));
@@ -466,7 +468,7 @@ $aboutOfficial = $companyContent['about_official'] ?? [];
                         <div class="project-case__gallery">
                             <div class="project-case__stage">
                                 <a class="project-lightbox-trigger project-case__stage-trigger" href="<?= e($projUrl) ?>" aria-label="Inspect full <?= $totalPhotos ?>-photo gallery for <?= e($projTitle) ?>">
-                                    <?= render_picture((string) ($primaryPhoto['image_key'] ?? $proj['image_key']), (string) ($primaryPhoto['alt'] ?? $proj['image_alt']), [
+                                    <?= render_media_image((string) ($primaryPhoto['image_key'] ?? $proj['image_key'] ?? ''), (string) ($primaryPhoto['image_path'] ?? $proj['image_path'] ?? ''), (string) ($primaryPhoto['alt'] ?? $proj['image_alt']), [
                                         'loading' => 'eager',
                                         'sizes' => '(max-width: 1023px) 100vw, 720px',
                                         'img_class' => 'media-cover',
@@ -485,7 +487,7 @@ $aboutOfficial = $companyContent['about_official'] ?? [];
                             <div class="project-case__thumbs">
 <?php foreach ($secondaryPhotos as $photo): ?>
                                 <a class="project-thumb" href="<?= e($projUrl) ?>" aria-label="View <?= e((string) ($photo['label'] ?? 'project photo')) ?> in the <?= e($projTitle) ?> gallery">
-                                    <?= render_picture((string) ($photo['image_key'] ?? ''), (string) ($photo['alt'] ?? $projTitle), [
+                                    <?= render_media_image((string) ($photo['image_key'] ?? ''), (string) ($photo['image_path'] ?? ''), (string) ($photo['alt'] ?? $projTitle), [
                                         'loading' => 'eager',
                                         'sizes' => '(max-width: 559px) 48vw, (max-width: 1023px) 24vw, 190px',
                                         'img_class' => 'media-cover',
@@ -546,7 +548,7 @@ $aboutOfficial = $companyContent['about_official'] ?? [];
 <?php elseif (($proj['layout'] ?? 'wide') === 'panoramic'): ?>
                     <article class="project-panoramic">
                         <div class="project-panoramic__media">
-                            <?= render_picture((string) $proj['image_key'], (string) $proj['image_alt'], [
+                            <?= render_media_image((string) ($proj['image_key'] ?? ''), (string) ($proj['image_path'] ?? ''), (string) $proj['image_alt'], [
                                 'loading' => 'eager',
                                 'sizes' => '(max-width: 767px) 100vw, 1280px',
                                 'img_class' => 'media-cover',
@@ -561,6 +563,14 @@ $aboutOfficial = $companyContent['about_official'] ?? [];
                                     <span><?= e((string) $proj['category']) ?></span>
                                     <span>&bull;</span>
                                     <span><?= e((string) $proj['project_type']) ?></span>
+<?php if (!empty($proj['capacity'])): ?>
+                                    <span>&bull;</span>
+                                    <span><?= e((string) $proj['capacity']) ?></span>
+<?php endif; ?>
+<?php if (!empty($proj['location']) && empty($proj['is_illustrative'])): ?>
+                                    <span>&bull;</span>
+                                    <span><?= e((string) $proj['location']) ?></span>
+<?php endif; ?>
                                 </div>
                                 <h3 class="project-card__title"><?= e((string) $proj['title']) ?></h3>
                                 <p class="project-card__desc"><?= e((string) $proj['description']) ?></p>
@@ -576,7 +586,7 @@ $aboutOfficial = $companyContent['about_official'] ?? [];
 <?php else: ?>
                     <article class="project-wide-row">
                         <div class="project-wide-row__media">
-                            <?= render_picture((string) $proj['image_key'], (string) $proj['image_alt'], [
+                            <?= render_media_image((string) ($proj['image_key'] ?? ''), (string) ($proj['image_path'] ?? ''), (string) $proj['image_alt'], [
                                 'loading' => 'eager',
                                 'sizes' => '(max-width: 899px) 100vw, 620px',
                                 'img_class' => 'media-cover',
@@ -590,6 +600,14 @@ $aboutOfficial = $companyContent['about_official'] ?? [];
                                 <span><?= e((string) $proj['category']) ?></span>
                                 <span>&bull;</span>
                                 <span><?= e((string) $proj['project_type']) ?></span>
+<?php if (!empty($proj['capacity'])): ?>
+                                <span>&bull;</span>
+                                <span><?= e((string) $proj['capacity']) ?></span>
+<?php endif; ?>
+<?php if (!empty($proj['location']) && empty($proj['is_illustrative'])): ?>
+                                <span>&bull;</span>
+                                <span><?= e((string) $proj['location']) ?></span>
+<?php endif; ?>
                             </div>
                             <h3 class="project-card__title"><?= e((string) $proj['title']) ?></h3>
                             <p class="project-card__desc"><?= e((string) $proj['description']) ?></p>

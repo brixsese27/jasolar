@@ -67,6 +67,13 @@ function seo_route_defaults(string $routeKey): array
             'crumb' => 'Privacy Policy',
             'indexable' => true,
         ],
+        'careers' => [
+            'path' => '/careers',
+            'title' => 'Careers & Hiring in Naga City | JASOLAR',
+            'description' => 'Explore solar engineering, TESDA-certified installer, and technical career openings with JASOLAR in Naga City and Camarines Sur.',
+            'crumb' => 'Careers',
+            'indexable' => true,
+        ],
         '404' => [
             'path' => '/404',
             'title' => 'Page Not Found | JASOLAR',
@@ -346,6 +353,49 @@ function build_packages_catalog_schema(array $packagesContent): array
             'itemListElement' => $catalogItems,
         ],
     ];
+}
+
+function build_careers_schemas(array $jobs): array
+{
+    $orgId = absolute_url('/') . '#organization';
+    $schemas = [];
+    foreach ($jobs as $job) {
+        $title = trim((string) ($job['title'] ?? ''));
+        if ($title === '') {
+            continue;
+        }
+        $empType = strtoupper(str_replace([' ', '-'], '_', (string) ($job['employment_type'] ?? 'FULL_TIME')));
+        $datePosted = substr((string) ($job['created_at'] ?? gmdate('Y-m-d')), 0, 10);
+        $descParts = array_filter([
+            trim((string) ($job['summary'] ?? '')),
+            trim((string) ($job['qualifications'] ?? '')),
+            trim((string) ($job['responsibilities'] ?? '')),
+        ]);
+        $schemas[] = [
+            '@context' => 'https://schema.org',
+            '@type' => 'JobPosting',
+            'title' => $title,
+            'description' => implode("\n\n", $descParts),
+            'datePosted' => $datePosted,
+            'employmentType' => $empType,
+            'hiringOrganization' => [
+                '@type' => 'Organization',
+                '@id' => $orgId,
+                'name' => (string) site_config('company.name', 'JASOLAR'),
+                'sameAs' => absolute_url('/'),
+            ],
+            'jobLocation' => [
+                '@type' => 'Place',
+                'address' => [
+                    '@type' => 'PostalAddress',
+                    'addressLocality' => (string) ($job['location'] ?? 'Naga City, Camarines Sur'),
+                    'addressRegion' => 'Camarines Sur',
+                    'addressCountry' => 'PH',
+                ],
+            ],
+        ];
+    }
+    return $schemas;
 }
 
 function render_seo_head(array $pageMeta, array $extraSchemas = []): string

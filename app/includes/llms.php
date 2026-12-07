@@ -17,6 +17,9 @@ function render_llms_txt(array $site): string
         ['/request-quote', 'Get a Quote', 'Request a free on-site load audit, roof inspection, and upfront solar quotation.'],
         ['/privacy-policy', 'Privacy Policy', 'How JASOLAR handles inquiry data in line with Philippine privacy principles.'],
     ];
+    if (function_exists('cms_is_hiring_live') && cms_is_hiring_live()) {
+        $pages[] = ['/careers', 'Careers & Hiring', 'Open positions for PRC/PEE electrical engineers, TESDA-certified solar installers, and technical staff.'];
+    }
 
     $lines = [
         '# ' . (string) ($company['name'] ?? 'JASOLAR'),

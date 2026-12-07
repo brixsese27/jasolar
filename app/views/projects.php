@@ -79,9 +79,10 @@ require APP_PATH . '/includes/header.php';
     $totalPhotos = count($projGallery);
 
     $primaryKey = (string) ($primaryPhoto['image_key'] ?? $proj['image_key'] ?? '');
-    $primaryInfo = media_info($primaryKey);
-    $primaryFullUrl = $primaryInfo !== null ? asset_url((string) $primaryInfo['src']) : '';
-    $primaryThumbUrl = ($primaryInfo !== null && !empty($primaryInfo['variants']))
+    $primaryPath = trim((string) ($primaryPhoto['image_path'] ?? $proj['image_path'] ?? ''));
+    $primaryInfo = $primaryPath === '' ? media_info($primaryKey) : null;
+    $primaryFullUrl = $primaryPath !== '' ? asset_url($primaryPath) : ($primaryInfo !== null ? asset_url((string) $primaryInfo['src']) : '');
+    $primaryThumbUrl = ($primaryPath === '' && $primaryInfo !== null && !empty($primaryInfo['variants']))
         ? asset_url((string) reset($primaryInfo['variants']))
         : $primaryFullUrl;
     $primaryAlt = (string) ($primaryPhoto['alt'] ?? $proj['image_alt'] ?? $projTitle);
@@ -109,7 +110,7 @@ require APP_PATH . '/includes/header.php';
                                     data-lightbox-meta="<?= e($primaryMeta) ?>"
                                     aria-label="Open full-size photo 1 of <?= $totalPhotos ?>: <?= e($primaryLabel . ' — ' . $projTitle) ?>"
                                 >
-                                    <?= render_picture($primaryKey, $primaryAlt, [
+                                    <?= render_media_image($primaryKey, $primaryPath, $primaryAlt, [
                                         'priority' => $projIdx === 0,
                                         'sizes' => '(max-width: 1023px) 100vw, 720px',
                                         'img_class' => 'media-cover',
@@ -131,9 +132,10 @@ require APP_PATH . '/includes/header.php';
 <?php
     $photoNum = $sIdx + 2;
     $pKey = (string) ($photo['image_key'] ?? '');
-    $pInfo = media_info($pKey);
-    $pFullUrl = $pInfo !== null ? asset_url((string) $pInfo['src']) : '';
-    $pThumbUrl = ($pInfo !== null && !empty($pInfo['variants']))
+    $pPath = trim((string) ($photo['image_path'] ?? ''));
+    $pInfo = $pPath === '' ? media_info($pKey) : null;
+    $pFullUrl = $pPath !== '' ? asset_url($pPath) : ($pInfo !== null ? asset_url((string) $pInfo['src']) : '');
+    $pThumbUrl = ($pPath === '' && $pInfo !== null && !empty($pInfo['variants']))
         ? asset_url((string) reset($pInfo['variants']))
         : $pFullUrl;
     $pAlt = (string) ($photo['alt'] ?? $projTitle);
@@ -154,7 +156,7 @@ require APP_PATH . '/includes/header.php';
                                     data-lightbox-meta="<?= e($pMeta) ?>"
                                     aria-label="Open photo <?= $photoNum ?> of <?= $totalPhotos ?>: <?= e($pLabel) ?>"
                                 >
-                                    <?= render_picture($pKey, $pAlt, [
+                                    <?= render_media_image($pKey, $pPath, $pAlt, [
                                         'loading' => $projIdx === 0 ? 'eager' : 'lazy',
                                         'sizes' => '(max-width: 559px) 48vw, (max-width: 1023px) 24vw, 190px',
                                         'img_class' => 'media-cover',
@@ -230,9 +232,10 @@ require APP_PATH . '/includes/header.php';
                     </article>
 <?php else: ?>
 <?php
-    $info = media_info((string) $proj['image_key']);
-    $fullImgUrl = $info !== null ? asset_url((string) $info['src']) : '';
-    $thumbImgUrl = ($info !== null && !empty($info['variants'])) ? asset_url((string) reset($info['variants'])) : $fullImgUrl;
+    $uploadedPath = trim((string) ($proj['image_path'] ?? ''));
+    $info = $uploadedPath === '' ? media_info((string) ($proj['image_key'] ?? '')) : null;
+    $fullImgUrl = $uploadedPath !== '' ? asset_url($uploadedPath) : ($info !== null ? asset_url((string) $info['src']) : '');
+    $thumbImgUrl = ($uploadedPath === '' && $info !== null && !empty($info['variants'])) ? asset_url((string) reset($info['variants'])) : $fullImgUrl;
 ?>
 <?php if (($proj['layout'] ?? 'wide') === 'panoramic'): ?>
                     <article class="project-panoramic" id="<?= e($projId) ?>" data-project-item data-category="<?= e(strtolower($projCategory)) ?>" data-animate="reveal">
@@ -248,14 +251,14 @@ require APP_PATH . '/includes/header.php';
                                 data-lightbox-meta="<?= e(($isIllustrative ? 'Illustrative Layout Preview — Not an Actual Installation' : $projLocation)) ?>"
                                 aria-label="Open larger preview of <?= e($projTitle) ?>"
                             >
-                                <?= render_picture((string) $proj['image_key'], (string) $proj['image_alt'], [
+                                <?= render_media_image((string) ($proj['image_key'] ?? ''), $uploadedPath, (string) $proj['image_alt'], [
                                     'priority' => $projIdx === 0,
                                     'sizes' => '(max-width: 767px) 100vw, 1280px',
                                     'img_class' => 'media-cover',
                                 ]) ?>
                                 <span class="project-lightbox-hint" aria-hidden="true">
                                     <?= icon('maximize-2') ?>
-                                    <span>Inspect Preview</span>
+                                    <span>Inspect Photo</span>
                                 </span>
                             </button>
                         </div>
@@ -276,6 +279,9 @@ require APP_PATH . '/includes/header.php';
 <?php endif; ?>
 <?php if (!empty($proj['capacity'])): ?>
                                     <span>&bull; <?= e((string) $proj['capacity']) ?></span>
+<?php endif; ?>
+<?php if (!empty($proj['completion_date'])): ?>
+                                    <span>&bull; <?= e((string) $proj['completion_date']) ?></span>
 <?php endif; ?>
                                 </div>
                                 <h3 class="project-card__title"><?= e($projTitle) ?></h3>
@@ -303,13 +309,13 @@ require APP_PATH . '/includes/header.php';
                                 data-lightbox-meta="<?= e(($isIllustrative ? 'Illustrative Layout Preview — Not an Actual Installation' : $projLocation)) ?>"
                                 aria-label="Open larger preview of <?= e($projTitle) ?>"
                             >
-                                <?= render_picture((string) $proj['image_key'], (string) $proj['image_alt'], [
+                                <?= render_media_image((string) ($proj['image_key'] ?? ''), $uploadedPath, (string) $proj['image_alt'], [
                                     'sizes' => '(max-width: 899px) 100vw, 620px',
                                     'img_class' => 'media-cover',
                                 ]) ?>
                                 <span class="project-lightbox-hint" aria-hidden="true">
                                     <?= icon('maximize-2') ?>
-                                    <span>Inspect Preview</span>
+                                    <span>Inspect Photo</span>
                                 </span>
                             </button>
                         </div>
@@ -326,6 +332,12 @@ require APP_PATH . '/includes/header.php';
 <?php endif; ?>
 <?php if ($projLocation !== ''): ?>
                                 <span>&bull; <?= e($projLocation) ?></span>
+<?php endif; ?>
+<?php if (!empty($proj['capacity'])): ?>
+                                <span>&bull; <?= e((string) $proj['capacity']) ?></span>
+<?php endif; ?>
+<?php if (!empty($proj['completion_date'])): ?>
+                                <span>&bull; <?= e((string) $proj['completion_date']) ?></span>
 <?php endif; ?>
                             </div>
                             <h3 class="project-card__title"><?= e($projTitle) ?></h3>

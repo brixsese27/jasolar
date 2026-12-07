@@ -6,6 +6,10 @@ blob-report/
 .lighthouseci/
 reference-assets/
 app/config/environment.local.php
+app/config/database.local.php
+app/storage/
+public/uploads/*
+!public/uploads/.gitkeep
 *.log
 .DS_Store
 Thumbs.db

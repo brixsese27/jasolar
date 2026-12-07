@@ -144,7 +144,77 @@ $credentialSectionOptions = [
     'surface' => 'ivory',
 ];
 require APP_PATH . '/includes/credentials-section.php';
+
+$teamData = load_content('team');
+$teamMembers = $teamData['members'] ?? [];
+$teamGroups = $teamData['groups'] ?? [];
+if (!empty($teamMembers)):
 ?>
+        <section id="about-team" class="section section--ocean team-section" aria-labelledby="about-team-heading">
+            <div class="container">
+                <div class="section-header" data-animate="reveal">
+                    <span class="eyebrow eyebrow--light"><?= e((string) ($teamData['eyebrow'] ?? 'OUR PEOPLE · LICENSED & CERTIFIED')) ?></span>
+                    <h2 id="about-team-heading"><?= e((string) ($teamData['title'] ?? 'Meet Our Engineering & Installation Team')) ?></h2>
+                    <p class="section-lead"><?= e((string) ($teamData['lead'] ?? '')) ?></p>
+                </div>
+
+                <div class="team-grid" data-animate="stagger-group">
+<?php foreach ($teamMembers as $member): ?>
+<?php $groupLabel = (string) ($teamGroups[$member['team_group']] ?? 'JASOLAR Team'); ?>
+                    <article class="team-card" data-animate="stagger-item">
+                        <div class="team-card__media">
+<?php if (!empty($member['photo_path'])): ?>
+                            <img src="<?= e(asset_url((string) $member['photo_path'])) ?>" alt="<?= e((string) $member['full_name'] . ' — ' . (string) $member['role_title']) ?>" class="media-cover object-pos-top" loading="lazy">
+<?php else: ?>
+                            <div class="team-card__placeholder" aria-hidden="true"><?= icon($member['team_group'] === 'engineers' ? 'award' : 'shield-check') ?></div>
+<?php endif; ?>
+<?php if (!empty($member['credential_badge'])): ?>
+                            <span class="team-card__badge"><?= e((string) $member['credential_badge']) ?></span>
+<?php endif; ?>
+                        </div>
+                        <div class="team-card__body">
+                            <span class="team-card__group"><?= e($groupLabel) ?></span>
+                            <h3 class="team-card__name"><?= e((string) $member['full_name']) ?></h3>
+                            <p class="team-card__role"><?= e((string) $member['role_title']) ?></p>
+<?php if (!empty($member['bio'])): ?>
+                            <p class="team-card__bio"><?= e((string) $member['bio']) ?></p>
+<?php endif; ?>
+                        </div>
+                    </article>
+<?php endforeach; ?>
+                </div>
+<?php if (cms_is_hiring_live()): ?>
+                <div class="team-hiring-banner" data-animate="reveal">
+                    <div>
+                        <span class="badge badge--popular">We Are Hiring</span>
+                        <h3>Join Our Licensed Engineering &amp; TESDA Installation Team</h3>
+                        <p>Explore current full-time and project-based opportunities in Naga City and Camarines Sur.</p>
+                    </div>
+                    <a class="btn btn--gold" href="<?= e(url('/careers')) ?>">
+                        <span>View Open Positions</span>
+                        <?= icon('arrow-right') ?>
+                    </a>
+                </div>
+<?php endif; ?>
+            </div>
+        </section>
+<?php elseif (cms_is_hiring_live()): ?>
+        <section class="section section--ocean section--compact" aria-labelledby="about-hiring-heading">
+            <div class="container">
+                <div class="team-hiring-banner" data-animate="reveal">
+                    <div>
+                        <span class="badge badge--popular">We Are Hiring</span>
+                        <h2 id="about-hiring-heading">Join the JASOLAR Team in Bicol</h2>
+                        <p>We are currently looking for qualified PRC/PEE engineers, TESDA-certified solar installers, and technical team members.</p>
+                    </div>
+                    <a class="btn btn--gold" href="<?= e(url('/careers')) ?>">
+                        <span>View Open Positions</span>
+                        <?= icon('arrow-right') ?>
+                    </a>
+                </div>
+            </div>
+        </section>
+<?php endif; ?>
 
         <section class="section section--silver" aria-labelledby="commissioning-heading">
             <div class="container">

@@ -85,6 +85,11 @@ $_ftrSocialLinks = get_active_social_links();
                     <li>
                         <a class="site-footer__link" href="<?= e(url('/request-quote')) ?>" data-cta="quote">Request a Quote</a>
                     </li>
+<?php if (function_exists('cms_is_hiring_live') && cms_is_hiring_live()): ?>
+                    <li>
+                        <a class="site-footer__link" href="<?= e(url('/careers')) ?>">Careers <span class="badge badge--popular">Hiring</span></a>
+                    </li>
+<?php endif; ?>
                 </ul>
             </div>
 

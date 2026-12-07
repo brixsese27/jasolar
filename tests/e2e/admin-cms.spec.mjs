@@ -1,0 +1,255 @@
+import { test, expect } from '@playwright/test';
+import { spawn } from 'node:child_process';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+
+const ROOT_DIR = process.cwd();
+const SAMPLE_PHOTO = path.join(ROOT_DIR, 'public', 'assets', 'images', 'brand', 'jasolar-logo-full.png');
+const SCREENSHOT_DIR = path.join(ROOT_DIR, 'test-results', 'admin-screenshots');
+
+test.describe.serial('JASOLAR Admin CMS End-to-End Workflows', () => {
+  let serverProc = null;
+  let tempDir = '';
+  let baseUrl = '';
+  const createdUploadPaths = [];
+
+  test.beforeAll(async () => {
+    tempDir = fs.mkdtempSync(path.join(os.tmpdir(), 'jasolar-cms-test-'));
+    const port = 8130 + Math.floor(Math.random() * 60);
+    baseUrl = `http://127.0.0.1:${port}`;
+
+    serverProc = spawn('php', ['-S', `127.0.0.1:${port}`, '-t', 'public', 'public/router.php'], {
+      cwd: ROOT_DIR,
+      env: {
+        ...process.env,
+        JASOLAR_ENV: 'production',
+        JASOLAR_DB_CONFIG: path.join(tempDir, 'database.local.php'),
+        JASOLAR_STORAGE_DIR: path.join(tempDir, 'storage'),
+      },
+      stdio: 'ignore',
+    });
+
+    const deadline = Date.now() + 15_000;
+    while (Date.now() < deadline) {
+      try {
+        const res = await fetch(`${baseUrl}/`);
+        if (res.ok) break;
+      } catch {
+      }
+      await new Promise((r) => setTimeout(r, 150));
+    }
+  });
+
+  test.afterAll(async () => {
+    if (serverProc && !serverProc.killed) {
+      serverProc.kill();
+    }
+    for (const rel of createdUploadPaths) {
+      const full = path.join(ROOT_DIR, 'public', rel);
+      if (fs.existsSync(full)) {
+        fs.rmSync(full, { force: true });
+      }
+    }
+    if (tempDir && fs.existsSync(tempDir)) {
+      fs.rmSync(tempDir, { recursive: true, force: true });
+    }
+  });
+
+  test('Setup wizard, case-insensitive 3-question forgot password, direct password change, and full CMS CRUD', async ({ page, browserName }) => {
+    test.skip(browserName !== 'chromium', 'Full serial CMS DB workflow runs once on Chromium');
+    test.setTimeout(120_000);
+    fs.mkdirSync(SCREENSHOT_DIR, { recursive: true });
+
+    const errors = [];
+    page.on('pageerror', (err) => errors.push(`pageerror: ${err.message}`));
+
+    // 1. Unconfigured /admin redirects to /admin/setup with noindex header
+    const initRes = await page.goto(`${baseUrl}/admin`);
+    expect(page.url()).toContain('/admin/setup');
+    expect(initRes?.headers()['x-robots-tag']).toContain('noindex');
+
+    await page.selectOption('#setup-driver', 'sqlite');
+    await page.fill('#setup-username', 'jasolar_owner');
+    await page.fill('#setup-email', 'owner@jasolarph.com');
+    await page.fill('#setup-password', 'InitialPass123!');
+    await page.fill('#setup-confirm', 'InitialPass123!');
+    await page.fill('#setup-a1', 'Naga City');
+    await page.fill('#setup-a2', 'Ateneo de Naga');
+    await page.fill('#setup-a3', 'Bicol Express');
+    await page.click('button[type="submit"]');
+
+    await expect(page).toHaveURL(new RegExp(`${baseUrl}/admin$`));
+    await expect(page.locator('.admin-alert--success')).toBeVisible();
+    await expect(page.locator('.admin-stats-grid')).toContainText('16');
+
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.screenshot({ path: path.join(SCREENSHOT_DIR, 'admin-dashboard-1440.png'), fullPage: true });
+
+    // 2. Logout -> Forgot Password with mixed/upper/lower case security answers
+    await page.click('form[action="/admin/logout"] button[type="submit"]');
+    await expect(page).toHaveURL(new RegExp(`${baseUrl}/admin/login`));
+
+    await page.goto(`${baseUrl}/admin/forgot-password`);
+    await page.fill('#forgot-identifier', 'jasolar_owner');
+    await page.click('button[type="submit"]');
+
+    await expect(page.locator('#forgot-a1')).toBeVisible();
+    await page.fill('#forgot-a1', '  NAGA   CITY ');
+    await page.fill('#forgot-a2', 'ateneo DE naga');
+    await page.fill('#forgot-a3', 'bicol express');
+    await page.fill('#forgot-new-pass', 'RecoveredPass456!');
+    await page.fill('#forgot-confirm-pass', 'RecoveredPass456!');
+    await page.click('button[type="submit"]');
+
+    await expect(page).toHaveURL(new RegExp(`${baseUrl}/admin/login`));
+    await expect(page.locator('.admin-alert--success')).toContainText('Password reset successfully');
+
+    // Sign in with recovered password
+    await page.fill('#login-identifier', 'owner@jasolarph.com');
+    await page.fill('#login-password', 'RecoveredPass456!');
+    await page.click('button[type="submit"]');
+    await expect(page).toHaveURL(new RegExp(`${baseUrl}/admin$`));
+
+    // 3. Direct Change Password (no email verification required)
+    await page.goto(`${baseUrl}/admin/account`);
+    await page.fill('#acc-cur', 'RecoveredPass456!');
+    await page.fill('#acc-new', 'FinalAdminPass789!');
+    await page.fill('#acc-confirm', 'FinalAdminPass789!');
+    await page.click('form:has(#acc-cur) button[type="submit"]');
+    await expect(page.locator('.admin-alert--success')).toContainText('Password and account details updated');
+
+    // 4. Upload a Completed Project with PNG -> GD WebP conversion & live /projects check
+    await page.goto(`${baseUrl}/admin/projects`);
+    await page.fill('#proj-title', '8 kW Hybrid Residence — Concepcion Naga City');
+    await page.selectOption('#proj-category', 'Residential');
+    await page.fill('#proj-type', 'Hybrid Solar + 15 kWh LiFePO4');
+    await page.fill('#proj-location', 'Concepcion Pequeña, Naga City');
+    await page.fill('#proj-capacity', '8 kW Hybrid');
+    await page.fill('#proj-date', 'December 2026');
+    await page.fill('#proj-desc', 'Completed residential 8 kW hybrid rooftop array engineered and commissioned by JASOLAR.');
+    await page.setInputFiles('#proj-image', SAMPLE_PHOTO);
+    await page.click('form:has(#proj-title) button[type="submit"]');
+    await expect(page.locator('.admin-alert--success')).toContainText('New completed project published');
+
+    const projThumbSrc = await page.locator('.admin-list-item__media img').first().getAttribute('src');
+    expect(projThumbSrc).toContain('/uploads/projects/');
+    expect(projThumbSrc).toContain('.webp');
+    createdUploadPaths.push(projThumbSrc.split('?')[0].replace(/^\//, ''));
+
+    await page.screenshot({ path: path.join(SCREENSHOT_DIR, 'admin-projects-1440.png'), fullPage: true });
+
+    await page.goto(`${baseUrl}/projects`);
+    await expect(page.locator('main')).toContainText('8 kW Hybrid Residence — Concepcion Naga City');
+    const liveProjImg = page.locator('main .project-showcase img').first();
+    expect(await liveProjImg.evaluate((el) => el.complete && el.naturalWidth > 0)).toBe(true);
+
+    // 5. Enable Package Pricing and set price on 6 kW Hybrid
+    await page.goto(`${baseUrl}/admin/packages`);
+    const showPricingBox = page.locator('input[name="show_pricing"]');
+    if (!(await showPricingBox.isChecked())) {
+      await showPricingBox.check();
+    }
+    await page.click('form:has(input[name="show_pricing"]) button[type="submit"]');
+    await expect(page.locator('.admin-alert--success')).toBeVisible();
+
+    await page.locator('.admin-list-item', { hasText: '6 kW Hybrid' }).locator('a', { hasText: 'Edit' }).click();
+    await page.fill('#pkg-price', '₱265,000');
+    await page.click('form:has(#pkg-price) button[type="submit"]');
+    await expect(page.locator('.admin-alert--success')).toContainText('Package updated');
+
+    await page.goto(`${baseUrl}/packages`);
+    await expect(page.locator('.pkg-price-pill')).toContainText('₱265,000');
+
+    // 6. Upload Team Member (PRC & PEE Licensed Engineer) -> verify on /about
+    await page.goto(`${baseUrl}/admin/team`);
+    await page.fill('#team-name', 'Engr. Mateo Santos, PEE');
+    await page.fill('#team-role', 'Lead Professional Electrical Engineer');
+    await page.selectOption('#team-group', 'engineers');
+    await page.fill('#team-badge', 'PRC & PEE Licensed');
+    await page.fill('#team-bio', 'Oversees load audits, net-metering engineering plans, and electrical safety compliance across Bicol.');
+    await page.setInputFiles('#team-photo', SAMPLE_PHOTO);
+    await page.click('form:has(#team-name) button[type="submit"]');
+    await expect(page.locator('.admin-alert--success')).toContainText('Team member added');
+
+    const teamThumbSrc = await page.locator('.admin-list-item__media img').first().getAttribute('src');
+    expect(teamThumbSrc).toContain('/uploads/team/');
+    createdUploadPaths.push(teamThumbSrc.split('?')[0].replace(/^\//, ''));
+
+    await page.goto(`${baseUrl}/about`);
+    await expect(page.locator('#about-team')).toBeVisible();
+    await expect(page.locator('#about-team')).toContainText('Engr. Mateo Santos, PEE');
+
+    // 7. Enable Hiring & Post Open Role -> verify /careers, JobPosting JSON-LD, Footer link, Sitemap
+    await page.goto(`${baseUrl}/admin/careers`);
+    await page.locator('input[name="hiring_enabled"]').check();
+    await page.fill('#car-email', 'hr@jasolarph.com');
+    await page.click('form:has(input[name="hiring_enabled"]) button[type="submit"]');
+    await expect(page.locator('.admin-alert--success')).toBeVisible();
+
+    await page.fill('#job-title', 'TESDA-Certified Solar PV Installer');
+    await page.fill('#job-summary', 'Hands-on rooftop mounting, DC/AC cabling, and inverter commissioning across Camarines Sur.');
+    await page.fill('#job-quals', 'TESDA PV Systems Installation NC II\nExperience with rooftop safety harness');
+    await page.click('form:has(#job-title) button[type="submit"]');
+    await expect(page.locator('.admin-alert--success')).toContainText('Job opening posted');
+
+    await page.goto(`${baseUrl}/careers`);
+    await expect(page.locator('main')).toContainText('TESDA-Certified Solar PV Installer');
+    await expect(page.locator('#careers-application-form')).toHaveAttribute('data-form-endpoint', 'https://formsubmit.co/ajax/hr@jasolarph.com');
+    const careerSchemas = (await page.locator('script[type="application/ld+json"]').allTextContents()).map((s) => JSON.parse(s));
+    expect(careerSchemas.some((s) => s['@type'] === 'JobPosting')).toBe(true);
+    await expect(page.locator('footer')).toContainText('Careers');
+
+    const sitemapRes = await page.request.get(`${baseUrl}/sitemap.xml`);
+    expect(await sitemapRes.text()).toContain('/careers</loc>');
+
+    // 8. Edit Testimonial Name & 5-Star Rating -> verify live on /testimonials without Review schema
+    await page.goto(`${baseUrl}/admin/testimonials`);
+    await page.locator('.admin-list-item a', { hasText: 'Edit' }).first().click();
+    await page.fill('#test-name', 'Carlo Mendoza — Naga City');
+    await page.selectOption('#test-rating', '5-of-5');
+    await page.click('form:has(#test-name) button[type="submit"]');
+    await expect(page.locator('.admin-alert--success')).toContainText('Testimonial updated');
+
+    await page.goto(`${baseUrl}/testimonials`);
+    await expect(page.locator('main')).toContainText('Carlo Mendoza — Naga City');
+    const testSchemas = await page.locator('script[type="application/ld+json"]').allTextContents();
+    for (const raw of testSchemas) {
+      expect(raw).not.toContain('aggregateRating');
+      expect(raw).not.toContain('"@type":"Review"');
+    }
+
+    // 9. Update FormSubmit Recipient Email, CC, Social Link, and Promo Banner -> verify on / and /contact
+    await page.goto(`${baseUrl}/admin/settings`);
+    await page.fill('#set-fs-email', 'sales@jasolarph.com');
+    await page.fill('#set-fs-cc', 'ops@jasolarph.com');
+    await page.fill('#soc-fb', 'https://www.facebook.com/jasolarphofficial');
+    await page.locator('input[name="promo_enabled"]').check();
+    await page.fill('#promo-text', 'Free On-Site Roof & Load Audit in Naga City & Camarines Sur!');
+    await page.click('form:has(#set-fs-email) button[type="submit"]');
+    await expect(page.locator('.admin-alert--success')).toBeVisible();
+
+    await page.goto(`${baseUrl}/contact`);
+    await expect(page.locator('.site-promo-banner')).toContainText('Free On-Site Roof & Load Audit');
+    await expect(page.locator('#contact-inquiry-form')).toHaveAttribute('data-form-endpoint', 'https://formsubmit.co/ajax/sales@jasolarph.com');
+    await expect(page.locator('#contact-inquiry-form input[name="_cc"]')).toHaveValue('ops@jasolarph.com');
+    await expect(page.locator('footer a[href="https://www.facebook.com/jasolarphofficial"]')).toBeVisible();
+
+    // Capture public screenshots showing CMS-driven updates
+    await page.goto(`${baseUrl}/about`, { waitUntil: 'networkidle' });
+    await page.locator('#about-team').scrollIntoViewIfNeeded();
+    await page.waitForTimeout(450);
+    await page.locator('#about-team').screenshot({ path: path.join(SCREENSHOT_DIR, 'public-about-team-1440.png') });
+
+    await page.goto(`${baseUrl}/careers`, { waitUntil: 'networkidle' });
+    await page.waitForTimeout(350);
+    await page.screenshot({ path: path.join(SCREENSHOT_DIR, 'public-careers-1440.png'), fullPage: true });
+
+    await page.goto(`${baseUrl}/packages`, { waitUntil: 'networkidle' });
+    await page.locator('#hybrid-packages').scrollIntoViewIfNeeded();
+    await page.waitForTimeout(450);
+    await page.locator('#hybrid-packages').screenshot({ path: path.join(SCREENSHOT_DIR, 'public-packages-priced-1440.png') });
+
+    expect(errors).toEqual([]);
+  });
+});

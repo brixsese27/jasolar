@@ -10,8 +10,14 @@ $GLOBALS['jasolar_site'] = require APP_PATH . '/config/site.php';
 $GLOBALS['jasolar_media'] = require APP_PATH . '/config/media-manifest.php';
 
 require_once APP_PATH . '/includes/functions.php';
+require_once APP_PATH . '/includes/db.php';
+require_once APP_PATH . '/includes/cms.php';
+require_once APP_PATH . '/includes/upload.php';
+require_once APP_PATH . '/includes/admin-auth.php';
 require_once APP_PATH . '/includes/icons.php';
 require_once APP_PATH . '/includes/seo.php';
+
+$GLOBALS['jasolar_site'] = cms_apply_site_overrides($GLOBALS['jasolar_site']);
 
 function jasolar_send_security_headers(array $site, bool $isHtml = true): void
 {
