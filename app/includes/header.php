@@ -129,6 +129,18 @@ if (!empty($_hdrPromo['enabled']) && trim((string) ($_hdrPromo['text'] ?? '')) !
                     <?= icon('phone') ?>
                     <span>Globe: <?= e((string) $_hdrContact['globe_display']) ?></span>
                 </a>
+<?php if (!empty($_hdrContact['smart_display']) && !empty($_hdrContact['smart_href'])): ?>
+                <a class="site-utility-bar__item tabular-nums" href="<?= e((string) $_hdrContact['smart_href']) ?>">
+                    <?= icon('phone') ?>
+                    <span>Smart: <?= e((string) $_hdrContact['smart_display']) ?></span>
+                </a>
+<?php endif; ?>
+<?php if (!empty($_hdrContact['landline_display']) && !empty($_hdrContact['landline_href'])): ?>
+                <a class="site-utility-bar__item tabular-nums" href="<?= e((string) $_hdrContact['landline_href']) ?>">
+                    <?= icon('phone') ?>
+                    <span>Landline: <?= e((string) $_hdrContact['landline_display']) ?></span>
+                </a>
+<?php endif; ?>
             </div>
             <div class="site-utility-bar__group">
                 <span class="site-utility-bar__item">
@@ -236,6 +248,12 @@ if (!empty($_hdrPromo['enabled']) && trim((string) ($_hdrPromo['text'] ?? '')) !
                         <?= icon('phone') ?>
                         <span>Smart: <?= e((string) $_hdrContact['smart_display']) ?></span>
                     </a>
+<?php if (!empty($_hdrContact['landline_display']) && !empty($_hdrContact['landline_href'])): ?>
+                    <a class="tabular-nums" href="<?= e((string) $_hdrContact['landline_href']) ?>">
+                        <?= icon('phone') ?>
+                        <span>Landline: <?= e((string) $_hdrContact['landline_display']) ?></span>
+                    </a>
+<?php endif; ?>
                     <a href="mailto:<?= e((string) $_hdrContact['email']) ?>">
                         <?= icon('mail') ?>
                         <span><?= e((string) $_hdrContact['email']) ?></span>
