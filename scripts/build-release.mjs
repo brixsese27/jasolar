@@ -7,19 +7,19 @@ const __dirname = path.dirname(__filename);
 const root = path.resolve(__dirname, '..');
 const releaseDir = path.join(root, 'dist', 'jasolar-release');
 
-const EXCLUDED_FILES = new Set([
-  'router.php',
+const EXCLUDED_NAMES = new Set([
   'environment.local.php',
   'database.local.php',
   'storage',
 ]);
 
-function copyFiltered(srcDir, destDir) {
+function copyFiltered(srcDir, destDir, relPrefix = '') {
   fs.mkdirSync(destDir, { recursive: true });
   const entries = fs.readdirSync(srcDir, { withFileTypes: true });
 
   for (const entry of entries) {
-    if (EXCLUDED_FILES.has(entry.name)) {
+    const relPath = relPrefix ? `${relPrefix}/${entry.name}` : entry.name;
+    if (EXCLUDED_NAMES.has(entry.name) || relPath === 'public/router.php') {
       continue;
     }
     const srcPath = path.join(srcDir, entry.name);
@@ -30,7 +30,7 @@ function copyFiltered(srcDir, destDir) {
         fs.mkdirSync(destPath, { recursive: true });
         continue;
       }
-      copyFiltered(srcPath, destPath);
+      copyFiltered(srcPath, destPath, relPath);
     } else if (entry.isFile()) {
       fs.copyFileSync(srcPath, destPath);
     }
@@ -41,10 +41,10 @@ if (fs.existsSync(releaseDir)) {
   fs.rmSync(releaseDir, { recursive: true, force: true });
 }
 
-copyFiltered(path.join(root, 'app'), path.join(releaseDir, 'app'));
-copyFiltered(path.join(root, 'public'), path.join(releaseDir, 'public'));
+copyFiltered(path.join(root, 'app'), path.join(releaseDir, 'app'), 'app');
+copyFiltered(path.join(root, 'public'), path.join(releaseDir, 'public'), 'public');
 if (fs.existsSync(path.join(root, 'database'))) {
-  copyFiltered(path.join(root, 'database'), path.join(releaseDir, 'database'));
+  copyFiltered(path.join(root, 'database'), path.join(releaseDir, 'database'), 'database');
 }
 fs.mkdirSync(path.join(releaseDir, 'app', 'storage'), { recursive: true });
 fs.mkdirSync(path.join(releaseDir, 'public', 'uploads'), { recursive: true });

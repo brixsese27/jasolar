@@ -535,7 +535,7 @@ function cms_import_backup(PDO $pdo, array $dump): array
                 }
                 $params = [];
                 foreach ($cols as $c) {
-                    $params[':' . $c] = $row[$c] ?? (str_ends_with($c, '_at') ? db_now() : '');
+                    $params[':' . $c] = array_key_exists($c, $row) ? $row[$c] : (str_ends_with($c, '_at') ? db_now() : '');
                 }
                 $stmt->execute($params);
             }
