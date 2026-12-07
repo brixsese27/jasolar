@@ -1,0 +1,10 @@
+---
+deployment:
+  tasks:
+    - export DEPLOYPATH=${HOME:-/home/aidmecfd}/public_html
+    - /bin/mkdir -p $DEPLOYPATH/app/storage $DEPLOYPATH/public/uploads
+    - /bin/cp -Rf app $DEPLOYPATH/
+    - /bin/cp -Rf public $DEPLOYPATH/
+    - /bin/cp -Rf database $DEPLOYPATH/
+    - /bin/cp -f .htaccess $DEPLOYPATH/.htaccess
+    - /bin/rm -f $DEPLOYPATH/public/router.php
