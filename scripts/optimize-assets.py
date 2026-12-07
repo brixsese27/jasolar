@@ -4,7 +4,7 @@ import os
 from pathlib import Path
 import cv2
 import numpy as np
-from PIL import Image, ImageDraw
+from PIL import Image, ImageDraw, ImageOps
 from scipy import ndimage
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -374,6 +374,36 @@ def process_photos() -> dict[str, dict]:
             "widths": [480, 762],
             "object_position": "object-pos-center",
         },
+        "project-planza-6kw-overview": {
+            "source": "Projects/Project1/921779173_122190919328954678_8785486419518926809_n.jpg",
+            "widths": [480, 768, 960],
+            "object_position": "object-pos-center",
+            "quality": 86,
+        },
+        "project-planza-6kw-overhead": {
+            "source": "Projects/Project1/928326587_122190919226954678_1051379091171211401_n.jpg",
+            "widths": [480, 720],
+            "object_position": "object-pos-center",
+            "quality": 86,
+        },
+        "project-planza-6kw-installation": {
+            "source": "Projects/Project1/921132696_122190919550954678_7007795337487822842_n.jpg",
+            "widths": [480, 720],
+            "object_position": "object-pos-center",
+            "quality": 86,
+        },
+        "project-planza-6kw-team-inverter": {
+            "source": "Projects/Project1/JA Solar Team in Technical Room.png",
+            "widths": [480, 768, 1086],
+            "object_position": "object-pos-top",
+            "quality": 86,
+        },
+        "project-planza-6kw-team-balcony": {
+            "source": "Projects/Project1/JA Solar Team on the Balcony.png",
+            "widths": [480, 768, 1086],
+            "object_position": "object-pos-top",
+            "quality": 86,
+        },
     }
 
     manifest: dict[str, dict] = {}
@@ -383,7 +413,11 @@ def process_photos() -> dict[str, dict]:
             raise FileNotFoundError(f"Missing reference photo: {src_path}")
 
         is_cutout = bool(cfg.get("cutout"))
-        img = extract_model_cutout(src_path) if is_cutout else Image.open(src_path).convert("RGB")
+        webp_quality = int(cfg.get("quality", 88 if is_cutout else 84))
+        if is_cutout:
+            img = extract_model_cutout(src_path)
+        else:
+            img = ImageOps.exif_transpose(Image.open(src_path)).convert("RGB")
         trim_inset = int(cfg.get("trim_inset", 0))
         if trim_inset > 0 and img.width > trim_inset * 2 and img.height > trim_inset * 2:
             img = img.crop((trim_inset, trim_inset, img.width - trim_inset, img.height - trim_inset))
@@ -395,13 +429,13 @@ def process_photos() -> dict[str, dict]:
             resized = resize_to_width(img, actual_w)
             out_name = f"{key}-{actual_w}w.webp"
             out_path = PHOTOS_DIR / out_name
-            resized.save(out_path, "WEBP", quality=88 if is_cutout else 84, method=6)
+            resized.save(out_path, "WEBP", quality=webp_quality, method=6)
             variants[actual_w] = f"assets/images/photos/{out_name}"
 
         largest_w = max(variants.keys())
         canonical_name = f"{key}.webp"
         max_img = resize_to_width(img, largest_w)
-        max_img.save(PHOTOS_DIR / canonical_name, "WEBP", quality=88 if is_cutout else 84, method=6)
+        max_img.save(PHOTOS_DIR / canonical_name, "WEBP", quality=webp_quality, method=6)
         if is_cutout:
             max_img.save(PHOTOS_DIR / f"{key}.png", "PNG", optimize=True)
 

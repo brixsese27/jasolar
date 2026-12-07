@@ -11,7 +11,7 @@ function render_llms_txt(array $site): string
         ['/about', 'About Us', 'Company story since 2018, complete in-house EPC accountability, and Bicol engineering team.'],
         ['/services', 'Services', 'Residential solar, commercial and industrial solar EPC (15 kW–500 kW+), and LiFePO4 energy storage.'],
         ['/packages', 'Solar Packages', 'Hybrid (3.7 kW–10 kW+) and Grid-Tie (3.7 kW–10 kW) solar tiers plus custom commercial, farm, and off-grid EPC.'],
-        ['/projects', 'Projects', 'Solar installation portfolio scope and custom property assessment requests.'],
+        ['/projects', 'Projects', 'Completed residential and commercial solar installations in Camarines Sur and Bicol, plus custom site assessment requests.'],
         ['/testimonials', 'Testimonials', 'Client-supplied feedback covering engineering safety, site visits, transparent pricing, and installation quality.'],
         ['/contact', 'Contact Us', 'Direct phone numbers, email, and office addresses in Naga City and Sipocot, Camarines Sur.'],
         ['/request-quote', 'Get a Quote', 'Request a free on-site load audit, roof inspection, and upfront solar quotation.'],
@@ -66,6 +66,7 @@ function render_llms_full_txt(array $site): string
     $companyContent = load_content('company');
     $servicesData = load_content('services');
     $packagesContent = load_content('packages');
+    $projectsContent = load_content('projects');
     $homeFaqs = load_content('faq');
 
     $lines = [
@@ -140,6 +141,19 @@ function render_llms_full_txt(array $site): string
     if (!empty($packagesContent['disclaimer'])) {
         $lines[] = '';
         $lines[] = 'Disclaimer: ' . (string) $packagesContent['disclaimer'];
+    }
+
+    if (!empty($projectsContent['verified']) && is_array($projectsContent['verified'])) {
+        $lines[] = '';
+        $lines[] = '## Completed Solar Installations (' . absolute_url('/projects') . ')';
+        foreach ($projectsContent['verified'] as $proj) {
+            $lines[] = '### ' . (string) ($proj['title'] ?? 'Solar Installation') . ' — ' . (string) ($proj['location'] ?? 'Camarines Sur');
+            $lines[] = (string) ($proj['description'] ?? '');
+            foreach ($proj['specs'] ?? [] as $spec) {
+                $lines[] = '- ' . (string) ($spec['label'] ?? '') . ': ' . (string) ($spec['value'] ?? '');
+            }
+            $lines[] = '';
+        }
     }
 
     $lines[] = '';

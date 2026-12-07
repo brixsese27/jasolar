@@ -22,11 +22,11 @@ require APP_PATH . '/includes/header.php';
                 </nav>
                 <div class="page-hero__split">
                     <div>
-                        <span class="eyebrow eyebrow--light">Project Showcase</span>
+                        <span class="eyebrow eyebrow--light"><?= !empty($verifiedProjects) ? 'Completed Installations' : 'Project Showcase' ?></span>
                         <h1 id="projects-hero-heading" class="page-hero__title">Solar Project Portfolio</h1>
                         <p class="page-hero__lead">
 <?php if (!empty($verifiedProjects)): ?>
-                            Verified residential and commercial solar installations engineered by JASOLAR.
+                            Verified residential and commercial solar installations engineered, mounted, and commissioned by JASOLAR across Camarines Sur and the Bicol Region.
 <?php elseif ($showPreviewProjects): ?>
                             Preview portfolio architecture demonstrating how verified JASOLAR installations will be showcased once client photography and capacity documentation are confirmed.
 <?php else: ?>
@@ -61,27 +61,195 @@ require APP_PATH . '/includes/header.php';
 
 <?php if (!empty($displayProjects)): ?>
                 <div class="project-showcase" data-project-grid>
-<?php foreach ($displayProjects as $proj): ?>
+<?php foreach ($displayProjects as $projIdx => $proj): ?>
+<?php
+    $isIllustrative = !empty($proj['is_illustrative']);
+    $projId = (string) ($proj['id'] ?? ('project-' . ($projIdx + 1)));
+    $projTitle = (string) ($proj['title'] ?? 'Solar Project');
+    $projLocation = (string) ($proj['location'] ?? '');
+    $projCategory = (string) ($proj['category'] ?? '');
+    $projType = (string) ($proj['project_type'] ?? '');
+    $projGallery = is_array($proj['gallery'] ?? null) ? array_values($proj['gallery']) : [];
+    $isCaseStudy = (($proj['layout'] ?? '') === 'case-study' || !empty($projGallery));
+?>
+<?php if ($isCaseStudy && !empty($projGallery)): ?>
+<?php
+    $primaryPhoto = $projGallery[0];
+    $secondaryPhotos = array_slice($projGallery, 1);
+    $totalPhotos = count($projGallery);
+
+    $primaryKey = (string) ($primaryPhoto['image_key'] ?? $proj['image_key'] ?? '');
+    $primaryInfo = media_info($primaryKey);
+    $primaryFullUrl = $primaryInfo !== null ? asset_url((string) $primaryInfo['src']) : '';
+    $primaryThumbUrl = ($primaryInfo !== null && !empty($primaryInfo['variants']))
+        ? asset_url((string) reset($primaryInfo['variants']))
+        : $primaryFullUrl;
+    $primaryAlt = (string) ($primaryPhoto['alt'] ?? $proj['image_alt'] ?? $projTitle);
+    $primaryLabel = (string) ($primaryPhoto['label'] ?? 'Project Overview');
+    $primaryCaption = (string) ($primaryPhoto['caption'] ?? $proj['description'] ?? '');
+    $primaryMeta = trim($primaryCaption . ($projLocation !== '' ? ' · ' . $projLocation : ''));
+
+    $quotePackage = (string) ($proj['quote_package'] ?? 'general-consultation');
+    $quoteCtaLabel = (string) ($proj['quote_cta_label'] ?? 'Request a Similar Quote');
+    $specs = is_array($proj['specs'] ?? null) ? $proj['specs'] : [];
+    $highlights = is_array($proj['highlights'] ?? null) ? $proj['highlights'] : [];
+?>
+                    <article class="project-case" id="<?= e($projId) ?>" data-project-item data-category="<?= e(strtolower($projCategory)) ?>" data-animate="reveal">
+                        <div class="project-case__gallery">
+                            <div class="project-case__stage">
+                                <button
+                                    type="button"
+                                    class="project-lightbox-trigger project-case__stage-trigger"
+                                    data-lightbox-trigger
+                                    data-lightbox-src="<?= e($primaryFullUrl) ?>"
+                                    data-lightbox-thumb="<?= e($primaryThumbUrl) ?>"
+                                    data-lightbox-alt="<?= e($primaryAlt) ?>"
+                                    data-lightbox-label="<?= e($primaryLabel) ?>"
+                                    data-lightbox-title="<?= e($projTitle . ' — ' . $primaryLabel) ?>"
+                                    data-lightbox-meta="<?= e($primaryMeta) ?>"
+                                    aria-label="Open full-size photo 1 of <?= $totalPhotos ?>: <?= e($primaryLabel . ' — ' . $projTitle) ?>"
+                                >
+                                    <?= render_picture($primaryKey, $primaryAlt, [
+                                        'priority' => $projIdx === 0,
+                                        'sizes' => '(max-width: 1023px) 100vw, 720px',
+                                        'img_class' => 'media-cover',
+                                    ]) ?>
+                                    <span class="project-case__stage-scrim" aria-hidden="true"></span>
+                                    <span class="project-case__stage-bar" aria-hidden="true">
+                                        <span class="project-case__stage-label"><?= e($primaryLabel) ?></span>
+                                        <span class="project-lightbox-hint">
+                                            <?= icon('maximize-2') ?>
+                                            <span class="tabular-nums">1 / <?= $totalPhotos ?> &middot; View Gallery</span>
+                                        </span>
+                                    </span>
+                                </button>
+                            </div>
+
+<?php if (!empty($secondaryPhotos)): ?>
+                            <div class="project-case__thumbs" role="group" aria-label="Additional photos for <?= e($projTitle) ?>">
+<?php foreach ($secondaryPhotos as $sIdx => $photo): ?>
+<?php
+    $photoNum = $sIdx + 2;
+    $pKey = (string) ($photo['image_key'] ?? '');
+    $pInfo = media_info($pKey);
+    $pFullUrl = $pInfo !== null ? asset_url((string) $pInfo['src']) : '';
+    $pThumbUrl = ($pInfo !== null && !empty($pInfo['variants']))
+        ? asset_url((string) reset($pInfo['variants']))
+        : $pFullUrl;
+    $pAlt = (string) ($photo['alt'] ?? $projTitle);
+    $pLabel = (string) ($photo['label'] ?? ('Photo ' . $photoNum));
+    $pCaption = (string) ($photo['caption'] ?? '');
+    $pMeta = trim($pCaption . ($projLocation !== '' ? ' · ' . $projLocation : ''));
+    $pOrient = (string) ($photo['orientation'] ?? 'portrait');
+?>
+                                <button
+                                    type="button"
+                                    class="project-thumb<?= $pOrient === 'landscape' ? ' project-thumb--landscape' : '' ?>"
+                                    data-lightbox-trigger
+                                    data-lightbox-src="<?= e($pFullUrl) ?>"
+                                    data-lightbox-thumb="<?= e($pThumbUrl) ?>"
+                                    data-lightbox-alt="<?= e($pAlt) ?>"
+                                    data-lightbox-label="<?= e($pLabel) ?>"
+                                    data-lightbox-title="<?= e($projTitle . ' — ' . $pLabel) ?>"
+                                    data-lightbox-meta="<?= e($pMeta) ?>"
+                                    aria-label="Open photo <?= $photoNum ?> of <?= $totalPhotos ?>: <?= e($pLabel) ?>"
+                                >
+                                    <?= render_picture($pKey, $pAlt, [
+                                        'loading' => $projIdx === 0 ? 'eager' : 'lazy',
+                                        'sizes' => '(max-width: 559px) 48vw, (max-width: 1023px) 24vw, 190px',
+                                        'img_class' => 'media-cover',
+                                    ]) ?>
+                                    <span class="project-thumb__overlay" aria-hidden="true">
+                                        <span class="project-thumb__label"><?= e($pLabel) ?></span>
+                                    </span>
+                                </button>
+<?php endforeach; ?>
+                            </div>
+<?php endif; ?>
+                        </div>
+
+                        <div class="project-case__content">
+                            <div class="project-case__head">
+                                <div class="project-case__badges">
+<?php if (!$isIllustrative): ?>
+                                    <span class="project-verified-badge">
+                                        <?= icon('shield-check') ?>
+                                        <span>Completed Installation</span>
+                                    </span>
+<?php endif; ?>
+<?php if ($projCategory !== ''): ?>
+                                    <span class="project-cat-pill"><?= e($projCategory) ?></span>
+<?php endif; ?>
+                                </div>
+                                <h3 class="project-case__title"><?= e($projTitle) ?></h3>
+<?php if ($projLocation !== ''): ?>
+                                <p class="project-case__location">
+                                    <?= icon('map-pin') ?>
+                                    <span><?= e($projLocation) ?></span>
+                                </p>
+<?php endif; ?>
+                            </div>
+
+<?php if (!empty($specs)): ?>
+                            <dl class="project-case__specs">
+<?php foreach ($specs as $spec): ?>
+                                <div class="project-spec">
+                                    <dt class="project-spec__label"><?= e((string) ($spec['label'] ?? '')) ?></dt>
+                                    <dd class="project-spec__value"><?= e((string) ($spec['value'] ?? '')) ?></dd>
+                                </div>
+<?php endforeach; ?>
+                            </dl>
+<?php endif; ?>
+
+                            <p class="project-case__desc"><?= e((string) ($proj['description'] ?? '')) ?></p>
+
+<?php if (!empty($highlights)): ?>
+                            <div class="project-case__scope">
+                                <h4 class="project-case__scope-title">Installation Scope</h4>
+                                <ul class="project-case__highlights">
+<?php foreach ($highlights as $highlight): ?>
+                                    <li>
+                                        <?= icon('check-circle') ?>
+                                        <span><?= e((string) $highlight) ?></span>
+                                    </li>
+<?php endforeach; ?>
+                                </ul>
+                            </div>
+<?php endif; ?>
+
+                            <div class="project-case__actions">
+                                <a class="btn btn--gold btn--sm" href="<?= e(url('/request-quote?package=' . rawurlencode($quotePackage))) ?>" data-cta="quote">
+                                    <span><?= e($quoteCtaLabel) ?></span>
+                                    <?= icon('arrow-right') ?>
+                                </a>
+                                <a class="btn btn--outline-light btn--sm" href="<?= e(url('/packages#hybrid-packages')) ?>">
+                                    <span>Compare Hybrid Packages</span>
+                                </a>
+                            </div>
+                        </div>
+                    </article>
+<?php else: ?>
 <?php
     $info = media_info((string) $proj['image_key']);
-    $fullImgUrl = $info !== null ? asset_url($info['src']) : '';
-    $isIllustrative = !empty($proj['is_illustrative']);
+    $fullImgUrl = $info !== null ? asset_url((string) $info['src']) : '';
+    $thumbImgUrl = ($info !== null && !empty($info['variants'])) ? asset_url((string) reset($info['variants'])) : $fullImgUrl;
 ?>
 <?php if (($proj['layout'] ?? 'wide') === 'panoramic'): ?>
-                    <article class="project-panoramic" data-project-item data-category="<?= e(strtolower((string) ($proj['category'] ?? ''))) ?>" data-animate="reveal">
+                    <article class="project-panoramic" id="<?= e($projId) ?>" data-project-item data-category="<?= e(strtolower($projCategory)) ?>" data-animate="reveal">
                         <div class="project-panoramic__media">
                             <button
                                 type="button"
                                 class="project-lightbox-trigger"
                                 data-lightbox-trigger
                                 data-lightbox-src="<?= e($fullImgUrl) ?>"
+                                data-lightbox-thumb="<?= e($thumbImgUrl) ?>"
                                 data-lightbox-alt="<?= e((string) $proj['image_alt']) ?>"
-                                data-lightbox-title="<?= e((string) $proj['title']) ?>"
-                                data-lightbox-meta="<?= e(($isIllustrative ? 'Illustrative Layout Preview — Not an Actual Installation' : (string) ($proj['location'] ?? ''))) ?>"
-                                aria-label="Open larger preview of <?= e((string) $proj['title']) ?>"
+                                data-lightbox-title="<?= e($projTitle) ?>"
+                                data-lightbox-meta="<?= e(($isIllustrative ? 'Illustrative Layout Preview — Not an Actual Installation' : $projLocation)) ?>"
+                                aria-label="Open larger preview of <?= e($projTitle) ?>"
                             >
                                 <?= render_picture((string) $proj['image_key'], (string) $proj['image_alt'], [
-                                    'priority' => true,
+                                    'priority' => $projIdx === 0,
                                     'sizes' => '(max-width: 767px) 100vw, 1280px',
                                     'img_class' => 'media-cover',
                                 ]) ?>
@@ -97,20 +265,20 @@ require APP_PATH . '/includes/header.php';
 <?php if ($isIllustrative): ?>
                                     <span class="badge badge--illustrative">Illustrative Layout Preview &mdash; Not an Actual Installation</span>
 <?php endif; ?>
-<?php if (!empty($proj['category'])): ?>
-                                    <span><?= e((string) $proj['category']) ?></span>
+<?php if ($projCategory !== ''): ?>
+                                    <span><?= e($projCategory) ?></span>
 <?php endif; ?>
-<?php if (!empty($proj['project_type'])): ?>
-                                    <span>&bull; <?= e((string) $proj['project_type']) ?></span>
+<?php if ($projType !== ''): ?>
+                                    <span>&bull; <?= e($projType) ?></span>
 <?php endif; ?>
-<?php if (!empty($proj['location'])): ?>
-                                    <span>&bull; <?= e((string) $proj['location']) ?></span>
+<?php if ($projLocation !== ''): ?>
+                                    <span>&bull; <?= e($projLocation) ?></span>
 <?php endif; ?>
 <?php if (!empty($proj['capacity'])): ?>
                                     <span>&bull; <?= e((string) $proj['capacity']) ?></span>
 <?php endif; ?>
                                 </div>
-                                <h3 class="project-card__title"><?= e((string) $proj['title']) ?></h3>
+                                <h3 class="project-card__title"><?= e($projTitle) ?></h3>
                                 <p class="project-card__desc"><?= e((string) $proj['description']) ?></p>
                             </div>
                             <div>
@@ -122,17 +290,18 @@ require APP_PATH . '/includes/header.php';
                         </div>
                     </article>
 <?php else: ?>
-                    <article class="project-wide-row" data-project-item data-category="<?= e(strtolower((string) ($proj['category'] ?? ''))) ?>" data-animate="reveal">
+                    <article class="project-wide-row" id="<?= e($projId) ?>" data-project-item data-category="<?= e(strtolower($projCategory)) ?>" data-animate="reveal">
                         <div class="project-wide-row__media">
                             <button
                                 type="button"
                                 class="project-lightbox-trigger"
                                 data-lightbox-trigger
                                 data-lightbox-src="<?= e($fullImgUrl) ?>"
+                                data-lightbox-thumb="<?= e($thumbImgUrl) ?>"
                                 data-lightbox-alt="<?= e((string) $proj['image_alt']) ?>"
-                                data-lightbox-title="<?= e((string) $proj['title']) ?>"
-                                data-lightbox-meta="<?= e(($isIllustrative ? 'Illustrative Layout Preview — Not an Actual Installation' : (string) ($proj['location'] ?? ''))) ?>"
-                                aria-label="Open larger preview of <?= e((string) $proj['title']) ?>"
+                                data-lightbox-title="<?= e($projTitle) ?>"
+                                data-lightbox-meta="<?= e(($isIllustrative ? 'Illustrative Layout Preview — Not an Actual Installation' : $projLocation)) ?>"
+                                aria-label="Open larger preview of <?= e($projTitle) ?>"
                             >
                                 <?= render_picture((string) $proj['image_key'], (string) $proj['image_alt'], [
                                     'sizes' => '(max-width: 899px) 100vw, 620px',
@@ -149,17 +318,17 @@ require APP_PATH . '/includes/header.php';
 <?php if ($isIllustrative): ?>
                                 <span class="badge badge--illustrative">Illustrative Layout Preview &mdash; Not an Actual Installation</span>
 <?php endif; ?>
-<?php if (!empty($proj['category'])): ?>
-                                <span><?= e((string) $proj['category']) ?></span>
+<?php if ($projCategory !== ''): ?>
+                                <span><?= e($projCategory) ?></span>
 <?php endif; ?>
-<?php if (!empty($proj['project_type'])): ?>
-                                <span>&bull; <?= e((string) $proj['project_type']) ?></span>
+<?php if ($projType !== ''): ?>
+                                <span>&bull; <?= e($projType) ?></span>
 <?php endif; ?>
-<?php if (!empty($proj['location'])): ?>
-                                <span>&bull; <?= e((string) $proj['location']) ?></span>
+<?php if ($projLocation !== ''): ?>
+                                <span>&bull; <?= e($projLocation) ?></span>
 <?php endif; ?>
                             </div>
-                            <h3 class="project-card__title"><?= e((string) $proj['title']) ?></h3>
+                            <h3 class="project-card__title"><?= e($projTitle) ?></h3>
                             <p class="project-card__desc"><?= e((string) $proj['description']) ?></p>
                             <div class="hero__actions">
                                 <a class="btn btn--gold btn--sm" href="<?= e(url('/packages')) ?>">
@@ -169,6 +338,7 @@ require APP_PATH . '/includes/header.php';
                             </div>
                         </div>
                     </article>
+<?php endif; ?>
 <?php endif; ?>
 <?php endforeach; ?>
                 </div>
@@ -212,6 +382,7 @@ require APP_PATH . '/includes/header.php';
                     <h3 class="lightbox__title" id="lightbox-title"></h3>
                     <p class="lightbox__meta" id="lightbox-meta"></p>
                 </div>
+                <div class="lightbox__thumbs" id="lightbox-thumbs" aria-label="Project gallery thumbnails" hidden></div>
             </div>
         </div>
 <?php

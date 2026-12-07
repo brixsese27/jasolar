@@ -6,9 +6,9 @@ const REQUIRED_WIDTHS = [320, 360, 375, 390, 414, 430, 768, 820, 1024, 1280, 136
 const SCREENSHOT_DIR = path.resolve(process.cwd(), 'test-results', 'screenshots');
 
 test.describe('Responsive Layout & Viewport Verification', () => {
-  test('All 16 required widths have zero horizontal overflow on Home, About, Packages, and Request Quote', async ({ page }) => {
+  test('All 16 required widths have zero horizontal overflow on Home, About, Packages, Projects, Testimonials, and Request Quote', async ({ page }) => {
     test.setTimeout(120_000);
-    for (const route of ['/', '/about', '/packages', '/testimonials', '/request-quote']) {
+    for (const route of ['/', '/about', '/packages', '/projects', '/testimonials', '/request-quote']) {
       await page.goto(route);
       for (const width of REQUIRED_WIDTHS) {
         await page.setViewportSize({ width, height: 900 });
@@ -96,6 +96,7 @@ test.describe('Responsive Layout & Viewport Verification', () => {
       { name: 'packages-desktop-1440', route: '/packages', width: 1440, height: 900, fullPage: true },
       { name: 'packages-mobile-390', route: '/packages', width: 390, height: 844, fullPage: true },
       { name: 'projects-desktop-1440', route: '/projects', width: 1440, height: 900, fullPage: true },
+      { name: 'projects-mobile-390', route: '/projects', width: 390, height: 844, fullPage: true },
       { name: 'contact-desktop-1440', route: '/contact', width: 1440, height: 900, fullPage: true },
       { name: 'quote-mobile-390', route: '/request-quote', width: 390, height: 844, fullPage: true },
       { name: 'quote-desktop-1440', route: '/request-quote', width: 1440, height: 900, fullPage: true },

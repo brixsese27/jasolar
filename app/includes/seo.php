@@ -34,8 +34,8 @@ function seo_route_defaults(string $routeKey): array
         ],
         'projects' => [
             'path' => '/projects',
-            'title' => 'Solar Project Portfolio & Capabilities | JASOLAR',
-            'description' => 'Explore JASOLAR\'s solar installation portfolio capabilities and request a site assessment for residential, commercial, farm, or off-grid properties.',
+            'title' => 'Solar Project Portfolio in Camarines Sur & Bicol | JASOLAR',
+            'description' => 'Explore completed JASOLAR solar installations in Camarines Sur, including our 6 kW Hybrid residential solar setup in Planza, San Fernando, plus custom EPC capabilities.',
             'crumb' => 'Projects',
             'indexable' => true,
         ],

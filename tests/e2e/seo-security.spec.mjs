@@ -211,7 +211,9 @@ test.describe('SEO & Security Verification', () => {
     const projRes = await request.get('http://127.0.0.1:8125/projects');
     expect(projRes.status()).toBe(200);
     const projectsHtml = await projRes.text();
-    expect(projectsHtml).toContain('Project Portfolio Entries Pending Verification');
+    expect(projectsHtml).toContain('6 kW Hybrid Solar Installation');
+    expect(projectsHtml).toContain('Planza, San Fernando, Camarines Sur');
+    expect(projectsHtml).not.toContain('Project Portfolio Entries Pending Verification');
     expect(projectsHtml).not.toContain('Illustrative Layout Preview');
   });
 });

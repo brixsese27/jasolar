@@ -1,19 +1,26 @@
 import { test, expect } from '@playwright/test';
 
 test.describe('Gallery Lightbox, FAQ Accordion & Accessibility Checks', () => {
-  test('Projects lightbox opens, navigates with keyboard, and closes on Escape restoring focus', async ({ page }) => {
+  test('Projects lightbox opens, navigates with keyboard and thumbnails, and closes on Escape restoring focus', async ({ page }) => {
     await page.goto('/projects');
-    const firstTrigger = page.locator('[data-lightbox-trigger]').first();
+    const triggers = page.locator('[data-lightbox-trigger]');
+    await expect(triggers).toHaveCount(5);
+
+    const firstTrigger = triggers.first();
     await expect(firstTrigger).toBeVisible();
 
     await firstTrigger.click();
     const lightbox = page.locator('#project-lightbox');
     await expect(lightbox).toBeVisible();
     await expect(lightbox).toHaveAttribute('aria-hidden', 'false');
-    await expect(page.locator('#lightbox-counter')).toHaveText('1 / 2');
+    await expect(page.locator('#lightbox-counter')).toHaveText('1 / 5');
+    await expect(page.locator('#lightbox-thumbs .lightbox__thumb-btn')).toHaveCount(5);
 
     await page.keyboard.press('ArrowRight');
-    await expect(page.locator('#lightbox-counter')).toHaveText('2 / 2');
+    await expect(page.locator('#lightbox-counter')).toHaveText('2 / 5');
+
+    await page.locator('#lightbox-thumbs .lightbox__thumb-btn').nth(3).click();
+    await expect(page.locator('#lightbox-counter')).toHaveText('4 / 5');
 
     await page.keyboard.press('Escape');
     await expect(lightbox).toHaveAttribute('aria-hidden', 'true');
