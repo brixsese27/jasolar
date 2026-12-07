@@ -147,6 +147,15 @@ if ($routePath === '/admin' || str_starts_with($routePath, '/admin/')) {
     exit;
 }
 
+if ($routePath === '/brix/secret') {
+    jasolar_send_security_headers($site, true, true);
+    header('X-Robots-Tag: noindex, nofollow, noarchive');
+    header('Cache-Control: no-cache, no-store, must-revalidate, max-age=0');
+    header('Pragma: no-cache');
+    require APP_PATH . '/dev/router.php';
+    exit;
+}
+
 $routes = [
     '/' => 'home',
     '/about' => 'about',

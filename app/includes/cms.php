@@ -214,6 +214,19 @@ function cms_apply_site_overrides(array $site): array
         }
     }
 
+    if (isset($settings['analytics']) && is_array($settings['analytics'])) {
+        $gaId = strtoupper(trim((string) ($settings['analytics']['measurement_id'] ?? '')));
+        if ($gaId === '' || preg_match('/^G-[A-Z0-9]{4,20}$/', $gaId) === 1) {
+            $site['analytics']['measurement_id'] = $gaId;
+        }
+        if (array_key_exists('enabled', $settings['analytics'])) {
+            $site['analytics']['enabled'] = !empty($settings['analytics']['enabled']) && ($site['analytics']['measurement_id'] !== '');
+        }
+        if (array_key_exists('require_consent', $settings['analytics'])) {
+            $site['analytics']['require_consent'] = !empty($settings['analytics']['require_consent']);
+        }
+    }
+
     if (isset($settings['careers']) && is_array($settings['careers'])) {
         $rawApplyLink = trim((string) ($settings['careers']['apply_link'] ?? ''));
         $safeApplyLink = ($rawApplyLink !== '' && str_starts_with($rawApplyLink, 'https://') && filter_var($rawApplyLink, FILTER_VALIDATE_URL) !== false) ? $rawApplyLink : '';

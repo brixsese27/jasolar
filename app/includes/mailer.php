@@ -4,9 +4,60 @@ declare(strict_types=1);
 use PHPMailer\PHPMailer\Exception as PHPMailerException;
 use PHPMailer\PHPMailer\PHPMailer;
 
+function jasolar_mail_local_path(): string
+{
+    $override = $_SERVER['JASOLAR_MAIL_LOCAL_FILE'] ?? getenv('JASOLAR_MAIL_LOCAL_FILE');
+    if (is_string($override) && trim($override) !== '') {
+        return trim($override);
+    }
+    return APP_PATH . '/config/mail.local.php';
+}
+
+function jasolar_mail_error_log_path(): string
+{
+    if (function_exists('db_ensure_storage_protection')) {
+        db_ensure_storage_protection();
+    }
+    $baseDir = function_exists('db_storage_dir') ? db_storage_dir() : (APP_PATH . '/storage');
+    $logDir = rtrim($baseDir, '/\\') . DIRECTORY_SEPARATOR . 'logs';
+    if (!is_dir($logDir)) {
+        @mkdir($logDir, 0755, true);
+    }
+    return $logDir . DIRECTORY_SEPARATOR . 'mail-errors.log';
+}
+
+function jasolar_save_mail_local(array $config): bool
+{
+    $path = jasolar_mail_local_path();
+    $dir = dirname($path);
+    if (!is_dir($dir)) {
+        @mkdir($dir, 0755, true);
+    }
+    $clean = [
+        'smtp_host' => trim((string) ($config['smtp_host'] ?? 'smtp.gmail.com')),
+        'smtp_port' => (int) ($config['smtp_port'] ?? 587),
+        'smtp_encryption' => strtolower(trim((string) ($config['smtp_encryption'] ?? 'tls'))) === 'ssl' ? 'ssl' : 'tls',
+        'smtp_username' => trim((string) ($config['smtp_username'] ?? '')),
+        'smtp_password' => preg_replace('/\s+/', '', (string) ($config['smtp_password'] ?? '')) ?? '',
+        'from_email' => trim((string) ($config['from_email'] ?? '')),
+        'from_name' => trim((string) ($config['from_name'] ?? 'JASOLAR Website Inquiries')),
+    ];
+    $export = "<?php\ndeclare(strict_types=1);\n\nreturn " . var_export($clean, true) . ";\n";
+    $tmp = $path . '.tmp.' . bin2hex(random_bytes(4));
+    if (@file_put_contents($tmp, $export, LOCK_EX) === false) {
+        return false;
+    }
+    @chmod($tmp, 0600);
+    if (!@rename($tmp, $path)) {
+        @unlink($tmp);
+        return false;
+    }
+    return true;
+}
+
 /**
  * Resolve effective mail / SMTP configuration by layering:
- * base site.php -> gitignored mail.local.php -> JASOLAR_SMTP_* env vars -> CMS DB overrides.
+ * base site.php -> gitignored mail.local.php -> JASOLAR_SMTP_* env vars -> CMS DB routing overrides.
  */
 function jasolar_mail_config(): array
 {
@@ -20,7 +71,7 @@ function jasolar_mail_config(): array
     $cmsRoutingKeys = array_values(array_intersect($cmsKeys, ['inquiry_email', 'cc_emails']));
     unset($cfg['_cms_keys']);
 
-    $localFile = APP_PATH . '/config/mail.local.php';
+    $localFile = jasolar_mail_local_path();
     if (is_file($localFile)) {
         $local = require $localFile;
         if (is_array($local)) {
@@ -170,18 +221,80 @@ function jasolar_log_mail_error(string $message): void
     $clean = str_replace(["\r", "\n"], ' ', trim($message));
     error_log('[JASOLAR Mailer] ' . $clean);
 
-    if (function_exists('db_ensure_storage_protection')) {
-        db_ensure_storage_protection();
-    }
-    $baseDir = function_exists('db_storage_dir') ? db_storage_dir() : (APP_PATH . '/storage');
-    $logDir = rtrim($baseDir, '/\\') . DIRECTORY_SEPARATOR . 'logs';
-    if (!is_dir($logDir)) {
-        @mkdir($logDir, 0755, true);
-    }
-    if (is_dir($logDir)) {
+    $logFile = jasolar_mail_error_log_path();
+    if (is_dir(dirname($logFile))) {
         $line = '[' . gmdate('Y-m-d H:i:s') . ' UTC] ' . $clean . "\n";
-        @file_put_contents($logDir . DIRECTORY_SEPARATOR . 'mail-errors.log', $line, FILE_APPEND | LOCK_EX);
+        @file_put_contents($logFile, $line, FILE_APPEND | LOCK_EX);
     }
+}
+
+/**
+ * Test live SMTP connectivity & authentication without sending an email.
+ */
+function jasolar_test_smtp_connection(?array $cfg = null): array
+{
+    $cfg = $cfg ?? jasolar_mail_config();
+    $port = (int) ($cfg['smtp_port'] ?? 587);
+    $encryption = strtolower(trim((string) ($cfg['smtp_encryption'] ?? 'tls'))) === 'ssl' ? 'ssl' : 'tls';
+
+    $transport = strtolower(trim((string) ($_SERVER['JASOLAR_MAIL_TRANSPORT'] ?? getenv('JASOLAR_MAIL_TRANSPORT') ?: 'smtp')));
+    if ($transport === 'mock') {
+        return ['ok' => true, 'mocked' => true, 'port' => $port, 'encryption' => $encryption, 'error' => ''];
+    }
+
+    if (!jasolar_is_mailer_configured($cfg)) {
+        return ['ok' => false, 'port' => $port, 'encryption' => $encryption, 'error' => 'SMTP credentials are incomplete.'];
+    }
+
+    require_once APP_PATH . '/vendor/phpmailer/Exception.php';
+    require_once APP_PATH . '/vendor/phpmailer/PHPMailer.php';
+    require_once APP_PATH . '/vendor/phpmailer/SMTP.php';
+
+    $attempts = [[$port, $encryption]];
+    if (strtolower((string) $cfg['smtp_host']) === 'smtp.gmail.com' && $port === 587 && $encryption === 'tls') {
+        $attempts[] = [465, 'ssl'];
+    }
+
+    $lastDetail = 'SMTP connection failed.';
+    $attemptCount = count($attempts);
+    foreach ($attempts as $idx => [$tryPort, $tryEnc]) {
+        $mail = new PHPMailer(true);
+        try {
+            $mail->isSMTP();
+            $mail->Host = $cfg['smtp_host'];
+            $mail->SMTPAuth = true;
+            $mail->Username = $cfg['smtp_username'];
+            $mail->Password = $cfg['smtp_password'];
+            $mail->Port = $tryPort;
+            $mail->SMTPSecure = $tryEnc === 'ssl'
+                ? PHPMailer::ENCRYPTION_SMTPS
+                : PHPMailer::ENCRYPTION_STARTTLS;
+            $mail->Timeout = 12;
+
+            if ($mail->smtpConnect()) {
+                $mail->smtpClose();
+                return ['ok' => true, 'mocked' => false, 'port' => $tryPort, 'encryption' => $tryEnc, 'error' => ''];
+            }
+            $lastDetail = $mail->ErrorInfo !== '' ? $mail->ErrorInfo : 'SMTP handshake did not complete.';
+        } catch (PHPMailerException|\Throwable $e) {
+            $lastDetail = $mail->ErrorInfo !== '' ? $mail->ErrorInfo : $e->getMessage();
+        }
+
+        $isAuthError = stripos($lastDetail, 'authenticate') !== false || str_contains($lastDetail, '535');
+        if ($isAuthError || $idx === $attemptCount - 1) {
+            jasolar_log_mail_error(sprintf(
+                'SMTP test failed (%s:%d %s user=%s): %s',
+                $cfg['smtp_host'],
+                $tryPort,
+                $tryEnc,
+                $cfg['smtp_username'],
+                $lastDetail
+            ));
+            return ['ok' => false, 'port' => $tryPort, 'encryption' => $tryEnc, 'error' => $lastDetail];
+        }
+    }
+
+    return ['ok' => false, 'port' => $port, 'encryption' => $encryption, 'error' => $lastDetail];
 }
 
 /**
