@@ -1,6 +1,47 @@
 (function () {
   'use strict';
 
+  const THEME_KEY = 'jasolar_admin_theme';
+  const root = document.documentElement;
+  const themeButtons = document.querySelectorAll('[data-admin-theme-toggle]');
+
+  function applyTheme(theme) {
+    const clean = theme === 'dark' ? 'dark' : 'light';
+    root.setAttribute('data-admin-theme', clean);
+    themeButtons.forEach(function (btn) {
+      btn.setAttribute('aria-pressed', clean === 'dark' ? 'true' : 'false');
+      const label = btn.querySelector('[data-admin-theme-label]');
+      if (label) {
+        label.textContent = clean === 'dark' ? 'Light Mode' : 'Dark Mode';
+      }
+    });
+  }
+
+  try {
+    const saved = window.localStorage.getItem(THEME_KEY);
+    if (saved === 'dark' || saved === 'light') {
+      applyTheme(saved);
+    } else {
+      applyTheme('light');
+    }
+  } catch (e) {
+    applyTheme('light');
+  }
+
+  themeButtons.forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      const next = root.getAttribute('data-admin-theme') === 'dark' ? 'light' : 'dark';
+      root.classList.add('is-theme-switching');
+      applyTheme(next);
+      void root.offsetWidth;
+      root.classList.remove('is-theme-switching');
+      try {
+        window.localStorage.setItem(THEME_KEY, next);
+      } catch (e) {
+      }
+    });
+  });
+
   const shell = document.querySelector('[data-admin-shell]');
   const openBtn = document.querySelector('[data-admin-nav-open]');
   const closeBtns = document.querySelectorAll('[data-admin-nav-close]');

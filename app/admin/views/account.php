@@ -83,7 +83,7 @@ $csrf = admin_csrf_token();
 
 <section class="admin-card admin-card--spaced-top">
     <div class="admin-card__head">
-        <h2>Database Backup &amp; Restore (<?= e($dbDriver) ?>)</h2>
+        <h2>Content Backup &amp; Restore</h2>
     </div>
     <div class="admin-grid-3">
         <form method="POST" action="<?= e(url('/admin/account')) ?>" class="admin-backup-box">

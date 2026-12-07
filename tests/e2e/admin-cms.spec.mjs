@@ -86,9 +86,20 @@ test.describe.serial('JASOLAR Admin CMS End-to-End Workflows', () => {
     await expect(page).toHaveURL(new RegExp(`${baseUrl}/admin$`));
     await expect(page.locator('.admin-alert--success')).toBeVisible();
     await expect(page.locator('.admin-stats-grid')).toContainText('16');
+    await expect(page.locator('body')).not.toContainText('SQLITE Connected');
+    await expect(page.locator('body')).not.toContainText('MYSQL Connected');
 
     await page.setViewportSize({ width: 1440, height: 900 });
+    await expect(page.locator('html')).toHaveAttribute('data-admin-theme', 'light');
     await page.screenshot({ path: path.join(SCREENSHOT_DIR, 'admin-dashboard-1440.png'), fullPage: true });
+
+    await page.locator('[data-admin-theme-toggle]').click();
+    await expect(page.locator('html')).toHaveAttribute('data-admin-theme', 'dark');
+    await page.screenshot({ path: path.join(SCREENSHOT_DIR, 'admin-dashboard-dark-1440.png'), fullPage: true });
+    await page.reload();
+    await expect(page.locator('html')).toHaveAttribute('data-admin-theme', 'dark');
+    await page.locator('[data-admin-theme-toggle]').click();
+    await expect(page.locator('html')).toHaveAttribute('data-admin-theme', 'light');
 
     // 2. Logout -> Forgot Password with mixed/upper/lower case security answers
     await page.click('form[action="/admin/logout"] button[type="submit"]');
@@ -153,6 +164,11 @@ test.describe.serial('JASOLAR Admin CMS End-to-End Workflows', () => {
     createdUploadPaths.push(projThumbSrc.split('?')[0].replace(/^\//, ''));
 
     await page.screenshot({ path: path.join(SCREENSHOT_DIR, 'admin-projects-1440.png'), fullPage: true });
+    await page.locator('[data-admin-theme-toggle]').click();
+    await expect(page.locator('html')).toHaveAttribute('data-admin-theme', 'dark');
+    await page.screenshot({ path: path.join(SCREENSHOT_DIR, 'admin-projects-dark-1440.png'), fullPage: true });
+    await page.locator('[data-admin-theme-toggle]').click();
+    await expect(page.locator('html')).toHaveAttribute('data-admin-theme', 'light');
 
     await page.goto(`${baseUrl}/projects`);
     await expect(page.locator('main')).toContainText('8 kW Hybrid Residence — Concepcion Naga City');

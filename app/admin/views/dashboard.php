@@ -5,95 +5,162 @@ $showPricing = !empty(site_config('features.show_pricing', false));
 $hiringLive = cms_is_hiring_live();
 $promoOn = !empty(site_config('promo_banner.enabled', false)) && trim((string) site_config('promo_banner.text', '')) !== '';
 $fsEmail = (string) site_config('formsubmit.inquiry_email', 'alontok@jasolarph.com');
+$welcomeName = (string) ($adminUser['username'] ?? 'Admin');
 ?>
+<section class="admin-welcome" aria-label="Dashboard overview">
+    <div class="admin-welcome__text">
+        <span class="admin-welcome__eyebrow">JASOLAR Website Manager</span>
+        <h2>Welcome back, <?= e($welcomeName) ?>.</h2>
+        <p>Upload completed solar projects, update package pricing, manage your engineering team, edit testimonials, or adjust inquiry emails anytime.</p>
+    </div>
+    <div class="admin-welcome__actions">
+        <a class="admin-btn admin-btn--gold" href="<?= e(url('/admin/projects')) ?>">+ Upload New Project</a>
+        <a class="admin-btn admin-btn--outline-dark" href="<?= e(url('/admin/settings')) ?>">Site &amp; FormSubmit Settings</a>
+    </div>
+</section>
+
 <section class="admin-stats-grid" aria-label="Site content overview">
     <a class="admin-stat-card" href="<?= e(url('/admin/projects')) ?>">
         <span class="admin-stat-card__icon"><?= icon('sun') ?></span>
-        <div>
+        <div class="admin-stat-card__body">
             <strong class="admin-stat-card__num tabular-nums"><?= e((string) $stats['projects']) ?></strong>
-            <span class="admin-stat-card__label">Published Projects (<?= e((string) $stats['projects_total']) ?> total)</span>
+            <span class="admin-stat-card__label">Published Projects</span>
+            <span class="admin-stat-card__sub"><?= e((string) $stats['projects_total']) ?> total uploaded</span>
         </div>
+        <span class="admin-stat-card__arrow" aria-hidden="true"><?= icon('chevron-right') ?></span>
     </a>
     <a class="admin-stat-card" href="<?= e(url('/admin/packages')) ?>">
         <span class="admin-stat-card__icon"><?= icon('zap') ?></span>
-        <div>
+        <div class="admin-stat-card__body">
             <strong class="admin-stat-card__num tabular-nums"><?= e((string) $stats['packages']) ?></strong>
             <span class="admin-stat-card__label">Active Solar Packages</span>
+            <span class="admin-stat-card__sub"><?= $showPricing ? 'Prices displayed' : 'Consultation mode' ?></span>
         </div>
+        <span class="admin-stat-card__arrow" aria-hidden="true"><?= icon('chevron-right') ?></span>
     </a>
     <a class="admin-stat-card" href="<?= e(url('/admin/team')) ?>">
         <span class="admin-stat-card__icon"><?= icon('award') ?></span>
-        <div>
+        <div class="admin-stat-card__body">
             <strong class="admin-stat-card__num tabular-nums"><?= e((string) $stats['team']) ?></strong>
             <span class="admin-stat-card__label">Engineers &amp; Installers</span>
+            <span class="admin-stat-card__sub">PRC, PEE &amp; TESDA profiles</span>
         </div>
+        <span class="admin-stat-card__arrow" aria-hidden="true"><?= icon('chevron-right') ?></span>
     </a>
     <a class="admin-stat-card" href="<?= e(url('/admin/careers')) ?>">
         <span class="admin-stat-card__icon"><?= icon('building-2') ?></span>
-        <div>
+        <div class="admin-stat-card__body">
             <strong class="admin-stat-card__num tabular-nums"><?= e((string) $stats['jobs']) ?></strong>
             <span class="admin-stat-card__label">Open Hiring Roles</span>
+            <span class="admin-stat-card__sub"><?= $hiringLive ? 'Hiring live on /careers' : 'Careers currently hidden' ?></span>
         </div>
+        <span class="admin-stat-card__arrow" aria-hidden="true"><?= icon('chevron-right') ?></span>
     </a>
     <a class="admin-stat-card" href="<?= e(url('/admin/testimonials')) ?>">
         <span class="admin-stat-card__icon"><?= icon('quote') ?></span>
-        <div>
+        <div class="admin-stat-card__body">
             <strong class="admin-stat-card__num tabular-nums"><?= e((string) $stats['testimonials']) ?></strong>
             <span class="admin-stat-card__label">Approved Testimonials</span>
+            <span class="admin-stat-card__sub">Homepage &amp; Reviews page</span>
         </div>
+        <span class="admin-stat-card__arrow" aria-hidden="true"><?= icon('chevron-right') ?></span>
     </a>
     <a class="admin-stat-card" href="<?= e(url('/admin/faqs')) ?>">
         <span class="admin-stat-card__icon"><?= icon('info') ?></span>
-        <div>
+        <div class="admin-stat-card__body">
             <strong class="admin-stat-card__num tabular-nums"><?= e((string) $stats['faqs']) ?></strong>
             <span class="admin-stat-card__label">Published FAQs</span>
+            <span class="admin-stat-card__sub">Homepage &amp; Packages</span>
         </div>
+        <span class="admin-stat-card__arrow" aria-hidden="true"><?= icon('chevron-right') ?></span>
     </a>
 </section>
 
 <div class="admin-grid-2">
     <section class="admin-card">
         <div class="admin-card__head">
-            <h2>Live Feature Status</h2>
-            <a class="admin-link" href="<?= e(url('/admin/settings')) ?>">Configure &rarr;</a>
+            <div>
+                <h2>Live Website Controls</h2>
+                <p class="admin-card__sub">Click any row to turn features on or off.</p>
+            </div>
+            <a class="admin-link" href="<?= e(url('/admin/settings')) ?>">All Settings &rarr;</a>
         </div>
-        <ul class="admin-status-list">
-            <li>
-                <span>Package Prices Display</span>
-                <span class="admin-pill <?= $showPricing ? 'admin-pill--on' : 'admin-pill--off' ?>"><?= $showPricing ? 'Visible on /packages' : 'Consultation Only' ?></span>
-            </li>
-            <li>
-                <span>We Are Hiring (/careers)</span>
+        <div class="admin-status-links">
+            <a class="admin-status-row" href="<?= e(url('/admin/packages')) ?>">
+                <div>
+                    <strong>Package Prices Display</strong>
+                    <span>Show or hide package amounts on Solar Packages</span>
+                </div>
+                <span class="admin-pill <?= $showPricing ? 'admin-pill--on' : 'admin-pill--off' ?>"><?= $showPricing ? 'Prices Visible' : 'Consultation Only' ?></span>
+            </a>
+            <a class="admin-status-row" href="<?= e(url('/admin/careers')) ?>">
+                <div>
+                    <strong>We Are Hiring (/careers)</strong>
+                    <span>Open positions page and Footer hiring badge</span>
+                </div>
                 <span class="admin-pill <?= $hiringLive ? 'admin-pill--on' : 'admin-pill--off' ?>"><?= $hiringLive ? 'Active & Public' : 'Hidden' ?></span>
-            </li>
-            <li>
-                <span>Top Promo Banner</span>
+            </a>
+            <a class="admin-status-row" href="<?= e(url('/admin/settings')) ?>">
+                <div>
+                    <strong>Top Announcement Banner</strong>
+                    <span>Seasonal promos, notices, or free audit highlights</span>
+                </div>
                 <span class="admin-pill <?= $promoOn ? 'admin-pill--on' : 'admin-pill--off' ?>"><?= $promoOn ? 'Active' : 'Off' ?></span>
-            </li>
-            <li>
-                <span>FormSubmit Recipient</span>
+            </a>
+            <a class="admin-status-row" href="<?= e(url('/admin/settings')) ?>">
+                <div>
+                    <strong>Inquiry Email (FormSubmit)</strong>
+                    <span>Receives Contact &amp; Quote submissions automatically</span>
+                </div>
                 <strong class="admin-mono"><?= e($fsEmail) ?></strong>
-            </li>
-        </ul>
+            </a>
+        </div>
     </section>
 
     <section class="admin-card">
         <div class="admin-card__head">
-            <h2>Quick Actions &amp; System Health</h2>
-            <span class="admin-pill admin-pill--on"><?= e((string) $health['driver']) ?></span>
+            <div>
+                <h2>Quick Shortcuts</h2>
+                <p class="admin-card__sub">Common tasks you can complete in under a minute.</p>
+            </div>
         </div>
-        <div class="admin-quick-actions">
-            <a class="admin-btn admin-btn--gold" href="<?= e(url('/admin/projects')) ?>">+ Upload New Project</a>
-            <a class="admin-btn admin-btn--navy" href="<?= e(url('/admin/packages')) ?>">Edit Packages / Prices</a>
-            <a class="admin-btn admin-btn--navy" href="<?= e(url('/admin/team')) ?>">+ Add Engineer / Installer</a>
-            <a class="admin-btn admin-btn--outline" href="<?= e(url('/admin/testimonials')) ?>">Edit Testimonials</a>
-            <a class="admin-btn admin-btn--outline" href="<?= e(url('/admin/careers')) ?>">Manage Hiring</a>
-            <a class="admin-btn admin-btn--outline" href="<?= e(url('/admin/account')) ?>">Change Password / Backup</a>
+        <div class="admin-shortcut-grid">
+            <a class="admin-shortcut-tile" href="<?= e(url('/admin/projects')) ?>">
+                <span class="admin-shortcut-tile__icon"><?= icon('sun') ?></span>
+                <strong>Upload Completed Project</strong>
+                <span>Add rooftop photos, location &amp; kW capacity</span>
+            </a>
+            <a class="admin-shortcut-tile" href="<?= e(url('/admin/packages')) ?>">
+                <span class="admin-shortcut-tile__icon"><?= icon('zap') ?></span>
+                <strong>Update Packages &amp; Prices</strong>
+                <span>Edit tiers, inclusions, or enable price tags</span>
+            </a>
+            <a class="admin-shortcut-tile" href="<?= e(url('/admin/team')) ?>">
+                <span class="admin-shortcut-tile__icon"><?= icon('award') ?></span>
+                <strong>Add Engineers &amp; Installers</strong>
+                <span>Upload PRC/PEE &amp; TESDA crew photos</span>
+            </a>
+            <a class="admin-shortcut-tile" href="<?= e(url('/admin/testimonials')) ?>">
+                <span class="admin-shortcut-tile__icon"><?= icon('quote') ?></span>
+                <strong>Edit Customer Reviews</strong>
+                <span>Add client names, 5-star ratings &amp; quotes</span>
+            </a>
+            <a class="admin-shortcut-tile" href="<?= e(url('/admin/careers')) ?>">
+                <span class="admin-shortcut-tile__icon"><?= icon('building-2') ?></span>
+                <strong>Post a Hiring Opening</strong>
+                <span>Publish open roles with direct applications</span>
+            </a>
+            <a class="admin-shortcut-tile" href="<?= e(url('/admin/account')) ?>">
+                <span class="admin-shortcut-tile__icon"><?= icon('shield-check') ?></span>
+                <strong>Password &amp; Backups</strong>
+                <span>Update password, 3 security questions, or export</span>
+            </a>
         </div>
-        <div class="admin-health-bar">
-            <span>Uploads folder: <strong><?= !empty($health['uploads_writable']) ? 'Writable' : 'Check 755 permissions' ?></strong></span>
-            <span>&bull;</span>
-            <span>Auto-WebP GD: <strong><?= !empty($health['gd_webp']) ? 'Enabled' : 'JPEG Fallback' ?></strong></span>
+<?php if (empty($health['uploads_writable'])): ?>
+        <div class="admin-alert admin-alert--error admin-alert--compact" role="alert">
+            <?= icon('alert-circle') ?>
+            <span>Uploads folder needs write permission (`755`) before photos can be uploaded.</span>
         </div>
+<?php endif; ?>
     </section>
 </div>

@@ -10,7 +10,7 @@ $pageTitle = match ($authMode) {
 };
 ?>
 <!DOCTYPE html>
-<html lang="en-PH">
+<html lang="en-PH" data-admin-theme="light">
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -20,19 +20,27 @@ $pageTitle = match ($authMode) {
     <link rel="stylesheet" href="<?= e(asset_url('assets/css/tokens.css')) ?>">
     <link rel="stylesheet" href="<?= e(asset_url('assets/css/base.css')) ?>">
     <link rel="stylesheet" href="<?= e(asset_url('assets/css/admin.css')) ?>">
+    <script src="<?= e(asset_url('assets/js/admin-theme.js')) ?>"></script>
     <script src="<?= e(asset_url('assets/js/admin.js')) ?>" defer></script>
 </head>
 <body class="admin-auth-body">
     <main class="admin-auth-wrap<?= $authMode === 'setup' ? ' admin-auth-wrap--wide' : '' ?>">
         <div class="admin-auth-card">
             <div class="admin-auth-header">
-                <a class="admin-auth-logo" href="<?= e(url('/')) ?>">
-                    <img src="<?= e(asset_url((string) ($branding['logo_mark_fallback'] ?? 'assets/images/brand/jasolar-logo-mark.png'))) ?>" alt="JASOLAR" width="44" height="28">
-                    <div>
-                        <strong>JASOLAR</strong>
-                        <span>Content Management System</span>
-                    </div>
-                </a>
+                <div class="admin-auth-header__top">
+                    <a class="admin-auth-logo" href="<?= e(url('/')) ?>">
+                        <img src="<?= e(asset_url((string) ($branding['logo_mark_fallback'] ?? 'assets/images/brand/jasolar-logo-mark.png'))) ?>" alt="JASOLAR" width="44" height="28">
+                        <div>
+                            <strong>JASOLAR</strong>
+                            <span>Admin Portal</span>
+                        </div>
+                    </a>
+                    <button type="button" class="admin-theme-toggle" data-admin-theme-toggle aria-label="Switch color theme" aria-pressed="false">
+                        <span class="admin-theme-toggle__icon admin-theme-toggle__icon--sun" aria-hidden="true"><?= icon('sun') ?></span>
+                        <span class="admin-theme-toggle__icon admin-theme-toggle__icon--moon" aria-hidden="true"><?= icon('moon') ?></span>
+                        <span class="admin-theme-toggle__label" data-admin-theme-label>Dark Mode</span>
+                    </button>
+                </div>
                 <h1><?= e($pageTitle) ?></h1>
             </div>
 
