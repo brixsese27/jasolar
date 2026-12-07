@@ -254,26 +254,19 @@ test.describe.serial('JASOLAR Admin CMS End-to-End Workflows', () => {
       expect(raw).not.toContain('"@type":"Review"');
     }
 
-    // 9. Update PHPMailer SMTP Recipient Email, CC, Social Link, and Promo Banner -> verify on / and /contact
+    // 9. Update Inquiry Recipient Email, CC, and Promo Banner -> verify on /contact
     await page.goto(`${baseUrl}/admin/settings`);
     await page.fill('#set-mail-email', 'sales@jasolarph.com');
     await page.fill('#set-mail-cc', 'ops@jasolarph.com');
-    await page.fill('#set-smtp-username', 'adminsmartkeepsake@gmail.com');
-    await page.fill('#set-smtp-password', 'testapppassword16');
-    await page.fill('#soc-fb', 'https://www.facebook.com/jasolarphofficial');
     await page.locator('input[name="promo_enabled"]').check();
     await page.fill('#promo-text', 'Free On-Site Roof & Load Audit in Naga City & Camarines Sur!');
     await page.click('form:has(#set-mail-email) button[type="submit"]');
     await expect(page.locator('.admin-alert--success')).toBeVisible();
 
-    await page.click('#btn-test-smtp');
-    await expect(page.locator('.admin-alert--success')).toContainText('sales@jasolarph.com');
-
     await page.goto(`${baseUrl}/contact`);
     await expect(page.locator('.site-promo-banner')).toContainText('Free On-Site Roof & Load Audit');
     await expect(page.locator('#contact-inquiry-form')).toHaveAttribute('data-form-endpoint', '/api/submit-inquiry');
     await expect(page.locator('#contact-inquiry-form')).toHaveAttribute('data-form-mode', 'active');
-    await expect(page.locator('footer a[href="https://www.facebook.com/jasolarphofficial"]')).toBeVisible();
 
     // Capture public screenshots showing CMS-driven updates
     await page.goto(`${baseUrl}/about`, { waitUntil: 'networkidle' });

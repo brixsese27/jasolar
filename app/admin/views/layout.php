@@ -14,7 +14,7 @@ $navGroups = [
         ['key' => 'faqs', 'path' => '/admin/faqs', 'label' => 'FAQs', 'icon' => 'info'],
     ],
     'Settings & Security' => [
-        ['key' => 'settings', 'path' => '/admin/settings', 'label' => 'Site & SMTP Mail', 'icon' => 'mail'],
+        ['key' => 'settings', 'path' => '/admin/settings', 'label' => 'Site & Promo', 'icon' => 'mail'],
         ['key' => 'account', 'path' => '/admin/account', 'label' => 'Account & Backup', 'icon' => 'shield-check'],
     ],
 ];

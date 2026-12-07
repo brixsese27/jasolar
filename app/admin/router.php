@@ -915,66 +915,10 @@ if ($adminSub === 'faqs') {
 
 if ($adminSub === 'settings') {
     if ($method === 'POST') {
-        $postAction = admin_post_str('action', 40);
-        if ($postAction === 'test_smtp') {
-            $mailCfg = jasolar_mail_config();
-            $toEmail = trim((string) ($mailCfg['inquiry_email'] ?? ''));
-            if (!jasolar_is_mailer_configured($mailCfg)) {
-                admin_flash('error', 'SMTP credentials are incomplete. Save your SMTP Host, Username, App Password, and Recipient Email first.');
-                admin_redirect('/admin/settings');
-            }
-            $compiled = jasolar_build_inquiry_email('contact', [
-                'Full Name' => 'JASOLAR Admin Test',
-                'Email Address' => $mailCfg['smtp_username'],
-                'Contact Number' => '09278888881',
-                'Subject' => 'PHPMailer SMTP Verification Test',
-                'Message' => 'This is an automated verification email from JASOLAR Admin Settings confirming PHPMailer SMTP delivery is working.',
-            ], [
-                'subject' => 'JASOLAR SMTP Test Email',
-                'source_page' => '/admin/settings',
-                'submitted_at' => gmdate('Y-m-d H:i:s') . ' UTC',
-            ]);
-            $res = jasolar_send_smtp_email([
-                'config' => $mailCfg,
-                'to_email' => $toEmail,
-                'cc_emails' => '',
-                'reply_to_email' => $mailCfg['smtp_username'],
-                'reply_to_name' => 'JASOLAR Admin',
-                'subject' => $compiled['subject'],
-                'html' => $compiled['html'],
-                'text' => $compiled['text'],
-            ]);
-            if (!empty($res['ok'])) {
-                admin_flash('success', 'Test email sent successfully to ' . $toEmail . '!');
-            } else {
-                admin_flash('error', 'SMTP test failed: ' . (string) ($res['error'] ?? 'Unknown error'));
-            }
-            admin_redirect('/admin/settings');
-        }
-
         $contactEmail = admin_post_str('contact_email', 160);
         $mailInquiryEmail = admin_post_str('mail_inquiry_email', 160);
         if (filter_var($contactEmail, FILTER_VALIDATE_EMAIL) === false || filter_var($mailInquiryEmail, FILTER_VALIDATE_EMAIL) === false) {
             admin_flash('error', 'Both Public Contact Email and Admin Recipient Email must be valid email addresses.');
-            admin_redirect('/admin/settings');
-        }
-
-        $smtpHost = admin_post_str('smtp_host', 160);
-        $smtpPort = (int) ($_POST['smtp_port'] ?? 587);
-        $smtpEnc = admin_post_str('smtp_encryption', 10);
-        $smtpUser = admin_post_str('smtp_username', 160);
-        $smtpPassInput = preg_replace('/\s+/', '', (string) ($_POST['smtp_password'] ?? '')) ?? '';
-        $smtpFromName = admin_post_str('smtp_from_name', 120) ?: 'JASOLAR Website Inquiries';
-
-        if ($smtpHost === '' || $smtpPort < 1 || $smtpPort > 65535) {
-            admin_flash('error', 'Please enter a valid SMTP host and port (1–65535).');
-            admin_redirect('/admin/settings');
-        }
-        if (!in_array($smtpEnc, ['tls', 'ssl'], true)) {
-            $smtpEnc = 'tls';
-        }
-        if (filter_var($smtpUser, FILTER_VALIDATE_EMAIL) === false) {
-            admin_flash('error', 'SMTP Sender Email must be a valid email address.');
             admin_redirect('/admin/settings');
         }
 
@@ -1038,26 +982,19 @@ if ($adminSub === 'settings') {
                 $ccValid[] = $c;
             }
         }
+        // Preserve already-configured SMTP transport credentials while updating recipient & CC routing.
         $existingMailCfg = jasolar_mail_config();
-        $effectivePassword = $smtpPassInput !== '' ? $smtpPassInput : (string) ($existingMailCfg['smtp_password'] ?? '');
         cms_save_setting($pdo, 'mail', [
             'inquiry_email' => $mailInquiryEmail,
             'cc_emails' => implode(',', $ccValid),
-            'smtp_host' => $smtpHost,
-            'smtp_port' => $smtpPort,
-            'smtp_encryption' => $smtpEnc,
-            'smtp_username' => $smtpUser,
-            'smtp_password' => $effectivePassword,
-            'from_email' => $smtpUser,
-            'from_name' => $smtpFromName,
+            'smtp_host' => (string) ($existingMailCfg['smtp_host'] ?? 'smtp.gmail.com'),
+            'smtp_port' => (int) ($existingMailCfg['smtp_port'] ?? 587),
+            'smtp_encryption' => (string) ($existingMailCfg['smtp_encryption'] ?? 'tls'),
+            'smtp_username' => (string) ($existingMailCfg['smtp_username'] ?? 'adminsmartkeepsake@gmail.com'),
+            'smtp_password' => (string) ($existingMailCfg['smtp_password'] ?? ''),
+            'from_email' => (string) ($existingMailCfg['from_email'] ?? $existingMailCfg['smtp_username'] ?? 'adminsmartkeepsake@gmail.com'),
+            'from_name' => (string) ($existingMailCfg['from_name'] ?? 'JASOLAR Website Inquiries'),
         ]);
-
-        $social = [];
-        foreach (['facebook', 'messenger', 'instagram', 'linkedin'] as $net) {
-            $u = admin_post_str('social_' . $net, 300);
-            $social[$net] = ($u !== '' && str_starts_with($u, 'https://')) ? $u : '';
-        }
-        cms_save_setting($pdo, 'social', $social);
 
         $promoHrefRaw = admin_post_str('promo_cta_href', 240);
         $promoHref = jasolar_safe_cta_href($promoHrefRaw, '/request-quote');
@@ -1068,20 +1005,11 @@ if ($adminSub === 'settings') {
             'cta_href' => $promoHref,
         ]);
 
-        $gscRaw = admin_post_str('gsc_verification', 300);
-        if ($gscRaw !== '' && preg_match('/content=["\']([^"\']+)["\']/i', $gscRaw, $gscMatch) === 1) {
-            $gscRaw = trim($gscMatch[1]);
-        }
-        $gscToken = preg_replace('/[^a-zA-Z0-9._\-]/', '', $gscRaw) ?? '';
-        cms_save_setting($pdo, 'seo', [
-            'google_site_verification' => $gscToken,
-        ]);
-
-        admin_flash('success', 'Site settings, PHPMailer SMTP configuration, social links, and promo banner saved!');
+        admin_flash('success', 'Site settings, inquiry email, and promo banner saved!');
         admin_redirect('/admin/settings');
     }
 
-    admin_render_page('settings', 'Site Settings, PHPMailer SMTP & Promo Banner', [
+    admin_render_page('settings', 'Site Settings & Promo Banner', [
         'adminUser' => $adminUser,
         'siteCfg' => site_config(),
     ]);

@@ -16,7 +16,7 @@ $welcomeName = (string) ($adminUser['username'] ?? 'Admin');
     </div>
     <div class="admin-welcome__actions">
         <a class="admin-btn admin-btn--gold" href="<?= e(url('/admin/projects')) ?>">+ Upload New Project</a>
-        <a class="admin-btn admin-btn--outline-dark" href="<?= e(url('/admin/settings')) ?>">Site &amp; SMTP Settings</a>
+        <a class="admin-btn admin-btn--outline-dark" href="<?= e(url('/admin/settings')) ?>">Site &amp; Promo Settings</a>
     </div>
 </section>
 
@@ -110,7 +110,7 @@ $welcomeName = (string) ($adminUser['username'] ?? 'Admin');
             </a>
             <a class="admin-status-row" href="<?= e(url('/admin/settings')) ?>">
                 <div>
-                    <strong>Inquiry Email (PHPMailer SMTP)</strong>
+                    <strong>Inquiry Recipient Email</strong>
                     <span>Receives Contact &amp; Quote submissions automatically</span>
                 </div>
                 <strong class="admin-mono"><?= e($fsEmail) ?></strong>
