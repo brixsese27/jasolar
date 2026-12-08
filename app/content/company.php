@@ -5,7 +5,7 @@ return [
     'hero' => [
         'eyebrow' => 'Turnkey Solar EPC · Established 2018',
         'headline' => 'Powering Better Lives. Building a Brighter Future.',
-        'subheadline' => 'Solar energy solutions in Naga City and Camarines Sur—turnkey residential and commercial solar installation for homes, businesses, and farms.',
+        'subheadline' => 'Turnkey residential and commercial solar installation across Camarines Sur, Camarines Norte, and Albay—serving Daet, Naga City, Iriga City, Legazpi City, and nearby areas.',
         'primary_cta' => 'Get a Free Custom Quote',
         'secondary_cta' => 'Explore Solar Packages',
         'image_key' => 'hero-solar-drone',
@@ -85,13 +85,13 @@ return [
         [
             'icon' => 'battery-charging',
             'title' => 'Turnkey EPC Since 2018',
-            'description' => 'Serving homeowners, businesses, farms, and off-grid properties in Naga City and nearby areas with tailored hybrid, grid-tie, and custom EPC systems.',
+            'description' => 'Serving homeowners, businesses, farms, and off-grid properties across Camarines Sur, Camarines Norte, and Albay—including Daet, Naga City, Iriga City, and Legazpi City.',
         ],
     ],
 
     'epc_overview' => [
         'title' => 'Turnkey Solar EPC Built for Long-Term Performance',
-        'lead' => 'Established in 2018, JASOLAR approaches every installation in Naga City and nearby areas as an end-to-end Engineering, Procurement, and Construction (EPC) project—prioritizing typhoon-rated mounting, electrical safety, and practical sizing.',
+        'lead' => 'Established in 2018, JASOLAR approaches every installation across Camarines Sur, Camarines Norte, and Albay as an end-to-end Engineering, Procurement, and Construction (EPC) project—prioritizing typhoon-rated mounting, electrical safety, and practical sizing.',
         'pillars' => [
             [
                 'code' => 'E',
@@ -119,7 +119,7 @@ return [
             [
                 'step' => '01',
                 'title' => 'Consultation & Load Review',
-                'description' => 'Share your property type, location in Naga City or nearby areas, and recent electricity usage to identify suitable hybrid, grid-tie, or custom options.',
+                'description' => 'Share your property type, location in Camarines Sur, Camarines Norte, or Albay (Daet, Naga City, Iriga City, Legazpi City), and electricity usage to identify suitable hybrid, grid-tie, or custom options.',
             ],
             [
                 'step' => '02',

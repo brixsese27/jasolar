@@ -17,7 +17,7 @@ require APP_PATH . '/includes/header.php';
                     <div>
                         <span class="eyebrow eyebrow--light">Custom Solar Quotation</span>
                         <h1 id="quote-hero-heading" class="page-hero__title">Get a Free Custom Solar Quote</h1>
-                        <p class="page-hero__lead">Build your Daytime &amp; Nighttime appliance profile for an instant preliminary sizing guide, or submit your property details for a free on-site audit across Naga City and nearby areas.</p>
+                        <p class="page-hero__lead">Build your Daytime &amp; Nighttime appliance profile for an instant preliminary sizing guide, or submit your property details for a free on-site audit across Camarines Sur, Camarines Norte, and Albay (Daet, Naga City, Iriga City, and Legazpi City).</p>
                     </div>
                     <aside class="page-hero__aside" aria-label="Quotation scope overview">
                         <h2 class="page-hero__aside-title">Free On-Site Assessment</h2>

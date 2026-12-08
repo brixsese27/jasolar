@@ -16,9 +16,10 @@ $config = [
         'industry' => 'Solar Energy Solutions and Turnkey EPC',
         'epc_expansion' => 'Engineering, Procurement, and Construction',
         'country' => 'Philippines',
-        'service_area' => 'Naga City and nearby areas',
+        'service_area' => 'Camarines Sur, Camarines Norte & Albay Provinces',
+        'service_cities' => 'Daet, Naga City, Iriga City & Legazpi City',
         'service_region' => 'Bicol',
-        'short_description' => 'Established in 2018, JASOLAR delivers Turnkey Solar EPC solutions, hybrid and grid-tie solar packages, and energy storage systems serving Naga City and nearby areas.',
+        'short_description' => 'Established in 2018, JASOLAR delivers Turnkey Solar EPC solutions, hybrid and grid-tie solar packages, and energy storage systems serving Camarines Sur, Camarines Norte, and Albay Provinces (Daet, Naga City, Iriga City, and Legazpi City).',
     ],
 
     'contact' => [
@@ -47,7 +48,15 @@ $config = [
         'operating_hours' => null,
         'map_embed_url' => null,
         'google_maps_url' => null,
-        'confirmed_service_areas' => ['Naga City and nearby areas'],
+        'confirmed_service_areas' => [
+            'Camarines Sur',
+            'Camarines Norte',
+            'Albay',
+            'Daet',
+            'Naga City',
+            'Iriga City',
+            'Legazpi City',
+        ],
     ],
 
     'urls' => [

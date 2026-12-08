@@ -21,7 +21,7 @@ require APP_PATH . '/includes/header.php';
                     <div>
                         <span class="eyebrow eyebrow--light"><?= e((string) ($sectionMeta['eyebrow'] ?? 'REAL EXPERIENCES · LOCAL TRUST')) ?></span>
                         <h1 id="testimonials-page-heading" class="page-hero__title"><?= e((string) ($sectionMeta['heading'] ?? 'Trusted by the People We Power.')) ?></h1>
-                        <p class="page-hero__lead">Hear from homeowners and property owners who have experienced JASOLAR&rsquo;s engineering, site inspections, transparent pricing, and customer support across Naga City and nearby areas.</p>
+                        <p class="page-hero__lead">Hear from homeowners and property owners who have experienced JASOLAR&rsquo;s engineering, site inspections, transparent pricing, and customer support across Camarines Sur, Camarines Norte, and Albay.</p>
                     </div>
                     <aside class="page-hero__aside" aria-label="Customer feedback highlights">
                         <h2 class="page-hero__aside-title">What Customers Highlight</h2>

@@ -54,7 +54,11 @@ require APP_PATH . '/includes/header.php';
 <?php endforeach; ?>
                         <div class="contact-office-panel__item">
                             <?= icon('map-pin') ?>
-                            <span>Primary Service Coverage: <?= e((string) ($company['service_area'] ?? 'Naga City and nearby areas')) ?></span>
+                            <span>Provinces Served: <?= e((string) ($company['service_area'] ?? 'Camarines Sur, Camarines Norte & Albay Provinces')) ?></span>
+                        </div>
+                        <div class="contact-office-panel__item">
+                            <?= icon('compass') ?>
+                            <span>Key Service Hubs: <?= e((string) ($company['service_cities'] ?? 'Daet, Naga City, Iriga City & Legazpi City')) ?></span>
                         </div>
 <?php if (!empty($contact['operating_hours'])): ?>
                         <div class="contact-office-panel__item">

@@ -82,9 +82,9 @@ $aboutOfficial = $companyContent['about_official'] ?? [];
                     <div class="hero__location" data-animate="hero-item">
                         <span class="hero__location-pin">
                             <?= icon('map-pin') ?>
-                            <span>Serving <?= e((string) ($siteCompany['service_area'] ?? 'Naga City and nearby areas')) ?></span>
+                            <span>Serving <?= e((string) ($siteCompany['service_area'] ?? 'Camarines Sur, Camarines Norte & Albay Provinces')) ?></span>
                         </span>
-                        <span>Naga City &amp; Sipocot, Camarines Sur</span>
+                        <span><?= e((string) ($siteCompany['service_cities'] ?? 'Daet, Naga City, Iriga City & Legazpi City')) ?></span>
                     </div>
                 </div>
             </div>
@@ -669,6 +669,43 @@ $testimonialSectionOptions = [
 ];
 require APP_PATH . '/includes/testimonials-section.php';
 ?>
+
+        <section class="section section--navy coverage-band" id="service-coverage" aria-labelledby="coverage-heading">
+            <div class="container coverage-band__grid">
+                <div class="coverage-band__intro" data-animate="reveal">
+                    <h2 id="coverage-heading">Serving Camarines Sur, Camarines Norte &amp; Albay Provinces</h2>
+                    <p class="coverage-band__lead">Our in-house PRC/PEE licensed engineers and TESDA-certified crews conduct on-site load audits, typhoon-rated installations, and net-metering coordination across Daet, Naga City, Iriga City, Legazpi City, and surrounding Bicol municipalities.</p>
+                    <div class="coverage-band__actions">
+                        <a class="btn btn--gold" href="<?= e(url('/request-quote')) ?>" data-cta="quote">
+                            <span>Schedule a Free On-Site Audit</span>
+                            <?= icon('arrow-right') ?>
+                        </a>
+                        <a class="btn btn--outline-light" href="<?= e(url('/contact')) ?>">
+                            <span>View Office Locations</span>
+                        </a>
+                    </div>
+                </div>
+
+                <dl class="coverage-ledger" data-animate="reveal">
+                    <div class="coverage-ledger__row">
+                        <dt>Provinces Covered</dt>
+                        <dd>Camarines Sur &middot; Camarines Norte &middot; Albay</dd>
+                    </div>
+                    <div class="coverage-ledger__row">
+                        <dt>Key Service Hubs</dt>
+                        <dd>Daet &middot; Naga City &middot; Iriga City &middot; Legazpi City</dd>
+                    </div>
+                    <div class="coverage-ledger__row">
+                        <dt>Physical Offices</dt>
+                        <dd>17 Dayangdang, Naga City &middot; 26 Malubago, Sipocot</dd>
+                    </div>
+                    <div class="coverage-ledger__row">
+                        <dt>Utility Net-Metering</dt>
+                        <dd>CASURECO &middot; CANORECO &middot; ALECO</dd>
+                    </div>
+                </dl>
+            </div>
+        </section>
 
         <section class="section section--ivory" aria-labelledby="faq-heading">
             <div class="container faq-split">

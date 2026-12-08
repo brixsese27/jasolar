@@ -96,7 +96,7 @@ $sourcePath = $pageMeta['path'] ?? '/request-quote';
             <label class="form-label" for="quote-location">
                 Installation Location (City / Municipality) <span class="form-label__req" aria-hidden="true">*</span>
             </label>
-            <input class="form-input" type="text" id="quote-location" name="installation_location" placeholder="e.g. Naga City or Sipocot, Camarines Sur" maxlength="160" required aria-describedby="quote-location-hint quote-location-error">
+            <input class="form-input" type="text" id="quote-location" name="installation_location" placeholder="e.g. Naga City, Daet, Iriga City, or Legazpi City" maxlength="160" required aria-describedby="quote-location-hint quote-location-error">
             <span class="form-hint" id="quote-location-hint">City or municipality only&mdash;no exact street address required.</span>
             <span class="form-error" id="quote-location-error" role="alert"></span>
         </div>

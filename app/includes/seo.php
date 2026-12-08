@@ -1,62 +1,77 @@
 <?php
 declare(strict_types=1);
 
+function jasolar_seo_area_served(): array
+{
+    return [
+        ['@type' => 'City', 'name' => 'Daet'],
+        ['@type' => 'City', 'name' => 'Naga City'],
+        ['@type' => 'City', 'name' => 'Iriga City'],
+        ['@type' => 'City', 'name' => 'Legazpi City'],
+        ['@type' => 'AdministrativeArea', 'name' => 'Sipocot, Camarines Sur'],
+        ['@type' => 'AdministrativeArea', 'name' => 'Camarines Sur'],
+        ['@type' => 'AdministrativeArea', 'name' => 'Camarines Norte'],
+        ['@type' => 'AdministrativeArea', 'name' => 'Albay'],
+        ['@type' => 'AdministrativeArea', 'name' => 'Bicol Region, Philippines'],
+    ];
+}
+
 function seo_route_defaults(string $routeKey): array
 {
     $routes = [
         'home' => [
             'path' => '/',
             'title' => 'Solar Installation in Naga City | JASOLAR Camarines Sur',
-            'description' => 'Trusted solar panel installer in Naga City and Camarines Sur since 2018. Turnkey residential and commercial solar installation, hybrid, and grid-tie EPC.',
+            'description' => 'Trusted solar panel installer serving Camarines Sur, Camarines Norte, and Albay (Daet, Naga City, Iriga City, Legazpi City). Turnkey hybrid & grid-tie EPC.',
             'crumb' => 'Home',
             'indexable' => true,
         ],
         'about' => [
             'path' => '/about',
             'title' => 'About JASOLAR | Solar Panel Installer in Camarines Sur',
-            'description' => 'Established in 2018, JASOLAR is a government-registered solar panel installer in Naga City and Camarines Sur with PRC/PEE engineers and TESDA crews.',
+            'description' => 'Established in 2018, JASOLAR is a government-registered solar EPC serving Camarines Sur, Camarines Norte, and Albay with PRC/PEE engineers & TESDA crews.',
             'crumb' => 'About Us',
             'indexable' => true,
         ],
         'services' => [
             'path' => '/services',
             'title' => 'Solar Energy Services & Solutions | JASOLAR Naga City',
-            'description' => 'Solar energy solutions in Naga City and Bicol: residential and commercial solar installation (15 kW–500 kW+), grid-tie, hybrid, and LiFePO4 battery EPC.',
+            'description' => 'Turnkey residential & commercial solar EPC (15 kW–500 kW+) and LiFePO4 storage across Daet, Naga City, Iriga City, Legazpi City, and Bicol provinces.',
             'crumb' => 'Services',
             'indexable' => true,
         ],
         'packages' => [
             'path' => '/packages',
             'title' => 'Hybrid & Grid-Tie Solar Packages in Naga City | JASOLAR',
-            'description' => 'Compare hybrid solar systems in Bicol (3.7 kW–10 kW+) and grid-tie solar installation packages plus custom commercial and farm EPC in Camarines Sur.',
+            'description' => 'Compare hybrid (3.7–10 kW+) and grid-tie solar packages plus commercial EPC for Camarines Sur, Camarines Norte, and Albay (Daet, Naga, Iriga, Legazpi).',
             'crumb' => 'Solar Packages',
             'indexable' => true,
         ],
         'projects' => [
             'path' => '/projects',
             'title' => 'Solar Project Portfolio in Camarines Sur & Bicol | JASOLAR',
-            'description' => 'Completed residential and commercial solar installations in Camarines Sur, including our 6 kW hybrid solar setup in Planza, San Fernando, and Bicol EPC.',
+            'description' => 'Completed residential and commercial solar installations across Camarines Sur, Camarines Norte, and Albay including Naga City, Daet, Iriga, and Legazpi.',
             'crumb' => 'Projects',
             'indexable' => true,
         ],
         'testimonials' => [
             'path' => '/testimonials',
             'title' => 'Client Testimonials & Solar Reviews | JASOLAR Naga City',
-            'description' => 'Read real customer feedback from Naga City and Camarines Sur homeowners on JASOLAR safety-first solar engineering, drone audits, and upfront pricing.',
+            'description' => 'Read real customer reviews from Camarines Sur, Camarines Norte, and Albay homeowners on JASOLAR safety-first solar engineering and upfront pricing.',
             'crumb' => 'Testimonials',
             'indexable' => true,
         ],
         'contact' => [
             'path' => '/contact',
             'title' => 'Contact JASOLAR | Naga City & Sipocot Solar Installer',
-            'description' => 'Contact JASOLAR in Naga City (17 Dayangdang) or Sipocot, Camarines Sur (26 Malubago) by phone, email, or inquiry form for solar panel installation.',
+            'description' => 'Contact JASOLAR in Naga City (17 Dayangdang) or Sipocot (26 Malubago) for solar installations across Camarines Sur, Camarines Norte, and Albay.',
             'crumb' => 'Contact Us',
             'indexable' => true,
         ],
         'request-quote' => [
             'path' => '/request-quote',
             'title' => 'Get a Free Custom Solar Quote | JASOLAR Naga City',
-            'description' => 'Request a free custom solar quote and on-site load audit in Naga City and Camarines Sur for hybrid, grid-tie, commercial, farm, or off-grid solar EPC.',
+            'description' => 'Request a free custom solar quote and on-site load audit in Daet, Naga City, Iriga City, Legazpi City, and across Camarines Sur, Camarines Norte & Albay.',
             'crumb' => 'Get a Quote',
             'indexable' => true,
         ],
@@ -99,12 +114,7 @@ function build_base_schemas(array $pageMeta): array
         $socialSameAs[] = $item['url'];
     }
 
-    $areaServed = [
-        ['@type' => 'City', 'name' => 'Naga City'],
-        ['@type' => 'AdministrativeArea', 'name' => 'Sipocot, Camarines Sur'],
-        ['@type' => 'AdministrativeArea', 'name' => 'Camarines Sur'],
-        ['@type' => 'AdministrativeArea', 'name' => 'Bicol Region, Philippines'],
-    ];
+    $areaServed = jasolar_seo_area_served();
 
     $globeTel = preg_replace('/^tel:/i', '', (string) ($contact['globe_href'] ?? '+639278888881')) ?: '+639278888881';
     $smartTel = preg_replace('/^tel:/i', '', (string) ($contact['smart_href'] ?? '+639187777776')) ?: '+639187777776';
@@ -345,12 +355,7 @@ function build_packages_catalog_schema(array $packagesContent): array
         'serviceType' => 'Turnkey Solar EPC & Solar Packages',
         'url' => absolute_url('/packages'),
         'provider' => ['@id' => $orgId],
-        'areaServed' => [
-            ['@type' => 'City', 'name' => 'Naga City'],
-            ['@type' => 'AdministrativeArea', 'name' => 'Sipocot, Camarines Sur'],
-            ['@type' => 'AdministrativeArea', 'name' => 'Camarines Sur'],
-            ['@type' => 'AdministrativeArea', 'name' => 'Bicol Region, Philippines'],
-        ],
+        'areaServed' => jasolar_seo_area_served(),
         'hasOfferCatalog' => [
             '@type' => 'OfferCatalog',
             'name' => 'JASOLAR Turnkey Solar Packages',
@@ -424,12 +429,7 @@ function build_local_business_schemas(): array
         $socialSameAs[] = $item['url'];
     }
 
-    $areaServed = [
-        ['@type' => 'City', 'name' => 'Naga City'],
-        ['@type' => 'AdministrativeArea', 'name' => 'Sipocot, Camarines Sur'],
-        ['@type' => 'AdministrativeArea', 'name' => 'Camarines Sur'],
-        ['@type' => 'AdministrativeArea', 'name' => 'Bicol Region, Philippines'],
-    ];
+    $areaServed = jasolar_seo_area_served();
 
     $schemas = [];
     foreach (array_values($addresses) as $idx => $addr) {

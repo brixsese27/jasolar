@@ -60,6 +60,10 @@ test.describe('SEO & Security Verification', () => {
     expect(org?.logo?.height).toBe(490);
     expect(org?.address?.streetAddress).toBe('17 Dayangdang');
     expect(Array.isArray(org?.location) && org.location.length).toBe(2);
+    const areaNames = (org?.areaServed || []).map((a) => a.name);
+    for (const expectedArea of ['Camarines Sur', 'Camarines Norte', 'Albay', 'Daet', 'Naga City', 'Iriga City', 'Legazpi City']) {
+      expect(areaNames).toContain(expectedArea);
+    }
     expect(webPage?.speakable?.['@type']).toBe('SpeakableSpecification');
     expect(Array.isArray(homeFaq?.mainEntity) && homeFaq.mainEntity.length).toBe(6);
 
@@ -82,6 +86,11 @@ test.describe('SEO & Security Verification', () => {
     expect(llmsPreviewTxt).toContain('PRC');
     expect(llmsPreviewTxt).toContain('PEE');
     expect(llmsPreviewTxt).toContain('TESDA');
+    expect(llmsPreviewTxt).toContain('Camarines Norte');
+    expect(llmsPreviewTxt).toContain('Albay');
+    expect(llmsPreviewTxt).toContain('Daet');
+    expect(llmsPreviewTxt).toContain('Iriga City');
+    expect(llmsPreviewTxt).toContain('Legazpi City');
 
     const homeCreds = page.locator('#credentials');
     await page.goto('/');

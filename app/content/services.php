@@ -7,9 +7,9 @@ $services = [
         'quote_package' => 'hybrid-6kw',
         'name' => 'Residential Solar Solutions',
         'short_title' => 'Residential Solar',
-        'tagline' => 'Turnkey hybrid and grid-tie solar systems for homes in Naga City and nearby areas.',
+        'tagline' => 'Turnkey hybrid and grid-tie solar systems for homes across Camarines Sur, Camarines Norte, and Albay.',
         'summary' => 'Custom-planned residential solar systems designed around household electricity consumption, roof layout, and brownout backup goals.',
-        'description' => 'JASOLAR designs and installs turnkey solar photovoltaic systems for homes across Naga City and nearby areas. Whether you prioritize hybrid battery backup during outages or grid-tie daytime electricity reduction, our engineers evaluate your household load and roof structure before recommending a system.',
+        'description' => 'JASOLAR designs and installs turnkey solar photovoltaic systems for homes across Camarines Sur, Camarines Norte, and Albay—including Daet, Naga City, Iriga City, and Legazpi City. Whether you prioritize hybrid battery backup during outages or grid-tie daytime electricity reduction, our engineers evaluate your household load and roof structure before recommending a system.',
         'highlights' => [
             'Available in Hybrid (Grid + LiFePO4 Battery Backup) and Grid-Tie tiers',
             'Typhoon-rated anodized aluminum mounting engineered for local roofing',

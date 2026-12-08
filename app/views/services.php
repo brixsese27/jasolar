@@ -14,10 +14,7 @@ foreach ($activeServices as $svc) {
         'provider' => [
             '@id' => absolute_url('/') . '#organization',
         ],
-        'areaServed' => [
-            '@type' => 'AdministrativeArea',
-            'name' => 'Naga City and nearby areas, Camarines Sur, Philippines',
-        ],
+        'areaServed' => jasolar_seo_area_served(),
     ];
 }
 
@@ -36,7 +33,7 @@ require APP_PATH . '/includes/header.php';
                     <div>
                         <span class="eyebrow eyebrow--light">Turnkey Solar EPC</span>
                         <h1 id="services-hero-heading" class="page-hero__title">Solar Energy Services &amp; Engineering</h1>
-                        <p class="page-hero__lead">Established in 2018, JASOLAR designs and installs residential solar, commercial solar EPC (15 kW–500 kW+), and LiFePO4 battery storage systems in Naga City and nearby areas.</p>
+                        <p class="page-hero__lead">Established in 2018, JASOLAR designs and installs residential solar, commercial solar EPC (15 kW–500 kW+), and LiFePO4 battery storage across Camarines Sur, Camarines Norte, and Albay (Daet, Naga City, Iriga City, and Legazpi City).</p>
                     </div>
                     <aside class="page-hero__aside" aria-label="Service overview">
                         <h2 class="page-hero__aside-title">Service Scope</h2>
