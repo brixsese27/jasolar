@@ -49,7 +49,7 @@
   }
 
   function validateField(form, fieldEl) {
-    if (!fieldEl || fieldEl.name === '_honey') {
+    if (!fieldEl || fieldEl.name === '_honey' || fieldEl.type === 'hidden') {
       return true;
     }
 
@@ -181,6 +181,16 @@
     });
 
     data.name = data.full_name || '';
+    if (typeof data.load_profile_json === 'string') {
+      if (data.load_profile_json !== '') {
+        try {
+          data.load_profile = JSON.parse(data.load_profile_json);
+        } catch (parseErr) {
+          // Ignore malformed hidden payload; server validates safely
+        }
+      }
+      delete data.load_profile_json;
+    }
     if (data.email) {
       data._replyto = data.email;
     }

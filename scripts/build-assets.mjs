@@ -28,6 +28,7 @@ const PAGE_JS_FILES = [
   'animations.js',
   'hero-video.js',
   'testimonials.js',
+  'load-calculator.js',
   'forms.js',
   'gallery.js',
 ];

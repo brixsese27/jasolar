@@ -302,7 +302,124 @@ test.describe('PHPMailer Endpoint & Mocked AJAX Workflows', () => {
 
     await expect(page.locator('#contact-form-status')).toHaveClass(/form-status--error/);
     await expect(page.locator('#contact-form-status')).toContainText('Online Form Service Not Yet Configured');
-    await expect(page.locator('#contact-form-status')).toContainText('alontok@jasolarph.com');
     await expect(page.locator('#contact-full-name')).toHaveValue('Carlos Mendoza');
+    await expect(page.locator('#contact-form-status')).toContainText('alontok@jasolarph.com');
+  });
+});
+
+test.describe('Solar Load Calculator on /request-quote', () => {
+  test('Supports Inverter vs Non-Inverter AC wattage, Shower Heater surge warning, Day/Night hours, Custom Appliance, Package apply, and AJAX payload', async ({ page }) => {
+    await page.goto('/request-quote');
+
+    // Verify Inverter vs Non-Inverter preview and add both
+    await page.locator('#load-ac-hp').selectOption('1.5');
+    await expect(page.locator('#load-ac-watts-preview')).toContainText('900 W');
+    await page.locator('#load-add-ac-btn').click();
+    await expect(page.locator('#load-selected-count')).toHaveText('1');
+    await expect(page.locator('#load-metric-night-kwh')).toContainText('7.20 kWh');
+
+    // Switch to Non-Inverter and add a 1.0 HP AC -> 950 W + surge advisory
+    await page.locator('[data-ac-type="non-inverter"]').click();
+    await page.locator('#load-ac-hp').selectOption('1.0');
+    await expect(page.locator('#load-ac-watts-preview')).toContainText('950 W');
+    await page.locator('#load-add-ac-btn').click();
+    await expect(page.locator('#load-selected-count')).toHaveText('2');
+    await expect(page.locator('#load-rec-advisories')).toContainText('starting surge');
+
+    // Add Shower Water Heater -> 3,500 W high peak & resistive advisory
+    await page.locator('[data-add-preset="shower-heater"]').click();
+    await expect(page.locator('#load-metric-peak-kw')).toContainText('4.01 kW');
+    await expect(page.locator('#load-rec-advisories')).toContainText('Shower Water Heater');
+
+    // Adjust Day hours on the first AC item -> real-time Daytime kWh and Day/Night ratio update
+    const firstDayInput = page.locator('.load-item').first().locator('input[id^="load-item-day-"]');
+    await firstDayInput.fill('4');
+    await firstDayInput.dispatchEvent('change');
+    await expect(page.locator('#load-metric-day-kwh')).toContainText('5.35 kWh');
+    await expect(page.locator('#load-metric-monthly-kwh')).toContainText('kWh / month');
+
+    // Add Custom Appliance
+    await page.locator('#load-custom-details summary').click();
+    await page.locator('#load-custom-name').fill('Chest Freezer');
+    await page.locator('#load-custom-watts').fill('200');
+    await page.locator('#load-custom-usage').selectOption('both');
+    await page.locator('#load-add-custom-btn').click();
+    await expect(page.locator('#load-selected-count')).toHaveText('4');
+
+    // Apply recommended package -> updates #quote-package and reveals #selected-package-banner
+    const recText = (await page.locator('#load-rec-package').textContent())?.trim() || '';
+    expect(recText.length).toBeGreaterThan(3);
+    await page.locator('#load-apply-package-btn').click();
+    await expect(page.locator('#selected-package-banner')).toBeVisible();
+    await expect(page.locator('#selected-package-banner')).toContainText(recText);
+
+    // Submit quotation with customer email & phone -> payload carries load_profile and resets calculator
+    let capturedBody = null;
+    await page.route('**/api/submit-inquiry', async (route) => {
+      capturedBody = route.request().postDataJSON();
+      await route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({ success: true, message: 'Your inquiry has been submitted successfully.' }),
+      });
+    });
+
+    await page.locator('#quote-full-name').fill('Elena Navarro');
+    await page.locator('#quote-email').fill('elena@example.com');
+    await page.locator('#quote-phone').fill('09187777776');
+    await page.locator('#quote-location').fill('Naga City');
+    await page.locator('#quote-property-type').selectOption('Residential');
+    await page.locator('#quote-privacy').check();
+    await page.locator('#solar-quote-form [data-submit-btn]').click();
+
+    await expect(page.locator('#quote-form-status')).toContainText('Thank you for your inquiry');
+    await expect(page.locator('#load-selected-count')).toHaveText('0');
+    expect(capturedBody.email).toBe('elena@example.com');
+    expect(capturedBody.contact_number).toBe('09187777776');
+    expect(capturedBody.load_profile).toBeTruthy();
+    expect(capturedBody.load_profile.system_goal).toBe('hybrid');
+    expect(capturedBody.load_profile.items.length).toBe(4);
+    expect(capturedBody.load_profile.items[0].name).toContain('Aircon 1.5 HP (Inverter)');
+    expect(capturedBody.load_profile.items[1].is_non_inverter_ac).toBe(true);
+    expect(capturedBody.load_profile.items[2].is_shower_heater).toBe(true);
+    expect(capturedBody.load_profile.items[3].name).toBe('Chest Freezer');
+  });
+
+  test('Real PHP /api/submit-inquiry accepts quote payload with load_profile in mock mode and also quick-quote without load_profile', async ({ request }) => {
+    const withLoad = await request.post('http://127.0.0.1:8124/api/submit-inquiry', {
+      data: {
+        form_key: 'quote',
+        full_name: 'Marco Rivera',
+        email: 'marco@example.com',
+        contact_number: '09278888881',
+        installation_location: 'Sipocot, Camarines Sur',
+        property_type: 'Residential',
+        interested_package: '6 kW Hybrid — Most Popular',
+        privacy_consent: 'accepted',
+        load_profile: {
+          system_goal: 'hybrid',
+          items: [
+            { name: 'Aircon 1.5 HP (Inverter)', qty: 1, watts: 900, day_hours: 2, night_hours: 8 },
+            { name: 'Shower Water Heater', qty: 1, watts: 3500, day_hours: 0.5, night_hours: 0.5 },
+          ],
+        },
+      },
+    });
+    expect(withLoad.status()).toBe(200);
+    expect((await withLoad.json()).success).toBe(true);
+
+    const quickOnly = await request.post('http://127.0.0.1:8124/api/submit-inquiry', {
+      data: {
+        form_key: 'quote',
+        full_name: 'Lorna Diaz',
+        email: 'lorna@example.com',
+        contact_number: '09278888881',
+        installation_location: 'Naga City',
+        property_type: 'Residential',
+        privacy_consent: 'accepted',
+      },
+    });
+    expect(quickOnly.status()).toBe(200);
+    expect((await quickOnly.json()).success).toBe(true);
   });
 });

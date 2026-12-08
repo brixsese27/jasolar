@@ -12,22 +12,20 @@ $selectedPackage = resolve_allowed_package($_GET['package'] ?? null, $_GET['serv
 $selectedPackageLabel = $selectedPackage !== '' ? ($packageOptions[$selectedPackage] ?? '') : '';
 $sourcePath = $pageMeta['path'] ?? '/request-quote';
 ?>
-<div class="form-panel">
+<div class="form-panel" id="quote-form-panel">
     <div class="form-panel__header">
-        <span class="eyebrow">Custom Assessment</span>
+        <span class="eyebrow">Step 2 &middot; Property &amp; Contact Details</span>
         <h2>Solar Quotation Request</h2>
-        <p class="form-panel__subtitle">Provide your property overview and energy goals below so the JASOLAR team can schedule your free on-site audit and custom quotation.</p>
+        <p class="form-panel__subtitle">Enter your contact details and property location below so the JASOLAR team can email your detailed proposal and schedule a free on-site audit.</p>
     </div>
 
-<?php if ($selectedPackageLabel !== ''): ?>
-    <div class="selected-pkg-notice" id="selected-package-banner" role="status">
+    <div class="selected-pkg-notice<?= $selectedPackageLabel === '' ? ' is-hidden' : '' ?>" id="selected-package-banner" role="status">
         <?= icon('check-circle') ?>
         <div>
             <strong>Selected Package:</strong> <span><?= e($selectedPackageLabel) ?></span>
             <span class="selected-pkg-notice__hint">&mdash; You may keep or adjust this selection below before submitting.</span>
         </div>
     </div>
-<?php endif; ?>
 
 <?php if ($formConfig['mode'] === 'preview-disabled'): ?>
     <div class="preview-inline-note" role="note">
@@ -52,6 +50,7 @@ $sourcePath = $pageMeta['path'] ?? '/request-quote';
         data-fallback-phone="<?= e((string) $contact['globe_display']) ?>"
     >
         <input type="hidden" name="_subject" value="<?= e($formConfig['subject']) ?>">
+        <input type="hidden" id="quote-load-profile-json" name="load_profile_json" value="">
         <div class="form-field--full">
             <div class="form-status is-hidden" id="quote-form-status" role="status" aria-live="polite" tabindex="-1"></div>
         </div>

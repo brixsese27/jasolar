@@ -77,6 +77,9 @@ $_hdrJsPath = static function (string $name): string {
 <?php if ($_hdrHasAnimations): ?>
     <script src="<?= e($_hdrJsPath('animations')) ?>" defer></script>
 <?php endif; ?>
+<?php if ($routeKey === 'request-quote'): ?>
+    <script src="<?= e($_hdrJsPath('load-calculator')) ?>" defer></script>
+<?php endif; ?>
 <?php if (in_array($routeKey, ['contact', 'request-quote', 'careers'], true)): ?>
     <script src="<?= e($_hdrJsPath('forms')) ?>" defer></script>
 <?php endif; ?>

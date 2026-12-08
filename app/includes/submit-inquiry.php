@@ -262,10 +262,19 @@ if ($sourcePage === '') {
     $sourcePage = '/' . ($formKey === 'quote' ? 'request-quote' : $formKey);
 }
 
+$loadProfile = null;
+if ($formKey === 'quote') {
+    $rawLoad = $data['load_profile'] ?? ($data['load_profile_json'] ?? null);
+    if ($rawLoad !== null) {
+        $loadProfile = jasolar_normalize_load_profile($rawLoad);
+    }
+}
+
 $compiled = jasolar_build_inquiry_email($formKey, $emailFields, [
     'subject' => $baseSubject,
     'source_page' => $sourcePage,
     'submitted_at' => gmdate('Y-m-d H:i:s') . ' UTC',
+    'load_profile' => $loadProfile,
 ]);
 
 $sendResult = jasolar_send_smtp_email([

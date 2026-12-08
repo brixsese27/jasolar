@@ -144,6 +144,229 @@ function jasolar_sanitize_header_str(string $value, int $maxLen = 200): string
 }
 
 /**
+ * Sanitize and recompute a submitted quotation appliance load profile server-side.
+ *
+ * Returns null if no valid appliances are present.
+ */
+function jasolar_normalize_load_profile(mixed $raw): ?array
+{
+    if (is_string($raw)) {
+        $trimmed = trim($raw);
+        if ($trimmed === '') {
+            return null;
+        }
+        $decoded = json_decode($trimmed, true);
+        if (!is_array($decoded)) {
+            return null;
+        }
+        $raw = $decoded;
+    }
+
+    if (!is_array($raw) || empty($raw['items']) || !is_array($raw['items'])) {
+        return null;
+    }
+
+    $systemGoal = strtolower(trim((string) ($raw['system_goal'] ?? 'hybrid'))) === 'grid-tie'
+        ? 'grid-tie'
+        : 'hybrid';
+
+    $items = [];
+    $dayKwh = 0.0;
+    $nightKwh = 0.0;
+    $connectedWatts = 0;
+    $maxSingleUnitWatts = 0;
+    $hasNonInverterAc = false;
+    $hasShowerHeater = false;
+    $hasMotorSurge = false;
+
+    foreach (array_slice($raw['items'], 0, 30) as $entry) {
+        if (!is_array($entry)) {
+            continue;
+        }
+        $name = trim((string) ($entry['name'] ?? ''));
+        $name = preg_replace('/\s+/', ' ', $name) ?? $name;
+        if (function_exists('mb_substr')) {
+            $name = mb_substr($name, 0, 90, 'UTF-8');
+        } else {
+            $name = substr($name, 0, 90);
+        }
+        if ($name === '') {
+            continue;
+        }
+
+        $qty = max(1, min(100, (int) ($entry['qty'] ?? 1)));
+        $watts = max(1, min(100000, (int) round((float) ($entry['watts'] ?? 0))));
+        $dayHours = round(max(0.0, min(12.0, (float) ($entry['day_hours'] ?? 0))), 1);
+        $nightHours = round(max(0.0, min(12.0, (float) ($entry['night_hours'] ?? 0))), 1);
+
+        $lowerName = strtolower($name);
+        $isNonInvAc = !empty($entry['is_non_inverter_ac'])
+            || str_contains($lowerName, 'non-inverter')
+            || str_contains($lowerName, 'non inverter');
+        $isShower = !empty($entry['is_shower_heater'])
+            || $watts >= 3000
+            || str_contains($lowerName, 'shower');
+        $isSurge = !empty($entry['is_surge'])
+            || $isNonInvAc
+            || str_contains($lowerName, 'pump')
+            || str_contains($lowerName, 'compressor');
+
+        $unitConnected = $qty * $watts;
+        $itemDayKwh = ($unitConnected * $dayHours) / 1000.0;
+        $itemNightKwh = ($unitConnected * $nightHours) / 1000.0;
+        $itemTotalKwh = $itemDayKwh + $itemNightKwh;
+
+        $connectedWatts += $unitConnected;
+        $dayKwh += $itemDayKwh;
+        $nightKwh += $itemNightKwh;
+        if ($watts > $maxSingleUnitWatts) {
+            $maxSingleUnitWatts = $watts;
+        }
+        if ($isNonInvAc) {
+            $hasNonInverterAc = true;
+        }
+        if ($isShower) {
+            $hasShowerHeater = true;
+        }
+        if ($isSurge || $isNonInvAc) {
+            $hasMotorSurge = true;
+        }
+
+        $items[] = [
+            'name' => $name,
+            'qty' => $qty,
+            'watts' => $watts,
+            'day_hours' => $dayHours,
+            'night_hours' => $nightHours,
+            'daily_kwh' => round($itemTotalKwh, 2),
+            'is_non_inverter_ac' => $isNonInvAc,
+            'is_shower_heater' => $isShower,
+            'is_surge' => $isSurge,
+        ];
+    }
+
+    if (empty($items)) {
+        return null;
+    }
+
+    $totalDailyKwh = $dayKwh + $nightKwh;
+    $estMonthlyKwh = (int) round($totalDailyKwh * 30.0);
+    $peakWatts = max($connectedWatts * 0.75, (float) $maxSingleUnitWatts);
+    $peakKw = $peakWatts / 1000.0;
+    $dayPct = $totalDailyKwh > 0 ? (int) round(($dayKwh / $totalDailyKwh) * 100) : 50;
+    $nightPct = $totalDailyKwh > 0 ? (100 - $dayPct) : 50;
+
+    $targetKwp = $totalDailyKwh / (4.0 * 0.80);
+    $rawPanels = $totalDailyKwh > 0 ? max(6, (int) ceil(($targetKwp * 1000.0) / 620.0)) : 6;
+    $neededBatteryKwh = $nightKwh / (0.80 * 0.90);
+    $batteryModules = $totalDailyKwh > 0 ? max(1, (int) ceil($neededBatteryKwh / 5.12)) : 1;
+
+    $invDemandKw = max($peakKw * 1.15, $totalDailyKwh / 4.2);
+    if ($hasNonInverterAc) {
+        $invDemandKw += 0.8;
+    }
+    if ($hasShowerHeater && $invDemandKw < 5.5) {
+        $invDemandKw = 5.5;
+    }
+
+    if ($totalDailyKwh > 48.0 || $peakKw > 10.0 || $invDemandKw > 12.0) {
+        $recSlug = 'commercial-epc';
+        $recPackage = 'Commercial & Industrial Solar EPC (15 kW–500 kW+)';
+        $recInverter = $systemGoal === 'grid-tie'
+            ? '15 kW+ Three-Phase Grid-Tie EPC'
+            : '15 kW+ Custom Hybrid / Storage EPC';
+        $recPanels = max(24, $rawPanels);
+        $recBatteryLabel = $systemGoal === 'grid-tie'
+            ? 'No Battery (Grid-Tie Daytime Savings)'
+            : number_format($batteryModules * 5.12, 2) . ' kWh (' . $batteryModules . ' x 5.12 kWh LiFePO4)';
+    } elseif ($systemGoal === 'grid-tie') {
+        if ($totalDailyKwh <= 12.0 && $invDemandKw <= 3.7) {
+            $recSlug = 'grid-tie-3-7kw';
+            $recPackage = '3.7 kW Grid-Tie';
+            $recInverter = '3.7 kW Grid-Tie Inverter';
+            $recPanels = max(6, $rawPanels);
+        } elseif ($totalDailyKwh <= 22.0 && $invDemandKw <= 6.0) {
+            $recSlug = 'grid-tie-6kw';
+            $recPackage = '6 kW Grid-Tie';
+            $recInverter = '6 kW Grid-Tie Inverter';
+            $recPanels = max(10, $rawPanels);
+        } elseif ($totalDailyKwh <= 32.0 && $invDemandKw <= 8.0) {
+            $recSlug = 'grid-tie-8kw';
+            $recPackage = '8 kW Grid-Tie';
+            $recInverter = '8 kW Grid-Tie Inverter';
+            $recPanels = max(14, $rawPanels);
+        } else {
+            $recSlug = 'grid-tie-10kw';
+            $recPackage = '10 kW Grid-Tie';
+            $recInverter = '10 kW Grid-Tie Inverter';
+            $recPanels = max(16, $rawPanels);
+        }
+        $recBatteryLabel = 'No Battery (Grid-Tie Daytime Savings)';
+    } else {
+        if ($totalDailyKwh <= 12.0 && $invDemandKw <= 3.7 && $batteryModules <= 1) {
+            $recSlug = 'hybrid-3-7kw';
+            $recPackage = '3.7 kW Hybrid — Starter Home';
+            $recInverter = '3.6–5 kW Hybrid Inverter';
+            $recPanels = max(6, $rawPanels);
+        } elseif ($totalDailyKwh <= 22.0 && $invDemandKw <= 6.0 && $batteryModules <= 2) {
+            $recSlug = 'hybrid-6kw';
+            $recPackage = '6 kW Hybrid — Most Popular';
+            $recInverter = '6 kW Hybrid Inverter';
+            $recPanels = max(10, $rawPanels);
+        } elseif ($totalDailyKwh <= 32.0 && $invDemandKw <= 8.0 && $batteryModules <= 3) {
+            $recSlug = 'hybrid-8kw';
+            $recPackage = '8 kW Hybrid — Large Family Home';
+            $recInverter = '8 kW Hybrid Inverter';
+            $recPanels = max(14, $rawPanels);
+        } else {
+            $recSlug = 'hybrid-10kw-plus';
+            $recPackage = '10 kW+ Hybrid — Executive / Villa';
+            $recInverter = '10–12 kW Hybrid Inverter';
+            $recPanels = max(16, $rawPanels);
+        }
+        $recBatteryLabel = number_format($batteryModules * 5.12, 2) . ' kWh (' . $batteryModules . ' x 5.12 kWh LiFePO4)';
+    }
+
+    $advisories = [];
+    if ($totalDailyKwh > 0.0 && $nightKwh > $dayKwh) {
+        if ($systemGoal === 'grid-tie') {
+            $advisories[] = 'Night-heavy profile (' . $nightPct . '% nighttime) — Grid-Tie does not store backup power during outages or night hours; consider Hybrid if backup is needed.';
+        } else {
+            $advisories[] = 'Night-heavy usage (' . $nightPct . '% nighttime) — LiFePO4 battery storage is prioritized to sustain overnight aircon and baseline appliances.';
+        }
+    }
+    if ($hasShowerHeater) {
+        $advisories[] = 'High-wattage resistive load detected (e.g., Shower Water Heater >= 3,000W) — typically wired on non-backup utility line or paired with >= 6–8 kW inverter headroom.';
+    }
+    if ($hasMotorSurge) {
+        $advisories[] = 'High compressor/motor starting surge (Non-Inverter AC or Water Pump) — requires extra inverter surge capacity.';
+    }
+
+    return [
+        'system_goal' => $systemGoal,
+        'system_goal_label' => $systemGoal === 'grid-tie'
+            ? 'Grid-Tie (Daytime Savings Only)'
+            : 'Hybrid (Battery Backup + Savings)',
+        'day_kwh' => round($dayKwh, 2),
+        'night_kwh' => round($nightKwh, 2),
+        'total_daily_kwh' => round($totalDailyKwh, 2),
+        'est_monthly_kwh' => $estMonthlyKwh,
+        'connected_watts' => $connectedWatts,
+        'peak_kw' => round($peakKw, 2),
+        'day_pct' => $dayPct,
+        'night_pct' => $nightPct,
+        'recommended_slug' => $recSlug,
+        'recommended_package' => $recPackage,
+        'recommended_inverter' => $recInverter,
+        'recommended_panels_count' => $recPanels,
+        'recommended_array_kwp' => round(($recPanels * 620) / 1000.0, 2),
+        'recommended_battery_label' => $recBatteryLabel,
+        'advisories' => $advisories,
+        'items' => $items,
+    ];
+}
+
+/**
  * Build branded HTML + plain-text email content for website inquiries.
  */
 function jasolar_build_inquiry_email(string $formType, array $fields, array $meta = []): array
@@ -160,12 +383,19 @@ function jasolar_build_inquiry_email(string $formType, array $fields, array $met
 
     $submittedAt = (string) ($meta['submitted_at'] ?? gmdate('Y-m-d H:i:s') . ' UTC');
     $sourcePage = (string) ($meta['source_page'] ?? '/');
+    $loadProfile = isset($meta['load_profile']) && is_array($meta['load_profile']) && !empty($meta['load_profile']['items'])
+        ? $meta['load_profile']
+        : null;
+
+    $esc = static fn(string $v): string => htmlspecialchars($v, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
 
     $rowsHtml = '';
     $textLines = [
         'JASOLAR — ' . $formLabel,
-        str_repeat('=', 48),
+        str_repeat('=', 56),
         '',
+        'SECTION 1: CUSTOMER & PROPERTY DETAILS',
+        str_repeat('-', 40),
     ];
 
     foreach ($fields as $label => $value) {
@@ -174,16 +404,125 @@ function jasolar_build_inquiry_email(string $formType, array $fields, array $met
         if ($cleanLabel === '' || $cleanValue === '') {
             continue;
         }
+
+        if ($cleanLabel === 'Email Address' && filter_var($cleanValue, FILTER_VALIDATE_EMAIL) !== false) {
+            $valueHtml = '<a href="mailto:' . $esc($cleanValue) . '" style="color:#0B3B6B;font-weight:700;text-decoration:underline;">' . $esc($cleanValue) . '</a>';
+        } elseif ($cleanLabel === 'Contact Number') {
+            $telDigits = preg_replace('/\D/', '', $cleanValue) ?? '';
+            $valueHtml = $telDigits !== ''
+                ? '<a href="tel:' . $esc($telDigits) . '" style="color:#081624;font-weight:700;text-decoration:none;">' . $esc($cleanValue) . '</a>'
+                : '<strong>' . $esc($cleanValue) . '</strong>';
+        } else {
+            $valueHtml = nl2br($esc($cleanValue), false);
+        }
+
         $rowsHtml .= '<tr>'
-            . '<th style="text-align:left;vertical-align:top;padding:10px 14px;background:#F3F6F9;color:#081624;font-size:13px;font-weight:700;border-bottom:1px solid #DFE7EF;width:34%;">'
-            . htmlspecialchars($cleanLabel, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8')
+            . '<th style="text-align:left;vertical-align:top;padding:10px 14px;background:#F3F6F9;color:#081624;font-size:13px;font-weight:700;border-bottom:1px solid #DFE7EF;width:36%;">'
+            . $esc($cleanLabel)
             . '</th>'
             . '<td style="text-align:left;vertical-align:top;padding:10px 14px;background:#FFFFFF;color:#2B3B4E;font-size:14px;line-height:1.55;border-bottom:1px solid #DFE7EF;">'
-            . nl2br(htmlspecialchars($cleanValue, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'), false)
+            . $valueHtml
             . '</td>'
             . '</tr>';
 
         $textLines[] = $cleanLabel . ': ' . $cleanValue;
+    }
+
+    $loadSectionHtml = '';
+    if ($loadProfile !== null) {
+        $summaryRows = [
+            'System Priority' => (string) $loadProfile['system_goal_label'],
+            'Daytime Load (6AM–6PM)' => number_format((float) $loadProfile['day_kwh'], 2) . ' kWh (' . (int) $loadProfile['day_pct'] . '%)',
+            'Nighttime Load (6PM–6AM)' => number_format((float) $loadProfile['night_kwh'], 2) . ' kWh (' . (int) $loadProfile['night_pct'] . '%)',
+            'Total Daily / Est. Monthly' => number_format((float) $loadProfile['total_daily_kwh'], 2) . ' kWh/day (~' . number_format((int) $loadProfile['est_monthly_kwh']) . ' kWh/month)',
+            'Est. Peak / Connected Load' => number_format((float) $loadProfile['peak_kw'], 2) . ' kW peak (' . number_format((int) $loadProfile['connected_watts']) . ' W connected)',
+            'Preliminary JASOLAR Setup' => (string) $loadProfile['recommended_package']
+                . ' | ' . number_format((float) $loadProfile['recommended_array_kwp'], 2) . ' kWp (' . (int) $loadProfile['recommended_panels_count'] . ' x 620W Panels)'
+                . ' | Inverter: ' . (string) $loadProfile['recommended_inverter']
+                . ' | Battery: ' . (string) $loadProfile['recommended_battery_label'],
+        ];
+        if (!empty($loadProfile['advisories']) && is_array($loadProfile['advisories'])) {
+            $advisoryLines = array_map(static fn(mixed $n): string => '• ' . trim((string) $n), $loadProfile['advisories']);
+            $summaryRows['Engineering Notes / Surge Flags'] = implode("\n", $advisoryLines);
+        }
+
+        $summaryRowsHtml = '';
+        $textLines[] = '';
+        $textLines[] = 'SECTION 2: PRELIMINARY LOAD & SIZING SUMMARY';
+        $textLines[] = str_repeat('-', 40);
+        foreach ($summaryRows as $sLabel => $sVal) {
+            $summaryRowsHtml .= '<tr>'
+                . '<th style="text-align:left;vertical-align:top;padding:9px 14px;background:#F3F6F9;color:#081624;font-size:13px;font-weight:700;border-bottom:1px solid #DFE7EF;width:36%;">'
+                . $esc($sLabel)
+                . '</th>'
+                . '<td style="text-align:left;vertical-align:top;padding:9px 14px;background:#FFFFFF;color:#2B3B4E;font-size:13px;line-height:1.5;border-bottom:1px solid #DFE7EF;">'
+                . nl2br($esc($sVal), false)
+                . '</td>'
+                . '</tr>';
+            $textLines[] = $sLabel . ': ' . str_replace("\n", ' | ', $sVal);
+        }
+
+        $itemRowsHtml = '';
+        $textLines[] = '';
+        $textLines[] = 'SECTION 3: ITEMIZED APPLIANCE SCHEDULE';
+        $textLines[] = str_repeat('-', 40);
+        foreach ($loadProfile['items'] as $idx => $item) {
+            $rowBg = ($idx % 2 === 1) ? '#F8FAFC' : '#FFFFFF';
+            $flags = [];
+            if (!empty($item['is_non_inverter_ac'])) {
+                $flags[] = 'Non-Inverter AC';
+            }
+            if (!empty($item['is_shower_heater'])) {
+                $flags[] = 'High Peak';
+            } elseif (!empty($item['is_surge']) && empty($item['is_non_inverter_ac'])) {
+                $flags[] = 'Motor Surge';
+            }
+            $nameDisplay = (string) $item['name'] . (!empty($flags) ? ' [' . implode(', ', $flags) . ']' : '');
+
+            $itemRowsHtml .= '<tr style="background:' . $rowBg . ';">'
+                . '<td style="padding:8px 10px;border-bottom:1px solid #DFE7EF;font-size:13px;color:#081624;font-weight:600;">' . $esc($nameDisplay) . '</td>'
+                . '<td style="padding:8px 10px;border-bottom:1px solid #DFE7EF;font-size:13px;color:#2B3B4E;text-align:center;">' . (int) $item['qty'] . '</td>'
+                . '<td style="padding:8px 10px;border-bottom:1px solid #DFE7EF;font-size:13px;color:#2B3B4E;text-align:right;">' . number_format((int) $item['watts']) . ' W</td>'
+                . '<td style="padding:8px 10px;border-bottom:1px solid #DFE7EF;font-size:13px;color:#2B3B4E;text-align:right;">' . number_format((float) $item['day_hours'], 1) . ' h</td>'
+                . '<td style="padding:8px 10px;border-bottom:1px solid #DFE7EF;font-size:13px;color:#2B3B4E;text-align:right;">' . number_format((float) $item['night_hours'], 1) . ' h</td>'
+                . '<td style="padding:8px 10px;border-bottom:1px solid #DFE7EF;font-size:13px;color:#081624;font-weight:700;text-align:right;">' . number_format((float) $item['daily_kwh'], 2) . ' kWh</td>'
+                . '</tr>';
+
+            $textLines[] = sprintf(
+                '- %s | Qty: %d | %s W | Day: %.1f h | Night: %.1f h | Daily: %.2f kWh',
+                $nameDisplay,
+                (int) $item['qty'],
+                number_format((int) $item['watts']),
+                (float) $item['day_hours'],
+                (float) $item['night_hours'],
+                (float) $item['daily_kwh']
+            );
+        }
+
+        $loadSectionHtml = ''
+            . '<div style="margin-top:22px;padding:12px 16px;background:#081624;border-bottom:3px solid #F5B800;border-radius:8px 8px 0 0;">'
+            . '<div style="font-size:11px;font-weight:700;letter-spacing:0.08em;text-transform:uppercase;color:#FFD147;">Section 2 &bull; Preliminary Load &amp; Sizing Summary</div>'
+            . '<div style="margin-top:2px;font-size:15px;font-weight:700;color:#FFFFFF;">Customer Appliance Energy Profile</div>'
+            . '</div>'
+            . '<table role="presentation" cellpadding="0" cellspacing="0" width="100%" style="border-collapse:collapse;border:1px solid #DFE7EF;border-top:0;">'
+            . $summaryRowsHtml
+            . '</table>'
+            . '<div style="margin-top:18px;font-size:13px;font-weight:700;color:#081624;margin-bottom:8px;">Section 3 &bull; Itemized Appliance Schedule (' . count($loadProfile['items']) . ' items)</div>'
+            . '<table role="presentation" cellpadding="0" cellspacing="0" width="100%" style="border-collapse:collapse;border:1px solid #CED8E2;border-radius:6px;overflow:hidden;">'
+            . '<thead><tr style="background:#11283E;color:#FFFFFF;">'
+            . '<th style="padding:9px 10px;text-align:left;font-size:12px;font-weight:700;">Appliance</th>'
+            . '<th style="padding:9px 10px;text-align:center;font-size:12px;font-weight:700;">Qty</th>'
+            . '<th style="padding:9px 10px;text-align:right;font-size:12px;font-weight:700;">Watts/Unit</th>'
+            . '<th style="padding:9px 10px;text-align:right;font-size:12px;font-weight:700;">Day Hrs</th>'
+            . '<th style="padding:9px 10px;text-align:right;font-size:12px;font-weight:700;">Night Hrs</th>'
+            . '<th style="padding:9px 10px;text-align:right;font-size:12px;font-weight:700;">Daily kWh</th>'
+            . '</tr></thead>'
+            . '<tbody>' . $itemRowsHtml . '</tbody>'
+            . '</table>'
+            . '<p style="margin:10px 0 0;font-size:11px;color:#4C5D70;">Note: Preliminary sizing uses Bicol Peak Sun Hours (4.0 PSH), 80% system efficiency, and 620W Tier-1 panels; subject to free on-site load audit.</p>';
+
+        $textLines[] = '';
+        $textLines[] = 'Note: Preliminary sizing uses 4.0 Bicol PSH and 620W Tier-1 panels; subject to free on-site load audit.';
     }
 
     $textLines[] = '';
@@ -191,18 +530,20 @@ function jasolar_build_inquiry_email(string $formType, array $fields, array $met
     $textLines[] = 'Submitted At: ' . $submittedAt;
 
     $html = '<!DOCTYPE html><html lang="en"><body style="margin:0;padding:24px;background:#E8EDF2;font-family:Inter,Arial,Helvetica,sans-serif;color:#081624;">'
-        . '<table role="presentation" cellpadding="0" cellspacing="0" width="100%" style="max-width:640px;margin:0 auto;background:#FFFFFF;border-radius:12px;overflow:hidden;border:1px solid #CED8E2;">'
+        . '<table role="presentation" cellpadding="0" cellspacing="0" width="100%" style="max-width:680px;margin:0 auto;background:#FFFFFF;border-radius:12px;overflow:hidden;border:1px solid #CED8E2;">'
         . '<tr><td style="background:#081624;padding:20px 24px;border-bottom:3px solid #F5B800;">'
         . '<div style="font-size:11px;font-weight:700;letter-spacing:0.12em;text-transform:uppercase;color:#FFD147;">JASOLAR Website Notification</div>'
-        . '<h1 style="margin:6px 0 0;font-size:20px;line-height:1.25;color:#FFFFFF;">' . htmlspecialchars($formLabel, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') . '</h1>'
+        . '<h1 style="margin:6px 0 0;font-size:20px;line-height:1.25;color:#FFFFFF;">' . $esc($formLabel) . '</h1>'
         . '</td></tr>'
         . '<tr><td style="padding:20px 24px;">'
+        . '<div style="font-size:13px;font-weight:700;color:#081624;margin-bottom:8px;">Customer &amp; Property Details</div>'
         . '<table role="presentation" cellpadding="0" cellspacing="0" width="100%" style="border-collapse:collapse;border:1px solid #DFE7EF;border-radius:8px;overflow:hidden;">'
         . $rowsHtml
         . '</table>'
-        . '<p style="margin:16px 0 0;font-size:12px;color:#4C5D70;">Source Page: ' . htmlspecialchars($sourcePage, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8')
-        . ' &bull; Submitted: ' . htmlspecialchars($submittedAt, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') . '</p>'
-        . '<p style="margin:6px 0 0;font-size:12px;color:#4C5D70;">Reply directly to this email to respond to the sender.</p>'
+        . $loadSectionHtml
+        . '<p style="margin:18px 0 0;font-size:12px;color:#4C5D70;">Source Page: ' . $esc($sourcePage)
+        . ' &bull; Submitted: ' . $esc($submittedAt) . '</p>'
+        . '<p style="margin:6px 0 0;font-size:12px;color:#4C5D70;">Reply directly to this email to respond to the customer (' . $esc((string) ($fields['Email Address'] ?? '')) . ').</p>'
         . '</td></tr>'
         . '</table></body></html>';
 
