@@ -131,13 +131,28 @@ test.describe.serial('JASOLAR Hidden Developer Console (/brix/secret)', () => {
     await page.click('button[type="submit"]');
     await expect(page.locator('.admin-alert--success')).toContainText('unlocked');
 
-    // 4. Save SMTP config (spaced 16-char App Password -> stripped cleanly, never echoed back in HTML)
+    // 4a. Test switching to Z.com / cPanel Local Mail mode (bypasses blocked outbound SMTP ports)
+    await page.selectOption('#dev-mail-mode', 'cpanel_mail');
+    await expect(page.locator('[data-mail-mode-group="smtp"]')).toBeHidden();
+    await page.fill('#dev-from-email', 'noreply@jasolarph.com');
+    await page.fill('#dev-inquiry-email', 'alontok@jasolarph.com');
+    await page.click('form:has(input[value="save_smtp"]) button[type="submit"]');
+    await expect(page.locator('.admin-alert--success')).toContainText('Mail delivery settings (cpanel_mail) saved');
+    await expect(page.locator('.dev-badge--ok')).toContainText('CPANEL_MAIL Ready');
+    expect(fs.readFileSync(mailLocalFile, 'utf8')).toContain("'transport_mode' => 'cpanel_mail'");
+
+    await page.click('form:has(input[value="test_smtp"]) button[type="submit"]');
+    await expect(page.locator('.admin-alert--success')).toContainText('Z.com / cPanel Local Mail is ready');
+
+    // 4b. Switch to SMTP config (spaced 16-char App Password -> stripped cleanly, never echoed back in HTML)
+    await page.selectOption('#dev-mail-mode', 'smtp');
+    await expect(page.locator('[data-mail-mode-group="smtp"]')).toBeVisible();
     await page.fill('#dev-smtp-user', 'adminsmartkeepsake@gmail.com');
     await page.fill('#dev-smtp-pass', 'abcd efgh ijkl mnop');
     await page.fill('#dev-from-email', 'adminsmartkeepsake@gmail.com');
     await page.fill('#dev-inquiry-email', 'alontok@jasolarph.com');
     await page.click('form:has(input[value="save_smtp"]) button[type="submit"]');
-    await expect(page.locator('.admin-alert--success')).toContainText('SMTP configuration saved');
+    await expect(page.locator('.admin-alert--success')).toContainText('Mail delivery settings (smtp) saved');
 
     expect(fs.existsSync(mailLocalFile)).toBe(true);
     const writtenMailPhp = fs.readFileSync(mailLocalFile, 'utf8');

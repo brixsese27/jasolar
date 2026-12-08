@@ -59,53 +59,81 @@ $isMailerReady = jasolar_is_mailer_configured($mailCfg);
 
         <section class="admin-card">
             <div class="admin-card__head">
-                <h2>1. SMTP &amp; Gmail App Password (mail.local.php)</h2>
+                <h2>1. Mail Delivery &amp; SMTP / API Configuration (mail.local.php)</h2>
+                <?php $currentTransport = (string) ($mailCfg['transport_mode'] ?? 'smtp'); ?>
                 <span class="dev-badge <?= $isMailerReady ? 'dev-badge--ok' : 'dev-badge--warn' ?>">
-                    <?= $isMailerReady ? 'Configured (' . (int) $passwordLen . '-char password)' : 'Incomplete' ?>
+                    <?= $isMailerReady ? e(strtoupper($currentTransport) . ' Ready') : 'Incomplete' ?>
                 </span>
+            </div>
+            <div class="admin-callout">
+                <?= icon('info') ?>
+                <div>
+                    Shared hosting firewalls (like Z.com cPanel) often block outbound Gmail ports <code>587/465</code>. Use <strong>Z.com / cPanel Local Mail</strong> (with <code>From Email: noreply@jasolarph.com</code> or <code>alontok@jasolarph.com</code>), <strong>cPanel SMTP</strong> (<code>mail.jasolarph.com:465 SSL</code>), or <strong>Brevo HTTPS API</strong> (port <code>443</code>).
+                </div>
             </div>
             <p class="admin-hint">
                 Stored securely outside Git in <code>app/config/mail.local.php</code><?= $mailLocalExists ? ' (file present).' : ' (will be created on save).' ?>
-                Leave the App Password blank when updating other fields to keep the saved password.
+                Leave passwords or API keys blank when updating other fields to keep the saved credential.
             </p>
             <form method="POST" action="<?= e(url('/brix/secret')) ?>" class="admin-form">
                 <input type="hidden" name="_csrf" value="<?= e($csrf) ?>">
                 <input type="hidden" name="action" value="save_smtp">
 
-                <div class="admin-grid-3">
-                    <div class="admin-field">
-                        <label for="dev-smtp-host">SMTP Host</label>
-                        <input type="text" id="dev-smtp-host" name="smtp_host" value="<?= e((string) ($mailCfg['smtp_host'] ?? 'smtp.gmail.com')) ?>" required>
+                <div class="admin-field">
+                    <label for="dev-mail-mode">Mail Transport Mode</label>
+                    <select id="dev-mail-mode" name="transport_mode" data-mail-mode-select>
+                        <option value="cpanel_mail"<?= $currentTransport === 'cpanel_mail' ? ' selected' : '' ?>>Z.com / cPanel Local Mail (Recommended &mdash; bypasses SMTP port blocks)</option>
+                        <option value="smtp"<?= $currentTransport === 'smtp' ? ' selected' : '' ?>>SMTP Server (cPanel mail.jasolarph.com or Gmail/External)</option>
+                        <option value="brevo_api"<?= $currentTransport === 'brevo_api' ? ' selected' : '' ?>>Brevo HTTPS API (Port 443 &mdash; bypasses SMTP port blocks)</option>
+                    </select>
+                </div>
+
+                <div data-mail-mode-group="smtp" class="<?= $currentTransport === 'smtp' ? '' : 'is-hidden' ?>">
+                    <div class="admin-grid-3">
+                        <div class="admin-field">
+                            <label for="dev-smtp-host">SMTP Host</label>
+                            <input type="text" id="dev-smtp-host" name="smtp_host" value="<?= e((string) ($mailCfg['smtp_host'] ?? 'smtp.gmail.com')) ?>"<?= $currentTransport === 'smtp' ? ' required' : '' ?>>
+                        </div>
+                        <div class="admin-field">
+                            <label for="dev-smtp-port">SMTP Port</label>
+                            <input type="number" id="dev-smtp-port" name="smtp_port" min="1" max="65535" value="<?= (int) ($mailCfg['smtp_port'] ?? 587) ?>"<?= $currentTransport === 'smtp' ? ' required' : '' ?>>
+                        </div>
+                        <div class="admin-field">
+                            <label for="dev-smtp-enc">Encryption</label>
+                            <select id="dev-smtp-enc" name="smtp_encryption">
+                                <option value="tls"<?= (($mailCfg['smtp_encryption'] ?? 'tls') === 'tls') ? ' selected' : '' ?>>TLS (STARTTLS · 587)</option>
+                                <option value="ssl"<?= (($mailCfg['smtp_encryption'] ?? '') === 'ssl') ? ' selected' : '' ?>>SSL (SMTPS · 465)</option>
+                                <option value="none"<?= (($mailCfg['smtp_encryption'] ?? '') === 'none') ? ' selected' : '' ?>>None (Localhost · 25)</option>
+                            </select>
+                        </div>
                     </div>
-                    <div class="admin-field">
-                        <label for="dev-smtp-port">SMTP Port</label>
-                        <input type="number" id="dev-smtp-port" name="smtp_port" min="1" max="65535" value="<?= (int) ($mailCfg['smtp_port'] ?? 587) ?>" required>
-                    </div>
-                    <div class="admin-field">
-                        <label for="dev-smtp-enc">Encryption</label>
-                        <select id="dev-smtp-enc" name="smtp_encryption">
-                            <option value="tls"<?= (($mailCfg['smtp_encryption'] ?? 'tls') === 'tls') ? ' selected' : '' ?>>TLS (STARTTLS · 587)</option>
-                            <option value="ssl"<?= (($mailCfg['smtp_encryption'] ?? '') === 'ssl') ? ' selected' : '' ?>>SSL (SMTPS · 465)</option>
-                        </select>
+
+                    <div class="admin-grid-2">
+                        <div class="admin-field">
+                            <label for="dev-smtp-user">SMTP Username (Email)</label>
+                            <input type="email" id="dev-smtp-user" name="smtp_username" value="<?= e((string) ($mailCfg['smtp_username'] ?? '')) ?>"<?= $currentTransport === 'smtp' ? ' required' : '' ?>>
+                        </div>
+                        <div class="admin-field">
+                            <label for="dev-smtp-pass">
+                                SMTP / App Password <?= $hasPassword ? '(saved: ' . (int) $passwordLen . ' chars &mdash; leave blank to keep)' : '(required)' ?>
+                            </label>
+                            <input type="password" id="dev-smtp-pass" name="smtp_password" value="" autocomplete="new-password" placeholder="<?= $hasPassword ? 'Enter new password to replace' : 'Paste SMTP or 16-letter App Password' ?>">
+                        </div>
                     </div>
                 </div>
 
-                <div class="admin-grid-2">
+                <div data-mail-mode-group="brevo_api" class="<?= $currentTransport === 'brevo_api' ? '' : 'is-hidden' ?>">
                     <div class="admin-field">
-                        <label for="dev-smtp-user">SMTP Username (Gmail Account)</label>
-                        <input type="email" id="dev-smtp-user" name="smtp_username" value="<?= e((string) ($mailCfg['smtp_username'] ?? '')) ?>" required>
-                    </div>
-                    <div class="admin-field">
-                        <label for="dev-smtp-pass">
-                            Google App Password <?= $hasPassword ? '(saved: ' . (int) $passwordLen . ' chars — leave blank to keep)' : '(required)' ?>
+                        <label for="dev-api-key">
+                            Brevo API Key <?= !empty($hasApiKey) ? '(saved: ' . (int) $apiKeyLen . ' chars &mdash; leave blank to keep)' : '(required)' ?>
                         </label>
-                        <input type="password" id="dev-smtp-pass" name="smtp_password" value="" autocomplete="new-password" placeholder="<?= $hasPassword ? 'Enter new 16-letter App Password to replace' : 'Paste 16-letter Google App Password' ?>">
+                        <input type="password" id="dev-api-key" name="api_key" value="" autocomplete="new-password" placeholder="<?= !empty($hasApiKey) ? 'Enter new xkeysib-... key to replace' : 'Paste xkeysib-... Brevo API key' ?>">
                     </div>
                 </div>
 
                 <div class="admin-grid-2">
                     <div class="admin-field">
-                        <label for="dev-from-email">From Email (must match Gmail account)</label>
+                        <label for="dev-from-email">From Email (use @jasolarph.com for cPanel Local Mail)</label>
                         <input type="email" id="dev-from-email" name="from_email" value="<?= e((string) ($mailCfg['from_email'] ?? '')) ?>" required>
                     </div>
                     <div class="admin-field">
@@ -126,7 +154,7 @@ $isMailerReady = jasolar_is_mailer_configured($mailCfg);
                 </div>
 
                 <div class="dev-inline-actions">
-                    <button type="submit" class="admin-btn admin-btn--gold">Save SMTP Settings</button>
+                    <button type="submit" class="admin-btn admin-btn--gold">Save Mail Settings</button>
                 </div>
             </form>
 

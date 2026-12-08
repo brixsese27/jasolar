@@ -26,6 +26,18 @@ function jasolar_mail_error_log_path(): string
     return $logDir . DIRECTORY_SEPARATOR . 'mail-errors.log';
 }
 
+function jasolar_normalize_transport_mode(string $mode): string
+{
+    $clean = strtolower(trim($mode));
+    return in_array($clean, ['cpanel_mail', 'smtp', 'brevo_api'], true) ? $clean : 'smtp';
+}
+
+function jasolar_normalize_encryption(string $encryption): string
+{
+    $clean = strtolower(trim($encryption));
+    return in_array($clean, ['tls', 'ssl', 'none'], true) ? $clean : 'tls';
+}
+
 function jasolar_save_mail_local(array $config): bool
 {
     $path = jasolar_mail_local_path();
@@ -34,9 +46,11 @@ function jasolar_save_mail_local(array $config): bool
         @mkdir($dir, 0755, true);
     }
     $clean = [
+        'transport_mode' => jasolar_normalize_transport_mode((string) ($config['transport_mode'] ?? 'smtp')),
+        'api_key' => trim((string) ($config['api_key'] ?? '')),
         'smtp_host' => trim((string) ($config['smtp_host'] ?? 'smtp.gmail.com')),
         'smtp_port' => (int) ($config['smtp_port'] ?? 587),
-        'smtp_encryption' => strtolower(trim((string) ($config['smtp_encryption'] ?? 'tls'))) === 'ssl' ? 'ssl' : 'tls',
+        'smtp_encryption' => jasolar_normalize_encryption((string) ($config['smtp_encryption'] ?? 'tls')),
         'smtp_username' => trim((string) ($config['smtp_username'] ?? '')),
         'smtp_password' => preg_replace('/\s+/', '', (string) ($config['smtp_password'] ?? '')) ?? '',
         'from_email' => trim((string) ($config['from_email'] ?? '')),
@@ -84,6 +98,8 @@ function jasolar_mail_config(): array
     }
 
     $envMap = [
+        'JASOLAR_MAIL_TRANSPORT_MODE' => 'transport_mode',
+        'JASOLAR_MAIL_API_KEY' => 'api_key',
         'JASOLAR_SMTP_HOST' => 'smtp_host',
         'JASOLAR_SMTP_PORT' => 'smtp_port',
         'JASOLAR_SMTP_ENCRYPTION' => 'smtp_encryption',
@@ -105,12 +121,11 @@ function jasolar_mail_config(): array
     }
 
     $cfg['enabled'] = !array_key_exists('enabled', $cfg) || !empty($cfg['enabled']);
+    $cfg['transport_mode'] = jasolar_normalize_transport_mode((string) ($cfg['transport_mode'] ?? 'smtp'));
+    $cfg['api_key'] = trim((string) ($cfg['api_key'] ?? ''));
     $cfg['smtp_host'] = trim((string) ($cfg['smtp_host'] ?? 'smtp.gmail.com'));
     $cfg['smtp_port'] = (int) ($cfg['smtp_port'] ?? 587);
-    $cfg['smtp_encryption'] = strtolower(trim((string) ($cfg['smtp_encryption'] ?? 'tls')));
-    if (!in_array($cfg['smtp_encryption'], ['tls', 'ssl'], true)) {
-        $cfg['smtp_encryption'] = 'tls';
-    }
+    $cfg['smtp_encryption'] = jasolar_normalize_encryption((string) ($cfg['smtp_encryption'] ?? 'tls'));
     $cfg['smtp_username'] = trim((string) ($cfg['smtp_username'] ?? ''));
     $cfg['smtp_password'] = preg_replace('/\s+/', '', (string) ($cfg['smtp_password'] ?? '')) ?? '';
     $cfg['from_email'] = trim((string) ($cfg['from_email'] ?? $cfg['smtp_username']));
@@ -125,12 +140,35 @@ function jasolar_mail_config(): array
 function jasolar_is_mailer_configured(?array $cfg = null): bool
 {
     $cfg = $cfg ?? jasolar_mail_config();
-    return $cfg['smtp_host'] !== ''
-        && $cfg['smtp_port'] > 0
-        && $cfg['smtp_port'] <= 65535
-        && filter_var($cfg['smtp_username'], FILTER_VALIDATE_EMAIL) !== false
-        && $cfg['smtp_password'] !== ''
-        && filter_var($cfg['inquiry_email'], FILTER_VALIDATE_EMAIL) !== false;
+    if (filter_var((string) ($cfg['inquiry_email'] ?? ''), FILTER_VALIDATE_EMAIL) === false) {
+        return false;
+    }
+
+    $mode = jasolar_normalize_transport_mode((string) ($cfg['transport_mode'] ?? 'smtp'));
+    $fromValid = filter_var((string) ($cfg['from_email'] ?? ''), FILTER_VALIDATE_EMAIL) !== false;
+
+    if ($mode === 'cpanel_mail') {
+        return $fromValid && function_exists('mail');
+    }
+
+    if ($mode === 'brevo_api') {
+        return trim((string) ($cfg['api_key'] ?? '')) !== '' && $fromValid;
+    }
+
+    $host = trim((string) ($cfg['smtp_host'] ?? ''));
+    $port = (int) ($cfg['smtp_port'] ?? 0);
+    if ($host === '' || $port <= 0 || $port > 65535) {
+        return false;
+    }
+
+    $isLocalRelay = in_array(strtolower($host), ['localhost', '127.0.0.1'], true)
+        && (($cfg['smtp_encryption'] ?? 'tls') === 'none');
+    if ($isLocalRelay) {
+        return $fromValid;
+    }
+
+    return filter_var((string) ($cfg['smtp_username'] ?? ''), FILTER_VALIDATE_EMAIL) !== false
+        && trim((string) ($cfg['smtp_password'] ?? '')) !== '';
 }
 
 function jasolar_sanitize_header_str(string $value, int $maxLen = 200): string
@@ -570,21 +608,109 @@ function jasolar_log_mail_error(string $message): void
 }
 
 /**
- * Test live SMTP connectivity & authentication without sending an email.
+ * Execute an HTTPS JSON request to Brevo v3 API using cURL.
+ */
+function jasolar_brevo_request(string $method, string $endpointPath, string $apiKey, ?array $payload = null, int $timeoutSec = 15): array
+{
+    if (!extension_loaded('curl')) {
+        return ['ok' => false, 'status' => 0, 'error' => 'PHP cURL extension is required for Brevo HTTPS API.'];
+    }
+
+    $ch = curl_init('https://api.brevo.com' . $endpointPath);
+    if ($ch === false) {
+        return ['ok' => false, 'status' => 0, 'error' => 'Unable to initialize cURL for Brevo API.'];
+    }
+
+    $headers = [
+        'Accept: application/json',
+        'api-key: ' . $apiKey,
+    ];
+    curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
+    curl_setopt($ch, CURLOPT_TIMEOUT, $timeoutSec);
+    curl_setopt($ch, CURLOPT_CONNECTTIMEOUT, 8);
+    curl_setopt($ch, CURLOPT_SSL_VERIFYPEER, true);
+    curl_setopt($ch, CURLOPT_SSL_VERIFYHOST, 2);
+
+    if (strtoupper($method) === 'POST') {
+        $json = json_encode($payload ?? [], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+        $headers[] = 'Content-Type: application/json';
+        curl_setopt($ch, CURLOPT_POST, true);
+        curl_setopt($ch, CURLOPT_POSTFIELDS, $json === false ? '{}' : $json);
+    }
+
+    curl_setopt($ch, CURLOPT_HTTPHEADER, $headers);
+    $rawBody = curl_exec($ch);
+    $curlErr = curl_error($ch);
+    $status = (int) curl_getinfo($ch, CURLINFO_HTTP_CODE);
+    curl_close($ch);
+
+    if ($rawBody === false) {
+        return ['ok' => false, 'status' => $status, 'error' => 'Brevo HTTPS request failed: ' . $curlErr];
+    }
+
+    if ($status >= 200 && $status < 300) {
+        return ['ok' => true, 'status' => $status, 'error' => ''];
+    }
+
+    $decoded = json_decode((string) $rawBody, true);
+    $apiMsg = is_array($decoded) && !empty($decoded['message']) ? (string) $decoded['message'] : ('HTTP ' . $status);
+    return ['ok' => false, 'status' => $status, 'error' => 'Brevo API error (' . $status . '): ' . $apiMsg];
+}
+
+/**
+ * Apply encryption & auth mode settings onto a PHPMailer SMTP instance.
+ */
+function jasolar_configure_phpmailer_smtp(PHPMailer $mail, array $cfg, int $port, string $encryption): void
+{
+    $mail->isSMTP();
+    $mail->Host = (string) $cfg['smtp_host'];
+    $mail->Port = $port;
+    $hasCreds = trim((string) ($cfg['smtp_username'] ?? '')) !== '' && trim((string) ($cfg['smtp_password'] ?? '')) !== '';
+    $mail->SMTPAuth = $hasCreds;
+    if ($hasCreds) {
+        $mail->Username = (string) $cfg['smtp_username'];
+        $mail->Password = (string) $cfg['smtp_password'];
+    }
+    if ($encryption === 'none') {
+        $mail->SMTPSecure = '';
+        $mail->SMTPAutoTLS = false;
+    } elseif ($encryption === 'ssl') {
+        $mail->SMTPSecure = PHPMailer::ENCRYPTION_SMTPS;
+    } else {
+        $mail->SMTPSecure = PHPMailer::ENCRYPTION_STARTTLS;
+    }
+}
+
+/**
+ * Test live mail connectivity / auth without sending an email.
  */
 function jasolar_test_smtp_connection(?array $cfg = null): array
 {
     $cfg = $cfg ?? jasolar_mail_config();
+    $mode = jasolar_normalize_transport_mode((string) ($cfg['transport_mode'] ?? 'smtp'));
     $port = (int) ($cfg['smtp_port'] ?? 587);
-    $encryption = strtolower(trim((string) ($cfg['smtp_encryption'] ?? 'tls'))) === 'ssl' ? 'ssl' : 'tls';
+    $encryption = jasolar_normalize_encryption((string) ($cfg['smtp_encryption'] ?? 'tls'));
 
     $transport = strtolower(trim((string) ($_SERVER['JASOLAR_MAIL_TRANSPORT'] ?? getenv('JASOLAR_MAIL_TRANSPORT') ?: 'smtp')));
     if ($transport === 'mock') {
-        return ['ok' => true, 'mocked' => true, 'port' => $port, 'encryption' => $encryption, 'error' => ''];
+        return ['ok' => true, 'mocked' => true, 'mode' => $mode, 'port' => $port, 'encryption' => $encryption, 'error' => ''];
     }
 
     if (!jasolar_is_mailer_configured($cfg)) {
-        return ['ok' => false, 'port' => $port, 'encryption' => $encryption, 'error' => 'SMTP credentials are incomplete.'];
+        return ['ok' => false, 'mode' => $mode, 'port' => $port, 'encryption' => $encryption, 'error' => 'Mail delivery credentials are incomplete for ' . $mode . '.'];
+    }
+
+    if ($mode === 'cpanel_mail') {
+        return ['ok' => true, 'mocked' => false, 'mode' => 'cpanel_mail', 'port' => 0, 'encryption' => 'local', 'error' => ''];
+    }
+
+    if ($mode === 'brevo_api') {
+        $res = jasolar_brevo_request('GET', '/v3/account', (string) $cfg['api_key'], null, 10);
+        if (empty($res['ok'])) {
+            jasolar_log_mail_error('Brevo API test failed: ' . (string) ($res['error'] ?? 'Unknown error'));
+            return ['ok' => false, 'mode' => 'brevo_api', 'port' => 443, 'encryption' => 'https', 'error' => (string) ($res['error'] ?? 'Brevo API error')];
+        }
+        return ['ok' => true, 'mocked' => false, 'mode' => 'brevo_api', 'port' => 443, 'encryption' => 'https', 'error' => ''];
     }
 
     require_once APP_PATH . '/vendor/phpmailer/Exception.php';
@@ -601,20 +727,12 @@ function jasolar_test_smtp_connection(?array $cfg = null): array
     foreach ($attempts as $idx => [$tryPort, $tryEnc]) {
         $mail = new PHPMailer(true);
         try {
-            $mail->isSMTP();
-            $mail->Host = $cfg['smtp_host'];
-            $mail->SMTPAuth = true;
-            $mail->Username = $cfg['smtp_username'];
-            $mail->Password = $cfg['smtp_password'];
-            $mail->Port = $tryPort;
-            $mail->SMTPSecure = $tryEnc === 'ssl'
-                ? PHPMailer::ENCRYPTION_SMTPS
-                : PHPMailer::ENCRYPTION_STARTTLS;
+            jasolar_configure_phpmailer_smtp($mail, $cfg, $tryPort, $tryEnc);
             $mail->Timeout = 12;
 
             if ($mail->smtpConnect()) {
                 $mail->smtpClose();
-                return ['ok' => true, 'mocked' => false, 'port' => $tryPort, 'encryption' => $tryEnc, 'error' => ''];
+                return ['ok' => true, 'mocked' => false, 'mode' => 'smtp', 'port' => $tryPort, 'encryption' => $tryEnc, 'error' => ''];
             }
             $lastDetail = $mail->ErrorInfo !== '' ? $mail->ErrorInfo : 'SMTP handshake did not complete.';
         } catch (PHPMailerException|\Throwable $e) {
@@ -631,19 +749,20 @@ function jasolar_test_smtp_connection(?array $cfg = null): array
                 $cfg['smtp_username'],
                 $lastDetail
             ));
-            return ['ok' => false, 'port' => $tryPort, 'encryption' => $tryEnc, 'error' => $lastDetail];
+            return ['ok' => false, 'mode' => 'smtp', 'port' => $tryPort, 'encryption' => $tryEnc, 'error' => $lastDetail];
         }
     }
 
-    return ['ok' => false, 'port' => $port, 'encryption' => $encryption, 'error' => $lastDetail];
+    return ['ok' => false, 'mode' => 'smtp', 'port' => $port, 'encryption' => $encryption, 'error' => $lastDetail];
 }
 
 /**
- * Send an email via PHPMailer SMTP (or mock transport in automated E2E tests).
+ * Send an email via configured transport (cPanel Local Mail, SMTP, or Brevo HTTPS API).
  */
 function jasolar_send_smtp_email(array $params): array
 {
     $cfg = isset($params['config']) && is_array($params['config']) ? $params['config'] : jasolar_mail_config();
+    $mode = jasolar_normalize_transport_mode((string) ($cfg['transport_mode'] ?? 'smtp'));
     $toEmail = trim((string) ($params['to_email'] ?? $cfg['inquiry_email'] ?? ''));
     $ccRaw = trim((string) ($params['cc_emails'] ?? $cfg['cc_emails'] ?? ''));
     $replyToEmail = trim((string) ($params['reply_to_email'] ?? ''));
@@ -662,18 +781,81 @@ function jasolar_send_smtp_email(array $params): array
     }
 
     if (!jasolar_is_mailer_configured($cfg)) {
-        return ['ok' => false, 'error' => 'SMTP credentials are not fully configured.'];
+        return ['ok' => false, 'error' => 'Mail delivery credentials are not fully configured.'];
+    }
+
+    $fromEmail = filter_var((string) $cfg['from_email'], FILTER_VALIDATE_EMAIL) !== false
+        ? (string) $cfg['from_email']
+        : (string) $cfg['smtp_username'];
+    $fromName = jasolar_sanitize_header_str((string) $cfg['from_name'], 100);
+    $safeFromName = $fromName !== '' ? $fromName : 'JASOLAR Website Inquiries';
+
+    $ccList = [];
+    if ($ccRaw !== '') {
+        foreach (explode(',', $ccRaw) as $ccPart) {
+            $cc = trim($ccPart);
+            if ($cc !== '' && filter_var($cc, FILTER_VALIDATE_EMAIL) !== false && strcasecmp($cc, $toEmail) !== 0) {
+                $ccList[] = $cc;
+            }
+        }
+    }
+
+    if ($mode === 'brevo_api') {
+        $payload = [
+            'sender' => ['email' => $fromEmail, 'name' => $safeFromName],
+            'to' => [['email' => $toEmail]],
+            'subject' => $subject,
+            'htmlContent' => $htmlBody,
+            'textContent' => $textBody,
+        ];
+        if (!empty($ccList)) {
+            $payload['cc'] = array_map(static fn(string $c): array => ['email' => $c], $ccList);
+        }
+        if ($replyToEmail !== '' && filter_var($replyToEmail, FILTER_VALIDATE_EMAIL) !== false) {
+            $payload['replyTo'] = ['email' => $replyToEmail];
+            if ($replyToName !== '') {
+                $payload['replyTo']['name'] = $replyToName;
+            }
+        }
+        $res = jasolar_brevo_request('POST', '/v3/smtp/email', (string) $cfg['api_key'], $payload, 15);
+        if (empty($res['ok'])) {
+            $errMsg = (string) ($res['error'] ?? 'Brevo API send failed.');
+            jasolar_log_mail_error('Brevo API send failed (to=' . $toEmail . '): ' . $errMsg);
+            return ['ok' => false, 'error' => $errMsg];
+        }
+        return ['ok' => true, 'error' => ''];
     }
 
     require_once APP_PATH . '/vendor/phpmailer/Exception.php';
     require_once APP_PATH . '/vendor/phpmailer/PHPMailer.php';
     require_once APP_PATH . '/vendor/phpmailer/SMTP.php';
 
-    // Gmail SMTP rejects arbitrary spoofed From addresses; use authenticated sender and put visitor in Reply-To.
-    $fromEmail = filter_var($cfg['from_email'], FILTER_VALIDATE_EMAIL) !== false
-        ? $cfg['from_email']
-        : $cfg['smtp_username'];
-    $fromName = jasolar_sanitize_header_str((string) $cfg['from_name'], 100);
+    if ($mode === 'cpanel_mail') {
+        $mail = new PHPMailer(true);
+        try {
+            $mail->isMail();
+            $mail->CharSet = 'UTF-8';
+            $mail->Sender = $fromEmail;
+            $mail->setFrom($fromEmail, $safeFromName);
+            $mail->addAddress($toEmail);
+            foreach ($ccList as $cc) {
+                $mail->addCC($cc);
+            }
+            if ($replyToEmail !== '' && filter_var($replyToEmail, FILTER_VALIDATE_EMAIL) !== false) {
+                $mail->addReplyTo($replyToEmail, $replyToName);
+            }
+            $mail->isHTML(true);
+            $mail->Subject = $subject;
+            $mail->Body = $htmlBody;
+            $mail->AltBody = $textBody;
+            $mail->send();
+            return ['ok' => true, 'error' => ''];
+        } catch (PHPMailerException|\Throwable $e) {
+            $detail = $mail->ErrorInfo !== '' ? $mail->ErrorInfo : $e->getMessage();
+            jasolar_log_mail_error('cPanel local mail() failed (from=' . $fromEmail . ' to=' . $toEmail . '): ' . $detail);
+            return ['ok' => false, 'error' => $detail];
+        }
+    }
 
     $attempts = [[(int) $cfg['smtp_port'], (string) $cfg['smtp_encryption']]];
     if (strtolower((string) $cfg['smtp_host']) === 'smtp.gmail.com' && (int) $cfg['smtp_port'] === 587 && $cfg['smtp_encryption'] === 'tls') {
@@ -685,30 +867,15 @@ function jasolar_send_smtp_email(array $params): array
     foreach ($attempts as $idx => [$port, $encryption]) {
         $mail = new PHPMailer(true);
         try {
-            $mail->isSMTP();
-            $mail->Host = $cfg['smtp_host'];
-            $mail->SMTPAuth = true;
-            $mail->Username = $cfg['smtp_username'];
-            $mail->Password = $cfg['smtp_password'];
-            $mail->Port = $port;
-            $mail->SMTPSecure = $encryption === 'ssl'
-                ? PHPMailer::ENCRYPTION_SMTPS
-                : PHPMailer::ENCRYPTION_STARTTLS;
+            jasolar_configure_phpmailer_smtp($mail, $cfg, $port, $encryption);
             $mail->CharSet = 'UTF-8';
             $mail->Timeout = 15;
 
-            $mail->setFrom($fromEmail, $fromName !== '' ? $fromName : 'JASOLAR Website Inquiries');
+            $mail->setFrom($fromEmail, $safeFromName);
             $mail->addAddress($toEmail);
-
-            if ($ccRaw !== '') {
-                foreach (explode(',', $ccRaw) as $ccPart) {
-                    $cc = trim($ccPart);
-                    if ($cc !== '' && filter_var($cc, FILTER_VALIDATE_EMAIL) !== false && strcasecmp($cc, $toEmail) !== 0) {
-                        $mail->addCC($cc);
-                    }
-                }
+            foreach ($ccList as $cc) {
+                $mail->addCC($cc);
             }
-
             if ($replyToEmail !== '' && filter_var($replyToEmail, FILTER_VALIDATE_EMAIL) !== false) {
                 $mail->addReplyTo($replyToEmail, $replyToName);
             }

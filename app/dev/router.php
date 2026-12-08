@@ -92,9 +92,18 @@ if ($requestMethod === 'POST') {
 
     if ($action === 'save_smtp') {
         $existingCfg = jasolar_mail_config();
+        $transportMode = jasolar_normalize_transport_mode((string) ($_POST['transport_mode'] ?? 'smtp'));
+        $rawApiKey = trim((string) ($_POST['api_key'] ?? ''));
+        $apiKey = $rawApiKey !== '' ? $rawApiKey : (string) ($existingCfg['api_key'] ?? '');
         $smtpHost = trim((string) ($_POST['smtp_host'] ?? ''));
-        $smtpPort = (int) ($_POST['smtp_port'] ?? 587);
-        $smtpEncryption = strtolower(trim((string) ($_POST['smtp_encryption'] ?? 'tls')));
+        if ($smtpHost === '') {
+            $smtpHost = (string) ($existingCfg['smtp_host'] ?? 'smtp.gmail.com');
+        }
+        $smtpPort = (int) ($_POST['smtp_port'] ?? ($existingCfg['smtp_port'] ?? 587));
+        if ($smtpPort <= 0) {
+            $smtpPort = (int) ($existingCfg['smtp_port'] ?? 587);
+        }
+        $smtpEncryption = jasolar_normalize_encryption((string) ($_POST['smtp_encryption'] ?? ($existingCfg['smtp_encryption'] ?? 'tls')));
         $smtpUsername = trim((string) ($_POST['smtp_username'] ?? ''));
         $rawPassword = preg_replace('/\s+/', '', (string) ($_POST['smtp_password'] ?? '')) ?? '';
         $smtpPassword = $rawPassword !== '' ? $rawPassword : (string) ($existingCfg['smtp_password'] ?? '');
@@ -111,19 +120,23 @@ if ($requestMethod === 'POST') {
             }
         }
 
-        if ($smtpHost === '' || preg_match('/^[a-z0-9.-]+$/i', $smtpHost) !== 1) {
-            dev_flash('error', 'Please enter a valid SMTP host (e.g. smtp.gmail.com).');
-        } elseif ($smtpPort < 1 || $smtpPort > 65535) {
-            dev_flash('error', 'SMTP port must be between 1 and 65535.');
-        } elseif (!in_array($smtpEncryption, ['tls', 'ssl'], true)) {
-            dev_flash('error', 'SMTP encryption must be TLS or SSL.');
-        } elseif (filter_var($smtpUsername, FILTER_VALIDATE_EMAIL) === false) {
-            dev_flash('error', 'Please enter a valid SMTP username email.');
-        } elseif (filter_var($fromEmail, FILTER_VALIDATE_EMAIL) === false) {
-            dev_flash('error', 'Please enter a valid From email address.');
+        $isLocalRelay = in_array(strtolower($smtpHost), ['localhost', '127.0.0.1'], true) && $smtpEncryption === 'none';
+
+        if (filter_var($fromEmail, FILTER_VALIDATE_EMAIL) === false) {
+            dev_flash('error', 'Please enter a valid From email address (e.g. alontok@jasolarph.com or noreply@jasolarph.com).');
         } elseif (filter_var($inquiryEmail, FILTER_VALIDATE_EMAIL) === false) {
             dev_flash('error', 'Please enter a valid Inquiry Recipient email address.');
+        } elseif ($transportMode === 'brevo_api' && $apiKey === '') {
+            dev_flash('error', 'Please enter your Brevo HTTPS API key.');
+        } elseif ($transportMode === 'smtp' && ($smtpHost === '' || preg_match('/^[a-z0-9.-]+$/i', $smtpHost) !== 1)) {
+            dev_flash('error', 'Please enter a valid SMTP host (e.g. mail.jasolarph.com or smtp.gmail.com).');
+        } elseif ($transportMode === 'smtp' && ($smtpPort < 1 || $smtpPort > 65535)) {
+            dev_flash('error', 'SMTP port must be between 1 and 65535.');
+        } elseif ($transportMode === 'smtp' && !$isLocalRelay && filter_var($smtpUsername, FILTER_VALIDATE_EMAIL) === false) {
+            dev_flash('error', 'Please enter a valid SMTP username email.');
         } elseif (!jasolar_save_mail_local([
+            'transport_mode' => $transportMode,
+            'api_key' => $apiKey,
             'smtp_host' => $smtpHost,
             'smtp_port' => $smtpPort,
             'smtp_encryption' => $smtpEncryption,
@@ -142,7 +155,7 @@ if ($requestMethod === 'POST') {
                     'cc_emails' => implode(',', $ccValid),
                 ]));
             }
-            dev_flash('success', 'SMTP configuration saved to mail.local.php.');
+            dev_flash('success', 'Mail delivery settings (' . $transportMode . ') saved to mail.local.php.');
         }
         dev_redirect();
     }
@@ -151,9 +164,16 @@ if ($requestMethod === 'POST') {
         $result = jasolar_test_smtp_connection();
         if (!empty($result['ok'])) {
             $modeNote = !empty($result['mocked']) ? ' (mock transport)' : '';
-            dev_flash('success', sprintf('SMTP connection & authentication succeeded on port %d (%s)%s.', (int) $result['port'], strtoupper((string) $result['encryption']), $modeNote));
+            $testedMode = (string) ($result['mode'] ?? 'smtp');
+            if ($testedMode === 'cpanel_mail') {
+                dev_flash('success', 'Z.com / cPanel Local Mail is ready' . $modeNote . ' — click Send Test Email to verify inbox delivery.');
+            } elseif ($testedMode === 'brevo_api') {
+                dev_flash('success', 'Brevo HTTPS API authentication succeeded (port 443)' . $modeNote . '.');
+            } else {
+                dev_flash('success', sprintf('SMTP connection & authentication succeeded on port %d (%s)%s.', (int) $result['port'], strtoupper((string) $result['encryption']), $modeNote));
+            }
         } else {
-            dev_flash('error', 'SMTP test failed: ' . (string) ($result['error'] ?? 'Unknown error.'));
+            dev_flash('error', 'Mail connection test failed: ' . (string) ($result['error'] ?? 'Unknown error.'));
         }
         dev_redirect();
     }
@@ -330,6 +350,8 @@ $mailLocalFile = jasolar_mail_local_path();
 $mailLocalExists = is_file($mailLocalFile);
 $passwordLen = strlen((string) ($mailCfg['smtp_password'] ?? ''));
 $hasPassword = $passwordLen > 0;
+$apiKeyLen = strlen((string) ($mailCfg['api_key'] ?? ''));
+$hasApiKey = $apiKeyLen > 0;
 
 $logFile = jasolar_mail_error_log_path();
 $recentMailLogs = [];

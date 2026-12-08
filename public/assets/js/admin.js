@@ -77,6 +77,26 @@
     syncDbFields();
   }
 
+  const mailModeSelect = document.querySelector('[data-mail-mode-select]');
+  function syncMailModeFields() {
+    if (!mailModeSelect) return;
+    const mode = mailModeSelect.value || 'smtp';
+    document.querySelectorAll('[data-mail-mode-group]').forEach(function (group) {
+      group.classList.toggle('is-hidden', group.getAttribute('data-mail-mode-group') !== mode);
+    });
+    const hostEl = document.getElementById('dev-smtp-host');
+    const portEl = document.getElementById('dev-smtp-port');
+    const userEl = document.getElementById('dev-smtp-user');
+    const isSmtp = mode === 'smtp';
+    if (hostEl) hostEl.required = isSmtp;
+    if (portEl) portEl.required = isSmtp;
+    if (userEl) userEl.required = isSmtp;
+  }
+  if (mailModeSelect) {
+    mailModeSelect.addEventListener('change', syncMailModeFields);
+    syncMailModeFields();
+  }
+
   document.querySelectorAll('[data-sq-select]').forEach(function (selectEl) {
     const targetSel = selectEl.getAttribute('data-sq-select');
     const customInput = targetSel ? document.querySelector(targetSel) : null;
