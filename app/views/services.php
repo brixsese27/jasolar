@@ -41,6 +41,7 @@ require APP_PATH . '/includes/header.php';
                             <li><?= icon('home') ?><span>Residential Hybrid &amp; Grid-Tie Solar</span></li>
                             <li><?= icon('building-2') ?><span>Commercial &amp; Industrial Solar EPC</span></li>
                             <li><?= icon('battery-charging') ?><span>LiFePO4 Battery Storage Systems</span></li>
+                            <li><?= icon('landmark') ?><span>Loan Assistance &amp; Home Insurance Options</span></li>
                         </ul>
                     </aside>
                 </div>
@@ -58,10 +59,11 @@ require APP_PATH . '/includes/header.php';
 
 <?php foreach ($activeServices as $idx => $service): ?>
 <?php
-    $isDark = ($idx === 1);
-    $isWarm = ($idx === 2);
+    $isDark = ($idx % 3 === 1);
+    $isWarm = ($idx % 3 === 2);
     $sectionClass = $isDark ? 'section section--navy' : ($isWarm ? 'section section--ivory' : 'section section--silver');
     $isReversed = ($idx % 2 === 1);
+    $serviceQuoteQuery = (string) ($service['quote_query'] ?? ('package=' . ($service['quote_package'] ?? 'general-consultation')));
 ?>
         <section id="<?= e((string) $service['slug']) ?>" class="<?= $sectionClass ?>" aria-labelledby="svc-heading-<?= e((string) $service['slug']) ?>">
             <div class="container">
@@ -88,7 +90,7 @@ require APP_PATH . '/includes/header.php';
 <?php endforeach; ?>
                         </ul>
                         <div class="solution-feature__actions">
-                            <a class="btn btn--gold" href="<?= e(url('/request-quote?package=' . ($service['quote_package'] ?? 'general-consultation'))) ?>" data-cta="quote">
+                            <a class="btn btn--gold" href="<?= e(url('/request-quote?' . $serviceQuoteQuery)) ?>" data-cta="quote">
                                 <span><?= e((string) $service['cta_label']) ?></span>
                                 <?= icon('arrow-right') ?>
                             </a>

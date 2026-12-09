@@ -422,4 +422,40 @@ test.describe('Solar Load Calculator on /request-quote', () => {
     expect(quickOnly.status()).toBe(200);
     expect((await quickOnly.json()).success).toBe(true);
   });
+
+  test('Financing CTAs on Home and Packages preselect financing checkboxes and submit them in the quote payload', async ({ page }) => {
+    await page.goto('/');
+    await page.locator('[data-financing-cta="home"]').click();
+    await expect(page).toHaveURL(/\/request-quote\?financing=1&package=general-consultation$/);
+    await expect(page.locator('#quote-interest-loan')).toBeChecked();
+    await expect(page.locator('#quote-interest-insurance')).toBeChecked();
+
+    let capturedBody = null;
+    await page.route('**/api/submit-inquiry', async (route) => {
+      capturedBody = route.request().postDataJSON();
+      await route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({ success: true, message: 'Your inquiry has been submitted successfully.' }),
+      });
+    });
+
+    await page.locator('#quote-full-name').fill('Paolo Reyes');
+    await page.locator('#quote-email').fill('paolo@example.com');
+    await page.locator('#quote-phone').fill('09278888881');
+    await page.locator('#quote-location').fill('Naga City');
+    await page.locator('#quote-property-type').selectOption('Residential');
+    await page.locator('#quote-privacy').check();
+    await page.locator('#solar-quote-form [data-submit-btn]').click();
+
+    await expect(page.locator('#quote-form-status')).toContainText('Thank you for your inquiry');
+    expect(capturedBody.interest_solar_loan).toBe('yes');
+    expect(capturedBody.interest_home_insurance).toBe('yes');
+
+    await page.goto('/packages');
+    await page.locator('[data-financing-cta="packages"]').click();
+    await expect(page).toHaveURL(/\/request-quote\?financing=1&package=general-consultation$/);
+    await expect(page.locator('#quote-interest-loan')).toBeChecked();
+    await expect(page.locator('#quote-interest-insurance')).toBeChecked();
+  });
 });

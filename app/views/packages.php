@@ -250,6 +250,31 @@ require APP_PATH . '/includes/header.php';
             </div>
         </section>
 
+        <section class="section section--navy section--compact pkg-financing-band" id="packages-financing" aria-labelledby="pkg-financing-heading">
+            <div class="container">
+                <div class="pkg-financing-banner" data-animate="reveal">
+                    <div class="pkg-financing-banner__body">
+                        <div class="pkg-financing-banner__icons" aria-hidden="true">
+                            <?= icon('landmark') ?>
+                            <?= icon('shield-check') ?>
+                        </div>
+                        <div>
+                            <span class="eyebrow eyebrow--light">Solar Financing Assistance</span>
+                            <h2 id="pkg-financing-heading" class="pkg-financing-banner__title">Loan Assistance &amp; Comprehensive Home Insurance Options Available</h2>
+                            <p class="pkg-financing-banner__desc">Planning a residential or commercial solar package in Naga City, Camarines Sur, or across Bicol? Ask our team about guided solar loan assistance and optional comprehensive home insurance coverage.</p>
+                            <p class="pkg-financing-banner__disclaimer" role="note">Financing and insurance are subject to eligibility, approval, and provider terms.</p>
+                        </div>
+                    </div>
+                    <div class="pkg-financing-banner__action">
+                        <a class="btn btn--gold" href="<?= e(url('/request-quote?financing=1&package=general-consultation')) ?>" data-cta="quote" data-financing-cta="packages">
+                            <span>Inquire About Financing</span>
+                            <?= icon('arrow-right') ?>
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </section>
+
         <section id="custom-epc" class="section section--ocean" aria-labelledby="custom-epc-heading">
             <div class="container">
                 <div class="section-header" data-animate="reveal">

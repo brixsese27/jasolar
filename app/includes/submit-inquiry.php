@@ -186,6 +186,8 @@ if ($formKey === 'contact') {
     $propertyType = $strField($data, 'property_type', 80);
     $monthlyBill = $strField($data, 'monthly_electricity_bill', 60);
     $packageName = $strField($data, 'interested_package', 140);
+    $interestLoan = strtolower($strField($data, 'interest_solar_loan', 20)) === 'yes';
+    $interestInsurance = strtolower($strField($data, 'interest_home_insurance', 20)) === 'yes';
     $additionalReq = $strField($data, 'additional_requirements', 2500);
 
     if ($location === '') {
@@ -204,6 +206,16 @@ if ($formKey === 'contact') {
     }
     if ($packageName !== '') {
         $emailFields['Interested Solar Package'] = $packageName;
+    }
+    $financingSelections = [];
+    if ($interestLoan) {
+        $financingSelections[] = 'Interested in Solar Loan Assistance';
+    }
+    if ($interestInsurance) {
+        $financingSelections[] = 'Interested in Comprehensive Home Insurance';
+    }
+    if (!empty($financingSelections)) {
+        $emailFields['Financing & Insurance Interest'] = implode(', ', $financingSelections);
     }
     if ($additionalReq !== '') {
         $emailFields['Additional Requirements'] = $additionalReq;

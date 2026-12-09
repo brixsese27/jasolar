@@ -9,6 +9,34 @@ $displayProjects = !empty($verifiedProjects) ? $verifiedProjects : ($showPreview
 $verifiedCategories = array_unique(array_filter(array_map(static fn(array $p): string => (string) ($p['category'] ?? ''), $verifiedProjects)));
 $enableFilters = (count($verifiedProjects) >= 4 && count($verifiedCategories) >= 2);
 
+$extraSchemas = [];
+if (!empty($verifiedProjects)) {
+    $projectSchemaItems = [];
+    foreach (array_values($verifiedProjects) as $idx => $vp) {
+        $vpId = (string) ($vp['id'] ?? ('project-' . ($idx + 1)));
+        $projectSchemaItems[] = [
+            '@type' => 'ListItem',
+            'position' => $idx + 1,
+            'item' => [
+                '@type' => 'CreativeWork',
+                'name' => trim((string) ($vp['title'] ?? 'Solar Project') . ' — ' . (string) ($vp['location'] ?? '')),
+                'description' => (string) ($vp['description'] ?? ''),
+                'url' => absolute_url('/projects#' . $vpId),
+                'contentLocation' => [
+                    '@type' => 'Place',
+                    'name' => (string) ($vp['location'] ?? 'Bicol Region, Philippines'),
+                ],
+            ],
+        ];
+    }
+    $extraSchemas[] = [
+        '@context' => 'https://schema.org',
+        '@type' => 'ItemList',
+        'name' => 'JASOLAR Completed Solar Installations in Bicol',
+        'itemListElement' => $projectSchemaItems,
+    ];
+}
+
 if (!empty($displayProjects[0]['image_key']) && media_info((string) $displayProjects[0]['image_key']) !== null) {
     $preloadHero = true;
     $heroPreloadKey = (string) $displayProjects[0]['image_key'];
@@ -31,7 +59,7 @@ require APP_PATH . '/includes/header.php';
                         <h1 id="projects-hero-heading" class="page-hero__title">Solar Project Portfolio</h1>
                         <p class="page-hero__lead">
 <?php if (!empty($verifiedProjects)): ?>
-                            Verified residential and commercial solar installations engineered, mounted, and commissioned by JASOLAR across Camarines Sur and the Bicol Region.
+                            Explore completed solar installation in Naga City, hybrid solar systems in Camarines Sur, solar panel installation in Albay, and tailored solar energy solutions in Bicol.
 <?php elseif ($showPreviewProjects): ?>
                             Preview portfolio architecture demonstrating how verified JASOLAR installations will be showcased once client photography and capacity documentation are confirmed.
 <?php else: ?>
@@ -171,6 +199,27 @@ require APP_PATH . '/includes/header.php';
                                     </span>
                                 </button>
 <?php endforeach; ?>
+                            </div>
+<?php endif; ?>
+
+<?php if (!empty($proj['video']) && is_array($proj['video']) && !empty($proj['video']['src'])): ?>
+<?php
+    $vidSrc = asset_url((string) $proj['video']['src']);
+    $vidPosterKey = (string) ($proj['video']['poster_key'] ?? $primaryKey);
+    $vidPosterInfo = media_info($vidPosterKey);
+    $vidPosterUrl = $vidPosterInfo !== null ? asset_url((string) $vidPosterInfo['src']) : $primaryFullUrl;
+    $vidTitle = (string) ($proj['video']['title'] ?? ($projTitle . ' Video'));
+    $vidCaption = (string) ($proj['video']['caption'] ?? '');
+?>
+                            <div class="project-video" data-project-video data-video-src="<?= e($vidSrc) ?>" data-video-poster="<?= e($vidPosterUrl) ?>" data-video-title="<?= e($vidTitle) ?>">
+                                <button type="button" class="project-video__trigger" data-video-play-btn aria-label="Play video: <?= e($vidTitle) ?>">
+                                    <span class="project-video__play-badge" aria-hidden="true"><?= icon('play') ?></span>
+                                    <span class="project-video__meta">
+                                        <strong><?= e($vidTitle) ?></strong>
+                                        <span><?= e($vidCaption !== '' ? $vidCaption : 'Click to load and play project video') ?></span>
+                                    </span>
+                                </button>
+                                <div class="project-video__player is-hidden" data-video-slot></div>
                             </div>
 <?php endif; ?>
                         </div>

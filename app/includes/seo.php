@@ -37,21 +37,21 @@ function seo_route_defaults(string $routeKey): array
         'services' => [
             'path' => '/services',
             'title' => 'Solar Energy Services & Solutions | JASOLAR Naga City',
-            'description' => 'Turnkey residential & commercial solar EPC (15 kW–500 kW+) and LiFePO4 storage across Daet, Naga City, Iriga City, Legazpi City, and Bicol provinces.',
+            'description' => 'Turnkey residential & commercial solar EPC, LiFePO4 storage, and solar loan assistance in Bicol with home insurance options across Naga City & Camarines Sur.',
             'crumb' => 'Services',
             'indexable' => true,
         ],
         'packages' => [
             'path' => '/packages',
             'title' => 'Hybrid & Grid-Tie Solar Packages in Naga City | JASOLAR',
-            'description' => 'Compare hybrid (3.7–10 kW+) and grid-tie solar packages plus commercial EPC for Camarines Sur, Camarines Norte, and Albay (Daet, Naga, Iriga, Legazpi).',
+            'description' => 'Compare hybrid (3.7–10 kW+) and grid-tie solar packages with solar financing in Naga City and Camarines Sur—serving Daet, Iriga, Legazpi & Albay.',
             'crumb' => 'Solar Packages',
             'indexable' => true,
         ],
         'projects' => [
             'path' => '/projects',
             'title' => 'Solar Project Portfolio in Camarines Sur & Bicol | JASOLAR',
-            'description' => 'Completed residential and commercial solar installations across Camarines Sur, Camarines Norte, and Albay including Naga City, Daet, Iriga, and Legazpi.',
+            'description' => 'Completed solar installation in Naga City, hybrid solar systems in Camarines Sur, solar panel installation in Albay, and solar energy solutions in Bicol.',
             'crumb' => 'Projects',
             'indexable' => true,
         ],
@@ -72,7 +72,7 @@ function seo_route_defaults(string $routeKey): array
         'request-quote' => [
             'path' => '/request-quote',
             'title' => 'Get a Free Custom Solar Quote | JASOLAR Naga City',
-            'description' => 'Request a free custom solar quote and on-site load audit in Daet, Naga City, Iriga City, Legazpi City, and across Camarines Sur, Camarines Norte & Albay.',
+            'description' => 'Request a free solar quote, on-site audit, and solar installation financing in Camarines Sur with home insurance options across Daet, Naga, Iriga & Legazpi.',
             'crumb' => 'Get a Quote',
             'indexable' => true,
         ],
@@ -146,6 +146,8 @@ function build_base_schemas(array $pageMeta): array
             'LiFePO4 Battery Energy Storage',
             'Net Metering (CASURECO, CANORECO, ALECO)',
             'Typhoon-Rated Solar Mounting Systems',
+            'Solar Loan Assistance in Bicol',
+            'Solar Financing with Comprehensive Home Insurance',
         ],
         'contactPoint' => [
             [

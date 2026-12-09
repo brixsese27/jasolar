@@ -62,6 +62,27 @@ $services = [
         'icon' => 'battery-charging',
         'enabled' => true,
     ],
+    'loan-assistance-insurance' => [
+        'slug' => 'loan-assistance-insurance',
+        'quote_package' => 'general-consultation',
+        'quote_query' => 'financing=1&package=general-consultation',
+        'name' => 'Loan Assistance with Comprehensive Home Insurance',
+        'short_title' => 'Financing & Insurance',
+        'tagline' => 'Guided solar loan assistance in Bicol with comprehensive home insurance options for added peace of mind.',
+        'summary' => 'Solar loan assistance in Bicol and solar installation financing in Camarines Sur paired with available comprehensive home insurance coverage options.',
+        'description' => 'Make the switch to sustainable energy more accessible with guided solar financing in Naga City, Camarines Sur, and across the Bicol Region. Our team assists you throughout the loan application process and helps you explore available comprehensive home insurance options alongside your turnkey solar quotation.',
+        'highlights' => [
+            'Professional guidance throughout the solar financing application process',
+            'Explore available comprehensive home insurance coverage options',
+            'Aligned with your custom residential or commercial solar quotation',
+            'Financing and insurance are subject to eligibility, approval, and provider terms',
+        ],
+        'image_key' => 'solar-consultation',
+        'image_alt' => 'Illustrative solar consultation reviewing custom system quotation, loan assistance, and home protection options',
+        'cta_label' => 'Inquire About Financing',
+        'icon' => 'landmark',
+        'enabled' => true,
+    ],
 ];
 
 return [

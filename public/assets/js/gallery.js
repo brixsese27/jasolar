@@ -15,11 +15,15 @@
     const closeBtn = lightbox.querySelector('[data-lightbox-close]');
 
     let currentIndex = 0;
+    let currentGroupTriggers = [];
     let lastTrigger = null;
     let touchStartX = null;
     let renderedThumbsCount = -1;
 
     function getActiveTriggers() {
+      if (currentGroupTriggers.length > 0) {
+        return currentGroupTriggers;
+      }
       return triggers.filter(function (btn) {
         const card = btn.closest('[data-project-item]');
         return !card || !card.classList.contains('is-hidden');
@@ -106,6 +110,11 @@
     }
 
     function openLightbox(triggerBtn) {
+      const parentCard = triggerBtn.closest('[data-project-item]');
+      currentGroupTriggers = parentCard
+        ? Array.from(parentCard.querySelectorAll('[data-lightbox-trigger]'))
+        : triggers;
+      renderedThumbsCount = -1;
       const activeList = getActiveTriggers();
       const idx = activeList.indexOf(triggerBtn);
       lastTrigger = triggerBtn;
@@ -237,4 +246,36 @@
       });
     });
   }
+
+  document.querySelectorAll('[data-project-video]').forEach(function (box) {
+    const playBtn = box.querySelector('[data-video-play-btn]');
+    const slot = box.querySelector('[data-video-slot]');
+    const src = box.dataset.videoSrc || '';
+    const poster = box.dataset.videoPoster || '';
+    const title = box.dataset.videoTitle || 'Project video';
+    if (!playBtn || !slot || !src) return;
+
+    playBtn.addEventListener('click', function () {
+      if (!slot.querySelector('video')) {
+        const video = document.createElement('video');
+        video.controls = true;
+        video.playsInline = true;
+        video.preload = 'metadata';
+        video.setAttribute('aria-label', title);
+        if (poster) {
+          video.poster = poster;
+        }
+        const source = document.createElement('source');
+        source.src = src;
+        source.type = 'video/mp4';
+        video.appendChild(source);
+        slot.appendChild(video);
+        slot.classList.remove('is-hidden');
+        playBtn.classList.add('is-hidden');
+        video.play().catch(function () {
+          // User can click native play control if autoplay policy blocks immediate play
+        });
+      }
+    });
+  });
 })();

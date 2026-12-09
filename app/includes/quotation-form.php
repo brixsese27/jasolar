@@ -10,6 +10,11 @@ $propertyTypes = $servicesData['property_types'] ?? [];
 $packageOptions = $packagesData['quote_package_options'] ?? [];
 $selectedPackage = resolve_allowed_package($_GET['package'] ?? null, $_GET['service'] ?? null);
 $selectedPackageLabel = $selectedPackage !== '' ? ($packageOptions[$selectedPackage] ?? '') : '';
+$rawFinancingParam = strtolower(trim((string) ($_GET['financing'] ?? '')));
+$rawInsuranceParam = strtolower(trim((string) ($_GET['insurance'] ?? '')));
+$preselectLoan = in_array($rawFinancingParam, ['1', 'true', 'yes', 'loan', 'both'], true);
+$preselectInsurance = in_array($rawFinancingParam, ['1', 'true', 'yes', 'both'], true)
+    || in_array($rawInsuranceParam, ['1', 'true', 'yes'], true);
 $sourcePath = $pageMeta['path'] ?? '/request-quote';
 ?>
 <div class="form-panel" id="quote-form-panel">
@@ -134,6 +139,25 @@ $sourcePath = $pageMeta['path'] ?? '/request-quote';
 <?php endforeach; ?>
             </select>
             <span class="form-error" id="quote-package-error" role="alert"></span>
+        </div>
+
+        <div class="form-field form-field--full">
+            <fieldset class="quote-financing-group">
+                <legend class="form-label">
+                    Financing &amp; Home Protection Options <span class="form-label__opt">(Optional)</span>
+                </legend>
+                <div class="quote-financing-group__options">
+                    <label class="form-checkbox<?= $preselectLoan ? ' is-checked' : '' ?>" for="quote-interest-loan">
+                        <input class="form-checkbox__input" type="checkbox" id="quote-interest-loan" name="interest_solar_loan" value="yes"<?= $preselectLoan ? ' checked' : '' ?>>
+                        <span>Interested in Solar Loan Assistance</span>
+                    </label>
+                    <label class="form-checkbox<?= $preselectInsurance ? ' is-checked' : '' ?>" for="quote-interest-insurance">
+                        <input class="form-checkbox__input" type="checkbox" id="quote-interest-insurance" name="interest_home_insurance" value="yes"<?= $preselectInsurance ? ' checked' : '' ?>>
+                        <span>Interested in Comprehensive Home Insurance</span>
+                    </label>
+                </div>
+                <p class="form-hint quote-financing-group__disclaimer">Financing and insurance are subject to eligibility, approval, and provider terms.</p>
+            </fieldset>
         </div>
 
         <div class="form-field form-field--full">

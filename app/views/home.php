@@ -9,6 +9,7 @@ $faqItems = load_content('faq');
 
 $siteCompany = site_config('company', []);
 $activeServices = array_values(array_filter($servicesData['items'] ?? [], static fn(array $s): bool => !empty($s['enabled'])));
+$homeCoreServices = array_values(array_filter($activeServices, static fn(array $s): bool => ($s['slug'] ?? '') !== 'loan-assistance-insurance'));
 $verifiedProjects = $projectsData['verified'] ?? [];
 $featuredVerified = array_values(array_filter($verifiedProjects, static fn(array $p): bool => !empty($p['featured'])));
 $homeVerifiedProjects = array_slice(!empty($featuredVerified) ? $featuredVerified : $verifiedProjects, 0, 3);
@@ -286,6 +287,43 @@ $aboutOfficial = $companyContent['about_official'] ?? [];
             </div>
         </section>
 
+        <section class="section section--ivory financing-section" id="solar-financing" aria-labelledby="financing-heading">
+            <div class="container">
+                <div class="financing-split">
+                    <div class="financing-intro" data-animate="reveal">
+                        <span class="eyebrow">SOLAR FINANCING ASSISTANCE</span>
+                        <h2 id="financing-heading">Your Solar Investment, Made More Accessible.</h2>
+                        <p class="section-lead">Make the switch to sustainable energy with loan assistance and comprehensive home insurance options for your peace of mind.</p>
+                        <div class="financing-intro__actions">
+                            <a class="btn btn--gold" href="<?= e(url('/request-quote?financing=1&package=general-consultation')) ?>" data-cta="quote" data-financing-cta="home">
+                                <span>Inquire About Financing</span>
+                                <?= icon('arrow-right') ?>
+                            </a>
+                            <a class="link-arrow" href="<?= e(url('/services#loan-assistance-insurance')) ?>">
+                                <span>Explore Financing Service</span>
+                                <?= icon('arrow-right') ?>
+                            </a>
+                        </div>
+                        <p class="financing-disclaimer" role="note">Financing and insurance are subject to eligibility, approval, and provider terms.</p>
+                    </div>
+
+                    <div class="financing-cards" data-animate="stagger-group">
+                        <article class="financing-card" data-animate="stagger-item">
+                            <div class="financing-card__icon"><?= icon('landmark') ?></div>
+                            <h3 class="financing-card__title">Solar Loan Assistance</h3>
+                            <p class="financing-card__desc">Professional guidance throughout the financing application process.</p>
+                        </article>
+
+                        <article class="financing-card" data-animate="stagger-item">
+                            <div class="financing-card__icon"><?= icon('shield-check') ?></div>
+                            <h3 class="financing-card__title">Comprehensive Home Insurance</h3>
+                            <p class="financing-card__desc">Explore available home protection coverage options.</p>
+                        </article>
+                    </div>
+                </div>
+            </div>
+        </section>
+
         <section class="section section--silver" aria-labelledby="solutions-heading">
             <div class="container">
                 <div class="section-header" data-animate="reveal">
@@ -295,7 +333,7 @@ $aboutOfficial = $companyContent['about_official'] ?? [];
                 </div>
 
                 <div class="solutions-stack">
-<?php foreach ($activeServices as $idx => $service): ?>
+<?php foreach ($homeCoreServices as $idx => $service): ?>
 <?php $isReversed = ($idx % 2 === 1); ?>
                     <article class="solution-feature<?= $isReversed ? ' solution-feature--reversed' : '' ?>" data-animate="reveal">
                         <div class="solution-feature__media" data-animate="media-reveal">
@@ -426,200 +464,73 @@ $aboutOfficial = $companyContent['about_official'] ?? [];
             <div class="container">
                 <div class="home-pkg-header" data-animate="reveal">
                     <div class="section-header">
-                        <span class="eyebrow eyebrow--light"><?= !empty($verifiedProjects) ? 'Completed Installations' : 'Portfolio Architecture' ?></span>
-                        <h2 id="projects-heading">Solar Project Portfolio</h2>
-                        <p class="section-lead">
-<?php if (!empty($verifiedProjects)): ?>
-                            Verified residential and commercial solar installations engineered, mounted, and commissioned by JASOLAR across Camarines Sur and the Bicol Region.
-<?php else: ?>
-                            Illustrative layout previews demonstrating how verified JASOLAR installations will be showcased upon client photo confirmation.
-<?php endif; ?>
-                        </p>
+                        <span class="eyebrow eyebrow--light">Completed Installations</span>
+                        <h2 id="projects-heading">Featured Completed Solar Projects</h2>
+                        <p class="section-lead">Actual rooftop solar installations in Naga City, Camarines Sur, and across the Bicol Region—engineered, mounted, and commissioned by our field team.</p>
                     </div>
                     <div>
-                        <a class="btn btn--outline-light" href="<?= e(url('/projects')) ?>">
-                            <span>Explore Portfolio Page</span>
+                        <a class="btn btn--gold" href="<?= e(url('/projects')) ?>" data-home-projects-cta>
+                            <span>View All Projects</span>
                             <?= icon('arrow-right') ?>
                         </a>
                     </div>
                 </div>
 
-                <div class="project-showcase" data-animate="reveal">
-<?php foreach ($displayProjects as $proj): ?>
+                <div class="featured-projects-grid" data-animate="stagger-group">
+<?php foreach ($displayProjects as $projIdx => $proj): ?>
 <?php
     $projGallery = is_array($proj['gallery'] ?? null) ? array_values($proj['gallery']) : [];
-    $isCaseStudy = (($proj['layout'] ?? '') === 'case-study' || !empty($projGallery));
-?>
-<?php if ($isCaseStudy && !empty($projGallery)): ?>
-<?php
-    $projId = (string) ($proj['id'] ?? 'featured-project');
+    $primaryPhoto = !empty($projGallery) ? $projGallery[0] : null;
+    $projId = (string) ($proj['id'] ?? ('project-' . ($projIdx + 1)));
     $projTitle = (string) ($proj['title'] ?? 'Solar Project');
-    $projLocation = (string) ($proj['location'] ?? '');
-    $projCategory = (string) ($proj['category'] ?? '');
-    $primaryPhoto = $projGallery[0];
-    $secondaryPhotos = array_slice($projGallery, 1, 4);
+    $projLocation = (string) ($proj['location_short'] ?? $proj['location'] ?? '');
+    $projCapacity = trim((string) ($proj['capacity'] ?? ''));
     $totalPhotos = count($projGallery);
     $projUrl = url('/projects#' . $projId);
     $quotePackage = (string) ($proj['quote_package'] ?? 'general-consultation');
-    $quoteCtaLabel = (string) ($proj['quote_cta_label'] ?? 'Request a Similar Quote');
-    $specs = is_array($proj['specs'] ?? null) ? $proj['specs'] : [];
 ?>
-                    <article class="project-case">
-                        <div class="project-case__gallery">
-                            <div class="project-case__stage">
-                                <a class="project-lightbox-trigger project-case__stage-trigger" href="<?= e($projUrl) ?>" aria-label="<?= e(($primaryPhoto['label'] ?? 'Aerial Overview') . ' — ' . $totalPhotos . ' Photos Open Gallery for ' . $projTitle) ?>">
-                                    <?= render_media_image((string) ($primaryPhoto['image_key'] ?? $proj['image_key'] ?? ''), (string) ($primaryPhoto['image_path'] ?? $proj['image_path'] ?? ''), (string) ($primaryPhoto['alt'] ?? $proj['image_alt']), [
-                                        'loading' => 'lazy',
-                                        'sizes' => '(max-width: 1023px) 100vw, 720px',
-                                        'img_class' => 'media-cover',
-                                    ]) ?>
-                                    <span class="project-case__stage-scrim" aria-hidden="true"></span>
-                                    <span class="project-case__stage-bar" aria-hidden="true">
-                                        <span class="project-case__stage-label"><?= e((string) ($primaryPhoto['label'] ?? 'Aerial Overview')) ?></span>
-                                        <span class="project-lightbox-hint">
-                                            <?= icon('maximize-2') ?>
-                                            <span class="tabular-nums"><?= $totalPhotos ?> Photos &middot; Open Gallery</span>
-                                        </span>
-                                    </span>
-                                </a>
-                            </div>
-<?php if (!empty($secondaryPhotos)): ?>
-                            <div class="project-case__thumbs">
-<?php foreach ($secondaryPhotos as $photo): ?>
-                                <a class="project-thumb" href="<?= e($projUrl) ?>" aria-label="View <?= e((string) ($photo['label'] ?? 'project photo')) ?> in the <?= e($projTitle) ?> gallery">
-                                    <?= render_media_image((string) ($photo['image_key'] ?? ''), (string) ($photo['image_path'] ?? ''), (string) ($photo['alt'] ?? $projTitle), [
-                                        'loading' => 'lazy',
-                                        'sizes' => '(max-width: 559px) 48vw, (max-width: 1023px) 24vw, 190px',
-                                        'img_class' => 'media-cover',
-                                    ]) ?>
-                                    <span class="project-thumb__overlay" aria-hidden="true">
-                                        <span class="project-thumb__label"><?= e((string) ($photo['label'] ?? 'View')) ?></span>
-                                    </span>
-                                </a>
-<?php endforeach; ?>
-                            </div>
+                    <article class="featured-project-card" data-animate="stagger-item">
+                        <a class="featured-project-card__media" href="<?= e($projUrl) ?>" aria-label="<?= e('View ' . $projTitle . ' in ' . $projLocation) ?>">
+                            <?= render_media_image(
+                                (string) ($primaryPhoto['image_key'] ?? $proj['image_key'] ?? ''),
+                                (string) ($primaryPhoto['image_path'] ?? $proj['image_path'] ?? ''),
+                                (string) ($primaryPhoto['alt'] ?? $proj['image_alt'] ?? $projTitle),
+                                [
+                                    'loading' => 'lazy',
+                                    'sizes' => '(max-width: 767px) 100vw, (max-width: 1199px) 50vw, 420px',
+                                    'img_class' => 'media-cover',
+                                ]
+                            ) ?>
+                            <span class="featured-project-card__scrim" aria-hidden="true"></span>
+                            <span class="featured-project-card__badges">
+<?php if ($projCapacity !== ''): ?>
+                                <span class="badge badge--popular"><?= e($projCapacity) ?></span>
 <?php endif; ?>
-                        </div>
-
-                        <div class="project-case__content">
-                            <div class="project-case__head">
-                                <div class="project-case__badges">
-                                    <span class="project-verified-badge">
-                                        <?= icon('shield-check') ?>
-                                        <span>Completed Installation</span>
-                                    </span>
-<?php if ($projCategory !== ''): ?>
-                                    <span class="project-cat-pill"><?= e($projCategory) ?></span>
+<?php if ($totalPhotos > 1): ?>
+                                <span class="featured-project-card__count tabular-nums"><?= $totalPhotos ?> Photos</span>
 <?php endif; ?>
-                                </div>
-                                <h3 class="project-case__title"><?= e($projTitle) ?></h3>
+                            </span>
+                        </a>
+                        <div class="featured-project-card__body">
 <?php if ($projLocation !== ''): ?>
-                                <p class="project-case__location">
-                                    <?= icon('map-pin') ?>
-                                    <span><?= e($projLocation) ?></span>
-                                </p>
+                            <p class="featured-project-card__location">
+                                <?= icon('map-pin') ?>
+                                <span><?= e($projLocation) ?></span>
+                            </p>
 <?php endif; ?>
-                            </div>
-
-<?php if (!empty($specs)): ?>
-                            <dl class="project-case__specs">
-<?php foreach ($specs as $spec): ?>
-                                <div class="project-spec">
-                                    <dt class="project-spec__label"><?= e((string) ($spec['label'] ?? '')) ?></dt>
-                                    <dd class="project-spec__value"><?= e((string) ($spec['value'] ?? '')) ?></dd>
-                                </div>
-<?php endforeach; ?>
-                            </dl>
-<?php endif; ?>
-
-                            <p class="project-case__desc"><?= e((string) ($proj['description'] ?? '')) ?></p>
-
-                            <div class="project-case__actions">
-                                <a class="btn btn--gold btn--sm" href="<?= e($projUrl) ?>">
-                                    <span>View <?= $totalPhotos ?>-Photo Gallery</span>
+                            <h3 class="featured-project-card__title"><?= e($projTitle) ?></h3>
+                            <p class="featured-project-card__desc"><?= e((string) ($proj['description'] ?? '')) ?></p>
+                            <div class="featured-project-card__actions">
+                                <a class="link-arrow" href="<?= e($projUrl) ?>">
+                                    <span>View Project Gallery</span>
                                     <?= icon('arrow-right') ?>
                                 </a>
                                 <a class="btn btn--outline-light btn--sm" href="<?= e(url('/request-quote?package=' . rawurlencode($quotePackage))) ?>" data-cta="quote">
-                                    <span><?= e($quoteCtaLabel) ?></span>
+                                    <span>Request a Quote</span>
                                 </a>
                             </div>
                         </div>
                     </article>
-<?php elseif (($proj['layout'] ?? 'wide') === 'panoramic'): ?>
-                    <article class="project-panoramic">
-                        <div class="project-panoramic__media">
-                            <?= render_media_image((string) ($proj['image_key'] ?? ''), (string) ($proj['image_path'] ?? ''), (string) $proj['image_alt'], [
-                                'loading' => 'lazy',
-                                'sizes' => '(max-width: 767px) 100vw, 1280px',
-                                'img_class' => 'media-cover',
-                            ]) ?>
-                        </div>
-                        <div class="project-card__body project-card__body--split">
-                            <div>
-                                <div class="project-card__meta">
-<?php if (!empty($proj['is_illustrative'])): ?>
-                                    <span class="badge badge--illustrative">Illustrative Layout Preview &mdash; Not an Actual Installation</span>
-<?php endif; ?>
-                                    <span><?= e((string) $proj['category']) ?></span>
-                                    <span>&bull;</span>
-                                    <span><?= e((string) $proj['project_type']) ?></span>
-<?php if (!empty($proj['capacity'])): ?>
-                                    <span>&bull;</span>
-                                    <span><?= e((string) $proj['capacity']) ?></span>
-<?php endif; ?>
-<?php if (!empty($proj['location']) && empty($proj['is_illustrative'])): ?>
-                                    <span>&bull;</span>
-                                    <span><?= e((string) $proj['location']) ?></span>
-<?php endif; ?>
-                                </div>
-                                <h3 class="project-card__title"><?= e((string) $proj['title']) ?></h3>
-                                <p class="project-card__desc"><?= e((string) $proj['description']) ?></p>
-                            </div>
-                            <div>
-                                <a class="btn btn--gold btn--sm" href="<?= e(url('/projects')) ?>">
-                                    <span>Inspect Portfolio</span>
-                                    <?= icon('arrow-right') ?>
-                                </a>
-                            </div>
-                        </div>
-                    </article>
-<?php else: ?>
-                    <article class="project-wide-row">
-                        <div class="project-wide-row__media">
-                            <?= render_media_image((string) ($proj['image_key'] ?? ''), (string) ($proj['image_path'] ?? ''), (string) $proj['image_alt'], [
-                                'loading' => 'lazy',
-                                'sizes' => '(max-width: 899px) 100vw, 620px',
-                                'img_class' => 'media-cover',
-                            ]) ?>
-                        </div>
-                        <div class="project-wide-row__body">
-                            <div class="project-card__meta">
-<?php if (!empty($proj['is_illustrative'])): ?>
-                                <span class="badge badge--illustrative">Illustrative Layout Preview &mdash; Not an Actual Installation</span>
-<?php endif; ?>
-                                <span><?= e((string) $proj['category']) ?></span>
-                                <span>&bull;</span>
-                                <span><?= e((string) $proj['project_type']) ?></span>
-<?php if (!empty($proj['capacity'])): ?>
-                                <span>&bull;</span>
-                                <span><?= e((string) $proj['capacity']) ?></span>
-<?php endif; ?>
-<?php if (!empty($proj['location']) && empty($proj['is_illustrative'])): ?>
-                                <span>&bull;</span>
-                                <span><?= e((string) $proj['location']) ?></span>
-<?php endif; ?>
-                            </div>
-                            <h3 class="project-card__title"><?= e((string) $proj['title']) ?></h3>
-                            <p class="project-card__desc"><?= e((string) $proj['description']) ?></p>
-                            <div class="hero__actions">
-                                <a class="link-arrow" href="<?= e(url('/projects')) ?>">
-                                    <span>View full portfolio layout</span>
-                                    <?= icon('arrow-right') ?>
-                                </a>
-                            </div>
-                        </div>
-                    </article>
-<?php endif; ?>
 <?php endforeach; ?>
                 </div>
             </div>

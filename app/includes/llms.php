@@ -40,6 +40,7 @@ function render_llms_txt(array $site): string
     $lines[] = '- [Grid-Tie Solar Packages](' . absolute_url('/packages#grid-tie-packages') . '): 3.7 kW to 10 kW daytime savings systems with CASURECO, CANORECO, and ALECO net-metering assistance.';
     $lines[] = '- [Custom Commercial, Farm & Off-Grid EPC](' . absolute_url('/packages#custom-epc') . '): Engineered 15 kW to 500 kW+ installations for buildings, farms, and standalone sites.';
     $lines[] = '- [Turnkey Solar Services](' . absolute_url('/services') . '): In-house load audit, roof inspection, PEE-signed electrical plans, installation, and monitoring.';
+    $lines[] = '- [Loan Assistance with Comprehensive Home Insurance](' . absolute_url('/services#loan-assistance-insurance') . '): Guided solar loan assistance in Bicol and optional comprehensive home insurance coverage options (subject to eligibility, approval, and provider terms).';
 
     $lines[] = '';
     $lines[] = '## Key Facts';
