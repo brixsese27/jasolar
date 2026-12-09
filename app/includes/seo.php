@@ -13,6 +13,7 @@ function jasolar_seo_area_served(): array
         ['@type' => 'AdministrativeArea', 'name' => 'Camarines Norte'],
         ['@type' => 'AdministrativeArea', 'name' => 'Albay'],
         ['@type' => 'AdministrativeArea', 'name' => 'Bicol Region, Philippines'],
+        ['@type' => 'AdministrativeArea', 'name' => 'South Luzon, Philippines'],
     ];
 }
 
@@ -29,7 +30,7 @@ function seo_route_defaults(string $routeKey): array
         'about' => [
             'path' => '/about',
             'title' => 'About JASOLAR | Solar Panel Installer in Camarines Sur',
-            'description' => 'Established in 2018, JASOLAR is a government-registered solar EPC serving Camarines Sur, Camarines Norte, and Albay with PRC/PEE engineers & TESDA crews.',
+            'description' => 'Founded in 2018 in Sipocot with telco infrastructure roots, JASOLAR delivers turnkey EPC solar across Camarines Sur, Camarines Norte, Albay & South Luzon.',
             'crumb' => 'About Us',
             'indexable' => true,
         ],

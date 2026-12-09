@@ -64,6 +64,32 @@ return [
         ],
         'closing' => 'Stop renting your power from the grid. Partner with JASOLAR for clean, reliable energy and decades of uninterrupted peace of mind.',
         'disclaimer' => 'Client-supplied corporate profile statements; actual energy savings, monitoring availability, and ROI depend on site conditions, electricity consumption, system configuration, and utility rules.',
+        'story' => [
+            'title' => 'From Humble Beginnings to Powering Bicol and South Luzon',
+            'paragraphs' => [
+                'JASOLAR’s journey began in 2018 with humble roots in Sipocot, Camarines Sur—at a time when public interest and awareness in solar energy were still very low. With a slow local solar market in those early days, our team sharpened its engineering and field expertise by taking on telecommunications tower infrastructure projects for the country’s 3rd and 4th telco rollouts.',
+                'That telco background instilled in us strict standards for structural safety, electrical precision, and reliable power systems built to withstand harsh Philippine weather. When the government eventually eased regulatory restrictions—paving the way for everyday households and businesses to legally and practically maximize solar power—we made the strategic shift to focus on solar energy infrastructure.',
+                'Today, JASOLAR has grown into a full-service team of licensed engineers and certified installers serving residential, commercial, and agricultural clients across the Bicol Region and South Luzon. We deliver end-to-end Engineering, Procurement, and Construction (EPC) solar solutions—from custom system design and tier-one equipment sourcing to safe installation and net-metering assistance.',
+            ],
+            'mission' => 'Our mission remains the same as it was on day one: building energy independence, one rooftop at a time.',
+            'milestones' => [
+                [
+                    'era' => '2018',
+                    'title' => 'Sipocot Roots & Telco Rollouts',
+                    'detail' => 'Honed structural safety, electrical precision, and weather-resilient power standards on 3rd and 4th telco tower infrastructure projects.',
+                ],
+                [
+                    'era' => 'The Shift',
+                    'title' => 'Strategic Pivot to Solar EPC',
+                    'detail' => 'Focused fully on solar energy infrastructure as Philippine regulations opened practical solar adoption for homes and businesses.',
+                ],
+                [
+                    'era' => 'Today',
+                    'title' => 'Bicol Region & South Luzon',
+                    'detail' => 'Full-service licensed engineers and certified installers delivering turnkey residential, commercial, and agricultural solar EPC.',
+                ],
+            ],
+        ],
     ],
 
     'value_pillars' => [
@@ -196,7 +222,7 @@ return [
         ],
     ],
 
-    'mission' => null,
+    'mission' => 'Building energy independence, one rooftop at a time.',
     'vision' => null,
     'history' => null,
     'certifications' => [

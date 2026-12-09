@@ -36,6 +36,7 @@ require APP_PATH . '/includes/header.php';
             </div>
         </section>
 
+<?php $aboutStory = $aboutOfficial['story'] ?? []; ?>
         <section class="section section--ivory" aria-labelledby="company-profile-heading">
             <div class="container">
                 <div class="about-model-split" data-animate="reveal">
@@ -48,14 +49,23 @@ require APP_PATH . '/includes/header.php';
                                 'class' => 'about-model-stage__picture',
                                 'img_class' => 'about-model-stage__img object-pos-bottom',
                             ]) ?>
-                            <span class="media-tag">Est. 2018 &middot; Naga City &amp; Nearby Areas</span>
+                            <span class="media-tag">Est. 2018 &middot; Sipocot, Bicol &amp; South Luzon</span>
                         </div>
                         <figcaption class="about-model-caption">Illustrative JASOLAR corporate brand photography.</figcaption>
                     </figure>
-                    <div class="solution-feature__body">
-                        <span class="eyebrow">Company Profile</span>
-                        <h2 id="company-profile-heading" class="about-subhead">Local Expertise. Professional Engineering.</h2>
-                        <p><?= e((string) ($aboutOfficial['intro'] ?? '')) ?></p>
+                    <div class="solution-feature__body about-story">
+                        <span class="eyebrow">Our Story</span>
+                        <h2 id="company-profile-heading" class="about-subhead"><?= e((string) ($aboutStory['title'] ?? 'From Humble Beginnings to Powering Bicol and South Luzon')) ?></h2>
+                        <div class="about-story__prose">
+<?php foreach ($aboutStory['paragraphs'] ?? [] as $paragraph): ?>
+                            <p><?= e((string) $paragraph) ?></p>
+<?php endforeach; ?>
+                        </div>
+<?php if (!empty($aboutStory['mission'])): ?>
+                        <blockquote class="about-story__mission">
+                            <p><?= e((string) $aboutStory['mission']) ?></p>
+                        </blockquote>
+<?php endif; ?>
                         <div class="value-badge-plaque">
                             <strong class="value-badge-plaque__year">Est. 2018</strong>
                             <span class="value-badge-plaque__text">PRC &amp; PEE Licensed Engineers &amp;<br>TESDA-Certified Installers</span>
@@ -71,6 +81,17 @@ require APP_PATH . '/includes/header.php';
                         </div>
                     </div>
                 </div>
+<?php if (!empty($aboutStory['milestones']) && is_array($aboutStory['milestones'])): ?>
+                <ol class="about-milestones" data-animate="reveal" aria-label="JASOLAR company milestones">
+<?php foreach ($aboutStory['milestones'] as $milestone): ?>
+                    <li class="about-milestones__item">
+                        <span class="about-milestones__era tabular-nums"><?= e((string) ($milestone['era'] ?? '')) ?></span>
+                        <h3 class="about-milestones__title"><?= e((string) ($milestone['title'] ?? '')) ?></h3>
+                        <p class="about-milestones__detail"><?= e((string) ($milestone['detail'] ?? '')) ?></p>
+                    </li>
+<?php endforeach; ?>
+                </ol>
+<?php endif; ?>
             </div>
         </section>
 
