@@ -23,7 +23,7 @@ $groupLabels = [
         </label>
         <div class="admin-field">
             <label for="pkg-disclaimer">Official Package Disclaimer</label>
-            <textarea id="pkg-disclaimer" name="disclaimer" rows="2"><?= e($disclaimer) ?></textarea>
+            <textarea id="pkg-disclaimer" name="disclaimer" rows="3"><?= e($disclaimer) ?></textarea>
         </div>
         <button type="submit" class="admin-btn admin-btn--gold">Save Display Settings</button>
     </form>
@@ -75,7 +75,7 @@ $groupLabels = [
 
             <div class="admin-field">
                 <label for="pkg-powers">What It Powers (Hybrid)</label>
-                <input type="text" id="pkg-powers" name="powers" value="<?= e((string) ($editPkg['powers'] ?? '')) ?>" placeholder="e.g. Whole-home baseline + 1–2 inverter aircons">
+                <textarea id="pkg-powers" name="powers" rows="2" placeholder="e.g. Whole-home baseline + 1–2 inverter aircons"><?= e((string) ($editPkg['powers'] ?? '')) ?></textarea>
             </div>
 
             <div class="admin-grid-3">
@@ -106,12 +106,12 @@ $groupLabels = [
 
             <div class="admin-field">
                 <label for="pkg-desc">Summary (Custom EPC)</label>
-                <textarea id="pkg-desc" name="description" rows="2"><?= e((string) ($editPkg['description'] ?? '')) ?></textarea>
+                <textarea id="pkg-desc" name="description" rows="3"><?= e((string) ($editPkg['description'] ?? '')) ?></textarea>
             </div>
 
             <div class="admin-field">
                 <label for="pkg-detail">Technical Detail (Custom EPC)</label>
-                <textarea id="pkg-detail" name="detail" rows="2"><?= e((string) ($editPkg['detail'] ?? '')) ?></textarea>
+                <textarea id="pkg-detail" name="detail" rows="3"><?= e((string) ($editPkg['detail'] ?? '')) ?></textarea>
             </div>
 
             <div class="admin-field">
@@ -174,19 +174,19 @@ $groupLabels = [
             <input type="hidden" name="_csrf" value="<?= e($csrf) ?>">
             <input type="hidden" name="action" value="save_inclusion">
             <input type="hidden" name="id" value="<?= e((string) $inc['id']) ?>">
-            <div class="admin-grid-3">
+            <div class="admin-grid-title-order">
                 <div class="admin-field">
                     <label>Title</label>
                     <input type="text" name="title" value="<?= e((string) $inc['title']) ?>" required>
                 </div>
                 <div class="admin-field">
-                    <label>Description</label>
-                    <input type="text" name="description" value="<?= e((string) $inc['description']) ?>">
-                </div>
-                <div class="admin-field">
                     <label>Order</label>
                     <input type="number" name="sort_order" value="<?= e((string) $inc['sort_order']) ?>">
                 </div>
+            </div>
+            <div class="admin-field">
+                <label>Description</label>
+                <textarea name="description" rows="2"><?= e((string) $inc['description']) ?></textarea>
             </div>
             <input type="hidden" name="icon" value="<?= e((string) $inc['icon']) ?>">
             <div class="admin-inline-actions">
