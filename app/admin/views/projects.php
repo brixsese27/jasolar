@@ -31,8 +31,15 @@ $existingGallery = ($isEdit && !empty($editItem['gallery_json']))
                 <div class="admin-field">
                     <label for="proj-category">Category</label>
                     <select id="proj-category" name="category">
-<?php foreach (['Residential', 'Commercial', 'Agricultural / Farm', 'Off-Grid'] as $cat): ?>
-                        <option value="<?= e($cat) ?>"<?= ((string) ($editItem['category'] ?? 'Residential')) === $cat ? ' selected' : '' ?>><?= e($cat) ?></option>
+<?php
+    $selectedCategory = (string) ($editItem['category'] ?? 'Hybrid Solar');
+    $categoryOptions = ['Hybrid Solar', 'Solar Installation', 'Residential', 'Commercial', 'Agricultural / Farm', 'Off-Grid'];
+    if ($selectedCategory !== '' && !in_array($selectedCategory, $categoryOptions, true)) {
+        array_unshift($categoryOptions, $selectedCategory);
+    }
+    foreach ($categoryOptions as $cat):
+?>
+                        <option value="<?= e($cat) ?>"<?= $selectedCategory === $cat ? ' selected' : '' ?>><?= e($cat) ?></option>
 <?php endforeach; ?>
                     </select>
                 </div>

@@ -317,7 +317,7 @@ function render_picture(string $key, string $alt, array $options = []): string
 function render_media_image(string $key, ?string $uploadedPath, string $alt, array $options = []): string
 {
     $cleanPath = ltrim(trim((string) $uploadedPath), '/');
-    if ($cleanPath !== '' && str_starts_with($cleanPath, 'uploads/')) {
+    if ($cleanPath !== '' && (str_starts_with($cleanPath, 'uploads/') || ($key === '' && str_starts_with($cleanPath, 'assets/images/')))) {
         $class = trim((string) ($options['class'] ?? ''));
         $imgClass = trim((string) ($options['img_class'] ?? 'media-cover'));
         $priority = !empty($options['priority']);

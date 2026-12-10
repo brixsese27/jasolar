@@ -315,9 +315,111 @@ function db_ensure_schema(PDO $pdo, string $driver): void
     }
 }
 
+function db_seed_projects_from_defaults(PDO $pdo, bool $forceReset = false): int
+{
+    $now = db_now();
+    $projCount = (int) $pdo->query('SELECT COUNT(*) FROM projects')->fetchColumn();
+    if (!$forceReset && $projCount > 0) {
+        return 0;
+    }
+    if ($forceReset) {
+        $pdo->exec('DELETE FROM projects');
+    }
+
+    $projDefaults = require APP_PATH . '/content/projects.php';
+    $manifest = is_file(APP_PATH . '/config/media-manifest.php')
+        ? (array) require APP_PATH . '/config/media-manifest.php'
+        : [];
+    $resolvePath = static function (string $key, string $fallbackPath = '') use ($manifest): string {
+        if ($fallbackPath !== '') {
+            return ltrim($fallbackPath, '/');
+        }
+        if ($key !== '' && isset($manifest[$key]['src'])) {
+            return ltrim((string) $manifest[$key]['src'], '/');
+        }
+        return '';
+    };
+
+    $insProj = $pdo->prepare(
+        'INSERT INTO projects (slug, title, category, project_type, location, capacity, completion_date, description, image_path, image_alt, gallery_json, layout, featured, published, sort_order, created_at, updated_at)
+         VALUES (:slug, :title, :category, :project_type, :location, :capacity, :completion_date, :description, :image_path, :image_alt, :gallery_json, :layout, :featured, 1, :sort_order, :created_at, :updated_at)'
+    );
+
+    $order = 1;
+    $inserted = 0;
+    foreach ($projDefaults['verified'] ?? [] as $item) {
+        $slug = (string) ($item['id'] ?? ('project-' . $order));
+        $mainPath = $resolvePath((string) ($item['image_key'] ?? ''), (string) ($item['image_path'] ?? ''));
+
+        $galleryPaths = [];
+        if (!empty($item['gallery']) && is_array($item['gallery'])) {
+            foreach ($item['gallery'] as $gIdx => $gItem) {
+                $gPath = $resolvePath((string) ($gItem['image_key'] ?? ''), (string) ($gItem['image_path'] ?? ''));
+                if ($gPath === '') {
+                    continue;
+                }
+                if ($mainPath === '' && $gIdx === 0) {
+                    $mainPath = $gPath;
+                    continue;
+                }
+                if ($gPath === $mainPath) {
+                    continue;
+                }
+                $galleryPaths[] = $gPath;
+            }
+        }
+
+        $insProj->execute([
+            ':slug' => $slug,
+            ':title' => (string) ($item['title'] ?? 'Solar Project'),
+            ':category' => (string) ($item['category'] ?? 'Hybrid Solar'),
+            ':project_type' => (string) ($item['project_type'] ?? 'Hybrid Solar'),
+            ':location' => (string) ($item['location'] ?? ''),
+            ':capacity' => (string) ($item['capacity'] ?? ''),
+            ':completion_date' => (string) ($item['completion_date'] ?? ''),
+            ':description' => (string) ($item['description'] ?? ''),
+            ':image_path' => $mainPath,
+            ':image_alt' => (string) ($item['image_alt'] ?? ($item['title'] ?? 'Solar Project')),
+            ':gallery_json' => !empty($galleryPaths) ? json_encode(array_values($galleryPaths), JSON_UNESCAPED_SLASHES) : null,
+            ':layout' => (string) ($item['layout'] ?? 'case-study'),
+            ':featured' => !empty($item['featured']) ? 1 : 0,
+            ':sort_order' => $order++,
+            ':created_at' => $now,
+            ':updated_at' => $now,
+        ]);
+        $inserted++;
+    }
+
+    if ($inserted > 0 && function_exists('cms_save_setting')) {
+        cms_save_setting($pdo, 'projects_starter_seeded', true);
+    }
+
+    return $inserted;
+}
+
+function db_ensure_projects_seeded(PDO $pdo): void
+{
+    try {
+        $projCount = (int) $pdo->query('SELECT COUNT(*) FROM projects')->fetchColumn();
+        if ($projCount > 0) {
+            return;
+        }
+        $st = $pdo->prepare('SELECT setting_value FROM cms_settings WHERE setting_key = :k LIMIT 1');
+        $st->execute([':k' => 'projects_starter_seeded']);
+        $flag = $st->fetchColumn();
+        if ($flag !== false && $flag !== '' && $flag !== 'false' && $flag !== '0') {
+            return;
+        }
+        db_seed_projects_from_defaults($pdo, false);
+    } catch (Throwable) {
+    }
+}
+
 function db_seed_defaults(PDO $pdo, bool $forceReset = false): void
 {
     $now = db_now();
+
+    db_seed_projects_from_defaults($pdo, $forceReset);
 
     $pkgCount = (int) $pdo->query('SELECT COUNT(*) FROM packages')->fetchColumn();
     if ($forceReset || $pkgCount === 0) {

@@ -46,7 +46,8 @@ function cms_save_setting(PDO $pdo, string $key, mixed $value): void
 {
     $encoded = json_encode($value, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);
     $now = db_now();
-    if (db_driver() === 'sqlite') {
+    $isSqlite = strtolower((string) $pdo->getAttribute(PDO::ATTR_DRIVER_NAME)) === 'sqlite';
+    if ($isSqlite) {
         $stmt = $pdo->prepare(
             'INSERT INTO cms_settings (setting_key, setting_value, updated_at) VALUES (:k, :v, :t)
              ON CONFLICT(setting_key) DO UPDATE SET setting_value = excluded.setting_value, updated_at = excluded.updated_at'
@@ -253,19 +254,53 @@ function cms_load_projects(array $defaults): array
         if (empty($rows)) {
             return $defaults;
         }
+
+        $manifest = is_file(APP_PATH . '/config/media-manifest.php')
+            ? (array) require APP_PATH . '/config/media-manifest.php'
+            : [];
+        $srcToKey = [];
+        foreach ($manifest as $mKey => $mInfo) {
+            if (!empty($mInfo['src'])) {
+                $srcToKey[ltrim((string) $mInfo['src'], '/')] = (string) $mKey;
+            }
+        }
+
+        $defaultsBySlug = [];
+        foreach ($defaults['verified'] ?? [] as $defProj) {
+            if (!empty($defProj['id'])) {
+                $defaultsBySlug[(string) $defProj['id']] = $defProj;
+            }
+        }
+
         $verified = [];
         foreach ($rows as $row) {
-            $mainPath = trim((string) ($row['image_path'] ?? ''));
+            $slug = (string) $row['slug'];
+            $baseDef = $defaultsBySlug[$slug] ?? null;
+            $baseGalleryByKey = [];
+            if (is_array($baseDef) && !empty($baseDef['gallery']) && is_array($baseDef['gallery'])) {
+                foreach ($baseDef['gallery'] as $bg) {
+                    $bgKey = (string) ($bg['image_key'] ?? '');
+                    if ($bgKey !== '') {
+                        $baseGalleryByKey[$bgKey] = $bg;
+                    }
+                }
+            }
+
+            $mainPath = ltrim(trim((string) ($row['image_path'] ?? '')), '/');
+            $mainKey = $srcToKey[$mainPath] ?? '';
+            $mainRenderPath = $mainKey !== '' ? '' : $mainPath;
             $alt = trim((string) ($row['image_alt'] ?? '')) !== '' ? trim((string) $row['image_alt']) : (string) $row['title'];
+
             $galleryItems = [];
             if ($mainPath !== '') {
+                $matchedBase = $mainKey !== '' ? ($baseGalleryByKey[$mainKey] ?? null) : null;
                 $galleryItems[] = [
-                    'image_key' => '',
-                    'image_path' => $mainPath,
-                    'label' => 'Project Overview',
+                    'image_key' => $mainKey,
+                    'image_path' => $mainRenderPath,
+                    'label' => is_array($matchedBase) && !empty($matchedBase['label']) ? (string) $matchedBase['label'] : 'Project Overview',
                     'alt' => $alt,
-                    'caption' => (string) $row['description'],
-                    'orientation' => 'landscape',
+                    'caption' => is_array($matchedBase) && !empty($matchedBase['caption']) ? (string) $matchedBase['caption'] : (string) $row['description'],
+                    'orientation' => is_array($matchedBase) && !empty($matchedBase['orientation']) ? (string) $matchedBase['orientation'] : 'landscape',
                 ];
             }
             if (!empty($row['gallery_json'])) {
@@ -273,31 +308,40 @@ function cms_load_projects(array $defaults): array
                 if (is_array($decoded)) {
                     $idx = 2;
                     foreach ($decoded as $gPath) {
-                        $cleanG = trim((string) $gPath);
+                        $cleanG = ltrim(trim((string) $gPath), '/');
                         if ($cleanG === '') {
                             continue;
                         }
+                        $gKey = $srcToKey[$cleanG] ?? '';
+                        $gRenderPath = $gKey !== '' ? '' : $cleanG;
+                        $matchedBase = $gKey !== '' ? ($baseGalleryByKey[$gKey] ?? null) : null;
                         $galleryItems[] = [
-                            'image_key' => '',
-                            'image_path' => $cleanG,
-                            'label' => 'Site Photo ' . $idx,
-                            'alt' => (string) $row['title'] . ' — Site Photo ' . $idx,
-                            'caption' => (string) $row['title'],
-                            'orientation' => 'landscape',
+                            'image_key' => $gKey,
+                            'image_path' => $gRenderPath,
+                            'label' => is_array($matchedBase) && !empty($matchedBase['label']) ? (string) $matchedBase['label'] : ('Site Photo ' . $idx),
+                            'alt' => is_array($matchedBase) && !empty($matchedBase['alt']) ? (string) $matchedBase['alt'] : ((string) $row['title'] . ' — Site Photo ' . $idx),
+                            'caption' => is_array($matchedBase) && !empty($matchedBase['caption']) ? (string) $matchedBase['caption'] : (string) $row['title'],
+                            'orientation' => is_array($matchedBase) && !empty($matchedBase['orientation']) ? (string) $matchedBase['orientation'] : 'landscape',
                         ];
                         $idx++;
                     }
                 }
             }
+
             $specs = [];
             if (trim((string) $row['project_type']) !== '') {
                 $specs[] = ['label' => 'System Type', 'value' => (string) $row['project_type']];
             }
             if (trim((string) $row['capacity']) !== '') {
-                $specs[] = ['label' => 'Capacity', 'value' => (string) $row['capacity']];
+                $specs[] = ['label' => 'Confirmed Capacity', 'value' => (string) $row['capacity']];
+            }
+            if (trim((string) $row['location']) !== '') {
+                $specs[] = ['label' => 'Location', 'value' => (string) $row['location']];
             }
             if (trim((string) $row['completion_date']) !== '') {
                 $specs[] = ['label' => 'Completed', 'value' => (string) $row['completion_date']];
+            } else {
+                $specs[] = ['label' => 'Status', 'value' => 'Completed Installation'];
             }
 
             $layout = (string) $row['layout'];
@@ -307,8 +351,8 @@ function cms_load_projects(array $defaults): array
                 $layout = 'wide';
             }
 
-            $verified[] = [
-                'id' => (string) $row['slug'],
+            $entry = [
+                'id' => $slug,
                 'db_id' => (int) $row['id'],
                 'title' => (string) $row['title'],
                 'category' => (string) $row['category'],
@@ -317,15 +361,32 @@ function cms_load_projects(array $defaults): array
                 'capacity' => (string) $row['capacity'],
                 'completion_date' => (string) $row['completion_date'],
                 'description' => (string) $row['description'],
-                'image_key' => '',
-                'image_path' => $mainPath,
+                'image_key' => $mainKey,
+                'image_path' => $mainRenderPath,
                 'image_alt' => $alt,
-                'gallery' => count($galleryItems) >= 2 ? $galleryItems : [],
+                'gallery' => ($layout === 'case-study' || count($galleryItems) >= 2) ? $galleryItems : [],
                 'specs' => $specs,
                 'layout' => $layout,
                 'featured' => !empty($row['featured']),
                 'is_illustrative' => false,
             ];
+
+            if (is_array($baseDef)) {
+                if (!empty($baseDef['highlights']) && is_array($baseDef['highlights'])) {
+                    $entry['highlights'] = $baseDef['highlights'];
+                }
+                if (!empty($baseDef['video']) && is_array($baseDef['video'])) {
+                    $entry['video'] = $baseDef['video'];
+                }
+                if (!empty($baseDef['quote_package'])) {
+                    $entry['quote_package'] = (string) $baseDef['quote_package'];
+                }
+                if (!empty($baseDef['quote_cta_label'])) {
+                    $entry['quote_cta_label'] = (string) $baseDef['quote_cta_label'];
+                }
+            }
+
+            $verified[] = $entry;
         }
         $defaults['verified'] = $verified;
     } catch (Throwable) {

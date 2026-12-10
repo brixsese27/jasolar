@@ -327,6 +327,7 @@ if ($method === 'POST' && !admin_verify_csrf()) {
 }
 
 if ($adminSub === '' || $adminSub === 'dashboard') {
+    db_ensure_projects_seeded($pdo);
     $stats = [
         'projects' => (int) $pdo->query('SELECT COUNT(*) FROM projects WHERE published = 1')->fetchColumn(),
         'projects_total' => (int) $pdo->query('SELECT COUNT(*) FROM projects')->fetchColumn(),
@@ -350,6 +351,7 @@ if ($adminSub === '' || $adminSub === 'dashboard') {
 }
 
 if ($adminSub === 'projects') {
+    db_ensure_projects_seeded($pdo);
     if ($method === 'POST') {
         $action = admin_post_str('action', 40);
         if ($action === 'save') {
