@@ -96,6 +96,7 @@ test.describe('SEO & Security Verification', () => {
     await page.goto('/');
     await expect(homeCreds.locator('.credential-card')).toHaveCount(3);
     const homeCredText = await homeCreds.innerText();
+    expect(homeCredText).toContain('DOE-Accredited');
     expect(homeCredText).toContain('Government-Registered Business');
     expect(homeCredText).toContain('PRC & PEE Licensed Engineers');
     expect(homeCredText).toContain('TESDA-Certified Solar Installers');

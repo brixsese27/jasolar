@@ -23,14 +23,14 @@ function seo_route_defaults(string $routeKey): array
         'home' => [
             'path' => '/',
             'title' => 'Solar Installation in Naga City | JASOLAR Camarines Sur',
-            'description' => 'Trusted solar panel installer serving Camarines Sur, Camarines Norte, and Albay (Daet, Naga City, Iriga City, Legazpi City). Turnkey hybrid & grid-tie EPC.',
+            'description' => 'DOE-accredited, TESDA-certified solar installer serving Camarines Sur, Camarines Norte, and Albay (Daet, Naga City, Iriga City, Legazpi City). Turnkey EPC.',
             'crumb' => 'Home',
             'indexable' => true,
         ],
         'about' => [
             'path' => '/about',
             'title' => 'About JASOLAR | Solar Panel Installer in Camarines Sur',
-            'description' => 'Founded in 2018 in Sipocot with telco infrastructure roots, JASOLAR delivers turnkey EPC solar across Camarines Sur, Camarines Norte, Albay & South Luzon.',
+            'description' => 'Founded in 2018 in Sipocot, DOE-accredited & TESDA-certified JASOLAR delivers turnkey EPC solar across Camarines Sur, Camarines Norte, Albay & South Luzon.',
             'crumb' => 'About Us',
             'indexable' => true,
         ],

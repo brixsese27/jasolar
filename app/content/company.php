@@ -3,7 +3,7 @@ declare(strict_types=1);
 
 return [
     'hero' => [
-        'eyebrow' => 'Turnkey Solar EPC · Established 2018',
+        'eyebrow' => 'DOE-Accredited · TESDA-Certified · Est. 2018',
         'headline' => 'Powering Better Lives. Building a Brighter Future.',
         'subheadline' => 'Turnkey residential and commercial solar installation across Camarines Sur, Camarines Norte, and Albay—serving Daet, Naga City, Iriga City, Legazpi City, and nearby areas.',
         'primary_cta' => 'Get a Free Custom Quote',
@@ -195,15 +195,15 @@ return [
 
     'credentials' => [
         'eyebrow' => 'Verified Credentials · Local Accountability',
-        'title' => 'Licensed Engineers. Certified Installers. Legitimate Operations.',
-        'lead' => 'Every JASOLAR installation is backed by a government-registered Turnkey Solar EPC with a group of PRC and PEE licensed engineers and TESDA-certified installation teams.',
+        'title' => 'DOE-Accredited. Licensed Engineers. Certified Installers.',
+        'lead' => 'Every JASOLAR installation is backed by a DOE-accredited, government-registered Turnkey Solar EPC with a group of PRC and PEE licensed engineers and TESDA-certified installation teams.',
         'items' => [
             [
                 'icon' => 'building-2',
-                'badge' => 'Registered · Est. 2018',
-                'title' => 'Government-Registered Business',
-                'description' => 'Legitimate Philippine Turnkey Solar EPC operating since 2018 with physical offices in Naga City and Sipocot, Camarines Sur—providing accountable contracts and fixed upfront proposals.',
-                'highlight' => 'Physical offices in Naga City & Sipocot',
+                'badge' => 'DOE-Accredited · Est. 2018',
+                'title' => 'DOE-Accredited & Government-Registered Business',
+                'description' => 'DOE-accredited and government-registered Philippine Turnkey Solar EPC operating since 2018 with physical offices in Naga City and Sipocot, Camarines Sur—providing accountable contracts and fixed upfront proposals.',
+                'highlight' => 'DOE-accredited · Offices in Naga City & Sipocot',
             ],
             [
                 'icon' => 'award',
@@ -226,6 +226,7 @@ return [
     'vision' => null,
     'history' => null,
     'certifications' => [
+        'DOE-Accredited Solar EPC',
         'Government-Registered Solar EPC (Est. 2018)',
         'PRC & PEE Licensed Engineers',
         'TESDA-Certified Solar Installers',
