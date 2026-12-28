@@ -167,6 +167,8 @@ $emailFields = [
     'Contact Number' => $digits,
 ];
 
+$attachments = [];
+
 if ($formKey === 'contact') {
     $subjectInput = $strField($data, 'subject', 160);
     $messageInput = $strField($data, 'message', 2500);
@@ -226,11 +228,90 @@ if ($formKey === 'contact') {
     if ($position === '') {
         $errors[] = 'Position Applying For is required.';
     }
-    if ($credentials === '') {
-        $errors[] = 'Credentials & Experience details are required.';
+
+    // Handle optional CV / Resume file attachment (PDF, DOC, DOCX · max 5 MB)
+    $hasCvFile = false;
+    if (isset($_FILES['cv_file']) && is_array($_FILES['cv_file'])) {
+        $fileErr = (int) ($_FILES['cv_file']['error'] ?? UPLOAD_ERR_NO_FILE);
+        if ($fileErr !== UPLOAD_ERR_NO_FILE) {
+            $maxCvBytes = 5 * 1024 * 1024;
+            if ($fileErr === UPLOAD_ERR_INI_SIZE || $fileErr === UPLOAD_ERR_FORM_SIZE) {
+                $errors[] = 'CV / Resume file is too large. Maximum allowed size is 5 MB.';
+            } elseif ($fileErr !== UPLOAD_ERR_OK) {
+                $errors[] = 'Unable to upload your CV / Resume file. Please try again or email it directly.';
+            } else {
+                $tmpPath = (string) ($_FILES['cv_file']['tmp_name'] ?? '');
+                $origName = basename((string) ($_FILES['cv_file']['name'] ?? 'resume'));
+                $fileSize = (int) ($_FILES['cv_file']['size'] ?? 0);
+                $ext = strtolower((string) pathinfo($origName, PATHINFO_EXTENSION));
+                $allowedExts = ['pdf', 'doc', 'docx'];
+
+                if ($fileSize <= 0 || $fileSize > $maxCvBytes) {
+                    $errors[] = 'CV / Resume file must be between 1 byte and 5 MB.';
+                } elseif (!in_array($ext, $allowedExts, true)) {
+                    $errors[] = 'Only PDF, DOC, or DOCX files are accepted for CV uploads.';
+                } elseif ($tmpPath === '' || !is_file($tmpPath) || !is_readable($tmpPath)) {
+                    $errors[] = 'Uploaded CV file could not be read. Please re-select your file.';
+                } else {
+                    $headerBytes = (string) @file_get_contents($tmpPath, false, null, 0, 8);
+                    $detectedMime = '';
+                    if (function_exists('finfo_open')) {
+                        $finfo = @finfo_open(FILEINFO_MIME_TYPE);
+                        if ($finfo !== false) {
+                            $detectedMime = (string) @finfo_file($finfo, $tmpPath);
+                            @finfo_close($finfo);
+                        }
+                    }
+
+                    $magicValid = false;
+                    $canonicalMime = 'application/octet-stream';
+                    if ($ext === 'pdf') {
+                        $magicValid = str_starts_with($headerBytes, '%PDF-');
+                        $canonicalMime = 'application/pdf';
+                    } elseif ($ext === 'docx') {
+                        $magicValid = str_starts_with($headerBytes, "PK\x03\x04");
+                        $canonicalMime = 'application/vnd.openxmlformats-officedocument.wordprocessingml.document';
+                    } elseif ($ext === 'doc') {
+                        $magicValid = str_starts_with($headerBytes, "\xD0\xCF\x11\xE0");
+                        $canonicalMime = 'application/msword';
+                    }
+
+                    $blockedMimes = ['text/x-php', 'application/x-php', 'text/html', 'application/javascript', 'application/x-executable', 'application/x-dosexec'];
+                    if (!$magicValid || in_array(strtolower($detectedMime), $blockedMimes, true)) {
+                        $errors[] = 'The selected file does not match a valid PDF, DOC, or DOCX document.';
+                    } else {
+                        $cleanBase = (string) preg_replace('/[^a-zA-Z0-9._ -]+/', '_', pathinfo($origName, PATHINFO_FILENAME));
+                        $cleanBase = trim((string) preg_replace('/\s+/', '_', $cleanBase), '._- ');
+                        if ($cleanBase === '') {
+                            $cleanBase = 'Applicant_CV';
+                        }
+                        $safeFileName = substr($cleanBase, 0, 80) . '.' . $ext;
+                        $sizeLabel = $fileSize >= 1048576
+                            ? number_format($fileSize / 1048576, 2) . ' MB'
+                            : max(1, (int) round($fileSize / 1024)) . ' KB';
+
+                        $attachments[] = [
+                            'path' => $tmpPath,
+                            'name' => $safeFileName,
+                            'mime' => $canonicalMime,
+                        ];
+                        $hasCvFile = true;
+                        $emailFields['Attached CV / Resume'] = $safeFileName . ' (' . $sizeLabel . ')';
+                    }
+                }
+            }
+        }
+    }
+
+    if ($credentials === '' && !$hasCvFile) {
+        $errors[] = 'Please upload your CV / Resume file or share your credentials and experience.';
     }
     $emailFields['Position Applying For'] = $position;
-    $emailFields['Credentials & Experience'] = $credentials;
+    if ($credentials !== '') {
+        $emailFields['Credentials & Experience'] = $credentials;
+    } else {
+        $emailFields['Credentials & Experience'] = 'Applicant attached their CV / Resume file.';
+    }
 }
 
 if (!empty($errors)) {
@@ -298,6 +379,7 @@ $sendResult = jasolar_send_smtp_email([
     'subject' => $compiled['subject'],
     'html' => $compiled['html'],
     'text' => $compiled['text'],
+    'attachments' => $attachments,
 ]);
 
 if (empty($sendResult['ok'])) {
@@ -310,5 +392,8 @@ if (empty($sendResult['ok'])) {
 
 $jsonRespond(200, [
     'success' => true,
-    'message' => 'Your inquiry has been submitted successfully.',
+    'attachment_received' => !empty($attachments),
+    'message' => $formKey === 'careers'
+        ? 'Your career application has been submitted successfully.'
+        : 'Your inquiry has been submitted successfully.',
 ]);

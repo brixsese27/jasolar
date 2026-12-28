@@ -770,6 +770,24 @@ function jasolar_send_smtp_email(array $params): array
     $subject = jasolar_sanitize_header_str((string) ($params['subject'] ?? 'JASOLAR Website Inquiry'), 200);
     $htmlBody = (string) ($params['html'] ?? '');
     $textBody = (string) ($params['text'] ?? strip_tags($htmlBody));
+    $attachments = [];
+    if (!empty($params['attachments']) && is_array($params['attachments'])) {
+        foreach ($params['attachments'] as $att) {
+            if (!is_array($att)) {
+                continue;
+            }
+            $attPath = (string) ($att['path'] ?? '');
+            $attName = (string) ($att['name'] ?? '');
+            $attMime = (string) ($att['mime'] ?? 'application/octet-stream');
+            if ($attPath !== '' && $attName !== '' && is_file($attPath) && is_readable($attPath)) {
+                $attachments[] = [
+                    'path' => $attPath,
+                    'name' => $attName,
+                    'mime' => $attMime,
+                ];
+            }
+        }
+    }
 
     if ($toEmail === '' || filter_var($toEmail, FILTER_VALIDATE_EMAIL) === false) {
         return ['ok' => false, 'error' => 'Invalid recipient email address.'];
@@ -777,7 +795,12 @@ function jasolar_send_smtp_email(array $params): array
 
     $transport = strtolower(trim((string) ($_SERVER['JASOLAR_MAIL_TRANSPORT'] ?? getenv('JASOLAR_MAIL_TRANSPORT') ?: 'smtp')));
     if ($transport === 'mock') {
-        return ['ok' => true, 'mocked' => true, 'error' => ''];
+        return [
+            'ok' => true,
+            'mocked' => true,
+            'attachments_count' => count($attachments),
+            'error' => '',
+        ];
     }
 
     if (!jasolar_is_mailer_configured($cfg)) {
@@ -817,7 +840,22 @@ function jasolar_send_smtp_email(array $params): array
                 $payload['replyTo']['name'] = $replyToName;
             }
         }
-        $res = jasolar_brevo_request('POST', '/v3/smtp/email', (string) $cfg['api_key'], $payload, 15);
+        if (!empty($attachments)) {
+            $brevoAtts = [];
+            foreach ($attachments as $att) {
+                $rawBytes = @file_get_contents($att['path']);
+                if ($rawBytes !== false && $rawBytes !== '') {
+                    $brevoAtts[] = [
+                        'name' => $att['name'],
+                        'content' => base64_encode($rawBytes),
+                    ];
+                }
+            }
+            if (!empty($brevoAtts)) {
+                $payload['attachment'] = $brevoAtts;
+            }
+        }
+        $res = jasolar_brevo_request('POST', '/v3/smtp/email', (string) $cfg['api_key'], $payload, 20);
         if (empty($res['ok'])) {
             $errMsg = (string) ($res['error'] ?? 'Brevo API send failed.');
             jasolar_log_mail_error('Brevo API send failed (to=' . $toEmail . '): ' . $errMsg);
@@ -848,6 +886,9 @@ function jasolar_send_smtp_email(array $params): array
             $mail->Subject = $subject;
             $mail->Body = $htmlBody;
             $mail->AltBody = $textBody;
+            foreach ($attachments as $att) {
+                $mail->addAttachment($att['path'], $att['name'], PHPMailer::ENCODING_BASE64, $att['mime']);
+            }
             $mail->send();
             return ['ok' => true, 'error' => ''];
         } catch (PHPMailerException|\Throwable $e) {
@@ -884,6 +925,9 @@ function jasolar_send_smtp_email(array $params): array
             $mail->Subject = $subject;
             $mail->Body = $htmlBody;
             $mail->AltBody = $textBody;
+            foreach ($attachments as $att) {
+                $mail->addAttachment($att['path'], $att['name'], PHPMailer::ENCODING_BASE64, $att['mime']);
+            }
 
             $mail->send();
             return ['ok' => true, 'error' => ''];

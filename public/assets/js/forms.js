@@ -48,9 +48,54 @@
     }
   }
 
+  const MAX_CV_BYTES = 5 * 1024 * 1024;
+  const ALLOWED_CV_EXTS = ['pdf', 'doc', 'docx'];
+
+  function formatFileSize(bytes) {
+    if (bytes >= 1048576) {
+      return (bytes / 1048576).toFixed(2) + ' MB';
+    }
+    return Math.max(1, Math.round(bytes / 1024)) + ' KB';
+  }
+
+  function validateCvFile(file) {
+    if (!file) {
+      return '';
+    }
+    const name = String(file.name || '');
+    const dotIdx = name.lastIndexOf('.');
+    const ext = dotIdx >= 0 ? name.slice(dotIdx + 1).toLowerCase() : '';
+    if (!ALLOWED_CV_EXTS.includes(ext)) {
+      return 'Only PDF, DOC, or DOCX files are accepted for CV / Resume uploads.';
+    }
+    if (file.size <= 0 || file.size > MAX_CV_BYTES) {
+      return 'CV / Resume file must be 5 MB or smaller.';
+    }
+    return '';
+  }
+
+  function getSelectedCvFile(form) {
+    if (!form) return null;
+    if (form._selectedCvFile instanceof File) {
+      return form._selectedCvFile;
+    }
+    const fileInput = form.querySelector('input[type="file"][name="cv_file"]');
+    if (fileInput && fileInput.files && fileInput.files.length > 0) {
+      return fileInput.files[0];
+    }
+    return null;
+  }
+
   function validateField(form, fieldEl) {
     if (!fieldEl || fieldEl.name === '_honey' || fieldEl.type === 'hidden') {
       return true;
+    }
+
+    if (fieldEl.type === 'file') {
+      const file = getSelectedCvFile(form);
+      const fileErr = validateCvFile(file);
+      setFieldError(form, fieldEl, fileErr);
+      return fileErr === '';
     }
 
     if (fieldEl.type === 'checkbox') {
@@ -64,6 +109,16 @@
 
     const value = fieldEl.value.trim();
     fieldEl.value = value;
+
+    if (form.dataset.jasolarForm === 'careers' && fieldEl.name === 'message') {
+      const hasCv = getSelectedCvFile(form) !== null;
+      if (value === '' && !hasCv) {
+        setFieldError(form, fieldEl, 'Please upload your CV / Resume file above or share your credentials and experience.');
+        return false;
+      }
+      setFieldError(form, fieldEl, '');
+      return true;
+    }
 
     if (fieldEl.required && value === '') {
       const label = form.querySelector('label[for="' + fieldEl.id + '"]');
@@ -165,7 +220,7 @@
     const data = {};
     const elements = form.querySelectorAll('input, select, textarea');
     elements.forEach(function (el) {
-      if (!el.name) return;
+      if (!el.name || el.type === 'file') return;
       if (el.type === 'checkbox') {
         if (el.checked) {
           data[el.name] = el.value;
@@ -205,23 +260,49 @@
     return data;
   }
 
-  async function submitInquiry(endpoint, payload, timeoutMs) {
+  async function submitInquiry(endpoint, payload, timeoutMs, cvFile) {
     const controller = new AbortController();
     const timer = window.setTimeout(function () {
       controller.abort();
     }, timeoutMs);
 
     try {
-      const response = await window.fetch(endpoint, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          Accept: 'application/json',
-          'X-Requested-With': 'XMLHttpRequest',
-        },
-        body: JSON.stringify(payload),
-        signal: controller.signal,
-      });
+      let fetchOpts;
+      if (cvFile instanceof File) {
+        const fd = new FormData();
+        Object.keys(payload).forEach(function (key) {
+          const val = payload[key];
+          if (val === undefined || val === null) return;
+          if (typeof val === 'object') {
+            fd.append(key, JSON.stringify(val));
+          } else {
+            fd.append(key, String(val));
+          }
+        });
+        fd.append('cv_file', cvFile, cvFile.name);
+        fetchOpts = {
+          method: 'POST',
+          headers: {
+            Accept: 'application/json',
+            'X-Requested-With': 'XMLHttpRequest',
+          },
+          body: fd,
+          signal: controller.signal,
+        };
+      } else {
+        fetchOpts = {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            Accept: 'application/json',
+            'X-Requested-With': 'XMLHttpRequest',
+          },
+          body: JSON.stringify(payload),
+          signal: controller.signal,
+        };
+      }
+
+      const response = await window.fetch(endpoint, fetchOpts);
 
       let parsed = null;
       const text = await response.text();
@@ -263,6 +344,98 @@
     const fallbackEmail = form.dataset.fallbackEmail || 'alontok@jasolarph.com';
     const fallbackPhone = form.dataset.fallbackPhone || '0927 888 8881';
     let isSubmitting = false;
+
+    const cvDropzone = form.querySelector('[data-cv-dropzone]');
+    const cvInput = form.querySelector('input[type="file"][name="cv_file"]');
+    const cvPrompt = cvDropzone ? cvDropzone.querySelector('[data-cv-prompt]') : null;
+    const cvPreview = cvDropzone ? cvDropzone.querySelector('[data-cv-preview]') : null;
+    const cvNameEl = cvDropzone ? cvDropzone.querySelector('[data-cv-name]') : null;
+    const cvSizeEl = cvDropzone ? cvDropzone.querySelector('[data-cv-size]') : null;
+    const cvRemoveBtn = cvDropzone ? cvDropzone.querySelector('[data-cv-remove]') : null;
+
+    function syncCvUi(file) {
+      if (!cvDropzone || !cvInput) return;
+      if (!file) {
+        form._selectedCvFile = null;
+        try {
+          cvInput.value = '';
+        } catch (_) {}
+        cvDropzone.classList.remove('has-file');
+        if (cvPrompt) cvPrompt.classList.remove('is-hidden');
+        if (cvPreview) cvPreview.classList.add('is-hidden');
+        setFieldError(form, cvInput, '');
+        return;
+      }
+
+      const errMsg = validateCvFile(file);
+      if (errMsg) {
+        form._selectedCvFile = null;
+        try {
+          cvInput.value = '';
+        } catch (_) {}
+        cvDropzone.classList.remove('has-file');
+        if (cvPrompt) cvPrompt.classList.remove('is-hidden');
+        if (cvPreview) cvPreview.classList.add('is-hidden');
+        setFieldError(form, cvInput, errMsg);
+        return;
+      }
+
+      form._selectedCvFile = file;
+      const ext = file.name.includes('.') ? file.name.split('.').pop().toUpperCase() : 'FILE';
+      if (cvNameEl) cvNameEl.textContent = file.name;
+      if (cvSizeEl) cvSizeEl.textContent = ext + ' · ' + formatFileSize(file.size) + ' · Ready to send';
+      cvDropzone.classList.add('has-file');
+      if (cvPrompt) cvPrompt.classList.add('is-hidden');
+      if (cvPreview) cvPreview.classList.remove('is-hidden');
+      setFieldError(form, cvInput, '');
+
+      const msgEl = form.querySelector('textarea[name="message"]');
+      if (msgEl && msgEl.getAttribute('aria-invalid') === 'true') {
+        setFieldError(form, msgEl, '');
+      }
+    }
+
+    if (cvDropzone && cvInput) {
+      cvInput.addEventListener('change', function () {
+        const picked = cvInput.files && cvInput.files.length > 0 ? cvInput.files[0] : null;
+        syncCvUi(picked);
+      });
+
+      ['dragenter', 'dragover'].forEach(function (evtName) {
+        cvDropzone.addEventListener(evtName, function (event) {
+          event.preventDefault();
+          event.stopPropagation();
+          cvDropzone.classList.add('is-dragover');
+        });
+      });
+
+      ['dragleave', 'dragend'].forEach(function (evtName) {
+        cvDropzone.addEventListener(evtName, function (event) {
+          event.preventDefault();
+          event.stopPropagation();
+          cvDropzone.classList.remove('is-dragover');
+        });
+      });
+
+      cvDropzone.addEventListener('drop', function (event) {
+        event.preventDefault();
+        event.stopPropagation();
+        cvDropzone.classList.remove('is-dragover');
+        const dropped = event.dataTransfer && event.dataTransfer.files && event.dataTransfer.files.length > 0
+          ? event.dataTransfer.files[0]
+          : null;
+        if (dropped) {
+          syncCvUi(dropped);
+        }
+      });
+
+      if (cvRemoveBtn) {
+        cvRemoveBtn.addEventListener('click', function () {
+          syncCvUi(null);
+          cvInput.focus();
+        });
+      }
+    }
 
     const inputs = form.querySelectorAll('input:not([name="_honey"]), select, textarea');
     inputs.forEach(function (field) {
@@ -388,9 +561,11 @@
 
       try {
         const payload = buildPayload(form, formType);
-        await submitInquiry(endpoint, payload, timeoutMs);
+        const cvFile = getSelectedCvFile(form);
+        await submitInquiry(endpoint, payload, timeoutMs, cvFile);
 
         form.reset();
+        syncCvUi(null);
         inputs.forEach(function (field) {
           setFieldError(form, field, '');
           if (field.tagName === 'SELECT') {
@@ -404,11 +579,18 @@
           }
         });
 
+        const successTitle = formType === 'careers' ? 'Application Submitted' : 'Inquiry Submitted';
+        const successMsg = formType === 'careers'
+          ? (cvFile
+            ? 'Thank you for applying to JA Solar Philippines. Your application and CV (' + cvFile.name + ') have been delivered to our hiring team. Shortlisted candidates will be contacted directly.'
+            : 'Thank you for applying to JA Solar Philippines. Your application has been received by our hiring team. Shortlisted candidates will be contacted directly.')
+          : 'Thank you for your inquiry. Your request has been submitted. Please wait for the JASOLAR team to contact you regarding your solar energy requirements.';
+
         renderStatusBanner(
           bannerEl,
           'success',
-          'Inquiry Submitted',
-          'Thank you for your inquiry. Your request has been submitted. Please wait for the JASOLAR team to contact you regarding your solar energy requirements.',
+          successTitle,
+          successMsg,
           fallbackEmail,
           fallbackPhone
         );

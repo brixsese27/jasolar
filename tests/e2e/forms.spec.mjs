@@ -458,4 +458,68 @@ test.describe('Solar Load Calculator on /request-quote', () => {
     await expect(page.locator('#quote-interest-loan')).toBeChecked();
     await expect(page.locator('#quote-interest-insurance')).toBeChecked();
   });
+
+  test('Careers form supports PDF CV attachment via FormData, syncs role pills, and rejects invalid file types', async ({ page, request }) => {
+    await page.goto('http://127.0.0.1:8124/careers');
+
+    // Clicking Apply with CV on Master Electricians syncs both select and role pill
+    await page.locator('[data-career-select-role="Master Electricians"]').click();
+    await expect(page.locator('#career-role')).toHaveValue('Master Electricians');
+    await expect(page.locator('[data-career-role-pill="Master Electricians"]')).toHaveAttribute('aria-pressed', 'true');
+    await expect(page.locator('#career-selected-pill')).toContainText('Master Electricians');
+
+    // Invalid file extension is rejected client-side
+    await page.locator('#career-cv-file').setInputFiles({
+      name: 'malware.exe',
+      mimeType: 'application/octet-stream',
+      buffer: Buffer.from('MZfake'),
+    });
+    await expect(page.locator('#career-cv-error')).toContainText('PDF, DOC, or DOCX');
+
+    // Valid PDF attaches cleanly and submits end-to-end to real PHP mock endpoint without requiring message text
+    const validPdf = Buffer.from('%PDF-1.4\n1 0 obj\n<< /Type /Catalog >>\nendobj\n%%EOF\n');
+    await page.locator('#career-cv-file').setInputFiles({
+      name: 'Juan_Dela_Cruz_CV.pdf',
+      mimeType: 'application/pdf',
+      buffer: validPdf,
+    });
+    await expect(page.locator('[data-cv-preview]')).toBeVisible();
+    await expect(page.locator('[data-cv-name]')).toHaveText('Juan_Dela_Cruz_CV.pdf');
+
+    await page.locator('#career-full-name').fill('Juan Dela Cruz');
+    await page.locator('#career-email').fill('juan@example.com');
+    await page.locator('#career-phone').fill('09278888881');
+    await page.locator('#career-privacy').check();
+
+    const responsePromise = page.waitForResponse((res) => res.url().includes('/api/submit-inquiry') && res.request().method() === 'POST');
+    await page.locator('#careers-application-form [data-submit-btn]').click();
+    const res = await responsePromise;
+    expect(res.status()).toBe(200);
+    const json = await res.json();
+    expect(json.success).toBe(true);
+    expect(json.attachment_received).toBe(true);
+    await expect(page.locator('#careers-form-status')).toContainText('Application Submitted');
+    await expect(page.locator('#careers-form-status')).toContainText('Juan_Dela_Cruz_CV.pdf');
+
+    // Backend rejects spoofed .pdf with PHP/HTML bytes
+    const spoofedRes = await request.post('http://127.0.0.1:8124/api/submit-inquiry', {
+      multipart: {
+        form_key: 'careers',
+        full_name: 'Spoof Test',
+        position: 'Master Electricians',
+        email: 'spoof@example.com',
+        phone: '09278888881',
+        privacy_ack: 'accepted',
+        cv_file: {
+          name: 'fake.pdf',
+          mimeType: 'application/pdf',
+          buffer: Buffer.from('<?php echo "bad"; ?>'),
+        },
+      },
+    });
+    expect(spoofedRes.status()).toBe(422);
+    const spoofedJson = await spoofedRes.json();
+    expect(spoofedJson.success).toBe(false);
+    expect(spoofedJson.message).toContain('valid PDF, DOC, or DOCX');
+  });
 });

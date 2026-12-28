@@ -198,17 +198,70 @@
 
   const roleSelect = document.getElementById('career-role');
   if (roleSelect) {
+    const rolePills = Array.from(document.querySelectorAll('[data-career-role-pill]'));
+    const selectedBadge = document.getElementById('career-selected-pill');
+    const selectedBadgeText = document.getElementById('career-selected-pill-text');
+    const formCard = document.getElementById('careers-form-card');
+    let highlightTimer = null;
+
+    function syncSelectedRoleUi(value, pulseCard) {
+      rolePills.forEach(function (pill) {
+        const match = pill.getAttribute('data-career-role-pill') === value && value !== '';
+        pill.classList.toggle('is-active', match);
+        pill.setAttribute('aria-pressed', match ? 'true' : 'false');
+      });
+      if (selectedBadge && selectedBadgeText) {
+        if (value !== '') {
+          selectedBadgeText.textContent = value;
+          selectedBadge.classList.remove('is-hidden');
+        } else {
+          selectedBadgeText.textContent = '';
+          selectedBadge.classList.add('is-hidden');
+        }
+      }
+      if (pulseCard && formCard) {
+        formCard.classList.remove('is-role-highlighted');
+        void formCard.offsetWidth;
+        formCard.classList.add('is-role-highlighted');
+        if (highlightTimer) window.clearTimeout(highlightTimer);
+        highlightTimer = window.setTimeout(function () {
+          formCard.classList.remove('is-role-highlighted');
+        }, 1200);
+      }
+    }
+
+    function applyRoleSelection(targetRole, pulseCard) {
+      if (!targetRole) return;
+      for (let i = 0; i < roleSelect.options.length; i += 1) {
+        if (roleSelect.options[i].value === targetRole) {
+          roleSelect.value = targetRole;
+          roleSelect.dispatchEvent(new Event('change', { bubbles: true }));
+          break;
+        }
+      }
+      syncSelectedRoleUi(roleSelect.value, pulseCard);
+    }
+
+    roleSelect.addEventListener('change', function () {
+      syncSelectedRoleUi(roleSelect.value, false);
+    });
+
+    rolePills.forEach(function (pill) {
+      pill.addEventListener('click', function () {
+        applyRoleSelection(pill.getAttribute('data-career-role-pill') || '', false);
+      });
+    });
+
     document.querySelectorAll('[data-career-select-role]').forEach(function (trigger) {
       trigger.addEventListener('click', function () {
-        const targetRole = trigger.getAttribute('data-career-select-role') || '';
-        if (!targetRole) return;
-        for (let i = 0; i < roleSelect.options.length; i += 1) {
-          if (roleSelect.options[i].value === targetRole) {
-            roleSelect.value = targetRole;
-            break;
-          }
-        }
+        applyRoleSelection(trigger.getAttribute('data-career-select-role') || '', true);
       });
+    });
+
+    document.addEventListener('jasolar:form-success', function (ev) {
+      if (ev && ev.detail && ev.detail.formType === 'careers') {
+        syncSelectedRoleUi('', false);
+      }
     });
   }
 })();

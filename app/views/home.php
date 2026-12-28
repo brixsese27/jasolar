@@ -665,9 +665,9 @@ if ($homeCareersLive):
                             <p class="home-careers__lead"><?= e((string) ($homeCareers['intro'] ?? '')) ?></p>
                         </div>
                         <div class="home-careers__top-cta">
-                            <a class="btn btn--gold btn--lg" href="mailto:<?= e($homeCareersEmail) ?>?subject=<?= e(rawurlencode('Career Application - JA Solar Philippines')) ?>">
-                                <?= icon('send') ?>
-                                <span>Apply Now</span>
+                            <a class="btn btn--gold btn--lg" href="<?= e(url('/careers#apply-form-section')) ?>">
+                                <?= icon('upload') ?>
+                                <span>Apply &amp; Upload CV</span>
                             </a>
                             <a class="btn btn--outline-light" href="<?= e(url('/careers')) ?>">
                                 <span>Full Job Details</span>
@@ -701,11 +701,11 @@ if ($homeCareersLive):
                                     <h4 class="home-careers__role-title"><?= e($hTitle) ?></h4>
                                     <p class="home-careers__role-loc"><?= icon('map-pin') ?> <span><?= e($hLoc) ?></span></p>
                                     <div class="home-careers__role-links">
-                                        <a class="link-arrow" href="<?= e($hMailto) ?>">
-                                            <span>Email CV</span>
+                                        <a class="link-arrow" href="<?= e(url('/careers?role=' . rawurlencode((string) ($hJob['slug'] ?? '')) . '#apply-form-section')) ?>">
+                                            <span>Apply with CV</span>
                                             <?= icon('arrow-right') ?>
                                         </a>
-                                        <a class="home-careers__role-more" href="<?= e(url('/careers?role=' . rawurlencode((string) ($hJob['slug'] ?? '')) . '#job-' . rawurlencode((string) ($hJob['slug'] ?? '')))) ?>">Details</a>
+                                        <a class="home-careers__role-more" href="<?= e($hMailto) ?>">Email CV</a>
                                     </div>
                                 </div>
                             </article>
