@@ -91,7 +91,8 @@ $_hdrJsPath = static function (string $name): string {
     <a class="skip-link" href="#main-content">Skip to main content</a>
 <?php
 $_hdrPromo = $_hdrSite['promo_banner'] ?? [];
-if (!empty($_hdrPromo['enabled']) && trim((string) ($_hdrPromo['text'] ?? '')) !== ''):
+$_hdrPromoActive = !empty($_hdrPromo['enabled']) && trim((string) ($_hdrPromo['text'] ?? '')) !== '';
+if ($_hdrPromoActive):
     $_hdrPromoText = trim((string) $_hdrPromo['text']);
     $_hdrPromoCtaLabel = trim((string) ($_hdrPromo['cta_label'] ?? ''));
     $_hdrPromoHref = trim((string) ($_hdrPromo['cta_href'] ?? '/request-quote'));
@@ -115,6 +116,38 @@ if (!empty($_hdrPromo['enabled']) && trim((string) ($_hdrPromo['text'] ?? '')) !
 <?php endif; ?>
             </div>
             <button type="button" class="site-promo-banner__close" data-promo-dismiss aria-label="Dismiss announcement">
+                <?= icon('x', 'icon') ?>
+            </button>
+        </div>
+    </div>
+<?php endif; ?>
+<?php
+$_hdrHiringLive = function_exists('cms_is_hiring_live') && cms_is_hiring_live();
+$_hdrCareersData = $_hdrHiringLive ? load_content('careers') : [];
+$_hdrOpenJobsCount = $_hdrHiringLive ? count($_hdrCareersData['jobs'] ?? []) : 0;
+if ($_hdrHiringLive && !$_hdrPromoActive && $routeKey !== 'careers'):
+    $_hdrHiringText = trim((string) ($_hdrCareersData['banner_text'] ?? ''));
+    if ($_hdrHiringText === '') {
+        $_hdrJobTitles = array_slice(array_map(static fn(array $j): string => (string) ($j['title'] ?? ''), $_hdrCareersData['jobs'] ?? []), 0, 4);
+        $_hdrHiringText = 'JA Solar Philippines is hiring across Bicol (' . $_hdrOpenJobsCount . ' Open Roles): ' . implode(', ', array_filter($_hdrJobTitles)) . '.';
+    }
+    $_hdrHiringKey = 'hire-' . substr(hash('sha256', $_hdrHiringText . '|' . $_hdrOpenJobsCount), 0, 10);
+?>
+    <div class="site-promo-banner site-hiring-banner" role="region" aria-label="Hiring Announcement" data-promo-banner data-promo-key="<?= e($_hdrHiringKey) ?>" data-hiring-banner>
+        <div class="container site-promo-banner__inner">
+            <div class="site-promo-banner__content">
+                <span class="site-promo-banner__badge" aria-hidden="true">
+                    <span class="site-promo-banner__dot"></span>
+                    <?= icon('briefcase', 'icon site-promo-banner__icon') ?>
+                    <span class="site-promo-banner__badge-label">We Are Hiring</span>
+                </span>
+                <span class="site-promo-banner__text"><?= e($_hdrHiringText) ?></span>
+                <a class="site-promo-banner__cta" href="<?= e(url('/careers')) ?>">
+                    <span>View Openings &amp; Apply</span>
+                    <?= icon('arrow-right', 'icon site-promo-banner__cta-icon') ?>
+                </a>
+            </div>
+            <button type="button" class="site-promo-banner__close" data-promo-dismiss aria-label="Dismiss hiring notice">
                 <?= icon('x', 'icon') ?>
             </button>
         </div>
@@ -150,6 +183,12 @@ if (!empty($_hdrPromo['enabled']) && trim((string) ($_hdrPromo['text'] ?? '')) !
                     <?= icon('map-pin') ?>
                     <span>Serving <?= e((string) ($_hdrCompany['service_area'] ?? 'Naga City and nearby areas')) ?></span>
                 </span>
+<?php if ($_hdrHiringLive): ?>
+                <a class="site-utility-bar__hiring" href="<?= e(url('/careers')) ?>">
+                    <?= icon('briefcase') ?>
+                    <span>We&rsquo;re Hiring (<?= e((string) $_hdrOpenJobsCount) ?>)</span>
+                </a>
+<?php endif; ?>
 <?php if (is_preview()): ?>
                 <span class="badge badge--preview">Development Preview</span>
 <?php endif; ?>
@@ -234,6 +273,12 @@ if (!empty($_hdrPromo['enabled']) && trim((string) ($_hdrPromo['text'] ?? '')) !
                         <?= icon('chevron-right') ?>
                     </a>
 <?php endforeach; ?>
+<?php if ($_hdrHiringLive): ?>
+                    <a class="mobile-drawer__link mobile-drawer__link--hiring" href="<?= e(url('/careers')) ?>"<?= $routeKey === 'careers' ? ' aria-current="page"' : '' ?>>
+                        <span>Careers <span class="badge badge--popular">Hiring</span></span>
+                        <?= icon('chevron-right') ?>
+                    </a>
+<?php endif; ?>
                 </nav>
             </div>
 

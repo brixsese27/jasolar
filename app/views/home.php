@@ -618,6 +618,119 @@ require APP_PATH . '/includes/testimonials-section.php';
             </div>
         </section>
 
+<?php
+$homeCareersLive = function_exists('cms_is_hiring_live') && cms_is_hiring_live();
+if ($homeCareersLive):
+    $homeCareers = load_content('careers');
+    $homeJobs = $homeCareers['jobs'] ?? [];
+    $homeCareersEmail = trim((string) ($homeCareers['application_email'] ?? ''));
+    if ($homeCareersEmail === '' || filter_var($homeCareersEmail, FILTER_VALIDATE_EMAIL) === false) {
+        $homeCareersEmail = (string) site_config('contact.email', 'alontok@jasolarph.com');
+    }
+    $homeHowToApply = trim((string) ($homeCareers['how_to_apply'] ?? ''));
+    if ($homeHowToApply === '') {
+        $homeHowToApply = 'Interested applicants may send their updated CV to ' . $homeCareersEmail . ' and indicate their desired position in the email subject line.';
+    }
+    $homeClosingTagline = trim((string) ($homeCareers['closing_tagline'] ?? 'Join us in powering a brighter, sustainable future.'));
+    $homeRoleIcon = static function (string $title): string {
+        $t = strtolower($title);
+        if (str_contains($t, 'engineer')) {
+            return 'award';
+        }
+        if (str_contains($t, 'installer') || str_contains($t, 'tesda')) {
+            return 'wrench';
+        }
+        if (str_contains($t, 'electrician')) {
+            return 'zap';
+        }
+        if (str_contains($t, 'sales') || str_contains($t, 'representative')) {
+            return 'users';
+        }
+        return 'briefcase';
+    };
+?>
+        <section class="section section--silver home-careers-section" id="careers-hiring" aria-labelledby="home-careers-heading">
+            <div class="container">
+                <div class="home-careers" data-animate="reveal">
+                    <div class="home-careers__top">
+                        <div class="home-careers__intro">
+                            <div class="home-careers__eyebrow-row">
+                                <span class="home-careers__pill">
+                                    <span class="site-promo-banner__dot" aria-hidden="true"></span>
+                                    <span>We Are Hiring &middot; <?= e((string) count($homeJobs)) ?> Open Roles</span>
+                                </span>
+                                <span class="eyebrow eyebrow--light"><?= e((string) ($homeCareers['eyebrow'] ?? 'Careers at JA Solar Philippines')) ?></span>
+                            </div>
+                            <h2 id="home-careers-heading" class="home-careers__title"><?= e((string) ($homeCareers['headline'] ?? 'Build Your Career in Renewable Energy')) ?></h2>
+                            <p class="home-careers__lead"><?= e((string) ($homeCareers['intro'] ?? '')) ?></p>
+                        </div>
+                        <div class="home-careers__top-cta">
+                            <a class="btn btn--gold btn--lg" href="mailto:<?= e($homeCareersEmail) ?>?subject=<?= e(rawurlencode('Career Application - JA Solar Philippines')) ?>">
+                                <?= icon('send') ?>
+                                <span>Apply Now</span>
+                            </a>
+                            <a class="btn btn--outline-light" href="<?= e(url('/careers')) ?>">
+                                <span>Full Job Details</span>
+                                <?= icon('arrow-right') ?>
+                            </a>
+                        </div>
+                    </div>
+
+                    <div class="home-careers__openings">
+                        <h3 class="home-careers__subhead">Current Job Openings</h3>
+                        <div class="home-careers__grid" data-animate="stagger-group">
+<?php foreach ($homeJobs as $hJob): ?>
+<?php
+    $hTitle = (string) ($hJob['title'] ?? '');
+    $hDept = (string) ($hJob['department'] ?? '');
+    $hLoc = (string) ($hJob['location'] ?? 'Bicol Region');
+    $hType = (string) ($hJob['employment_type'] ?? 'Full-Time');
+    $hMailto = 'mailto:' . $homeCareersEmail . '?subject=' . rawurlencode('Application - ' . $hTitle);
+?>
+                            <article class="home-careers__role" data-animate="stagger-item">
+                                <div class="home-careers__role-icon" aria-hidden="true">
+                                    <?= icon($homeRoleIcon($hTitle)) ?>
+                                </div>
+                                <div class="home-careers__role-body">
+                                    <div class="home-careers__role-meta">
+                                        <span class="badge badge--popular"><?= e($hType) ?></span>
+<?php if ($hDept !== ''): ?>
+                                        <span class="home-careers__role-dept"><?= e($hDept) ?></span>
+<?php endif; ?>
+                                    </div>
+                                    <h4 class="home-careers__role-title"><?= e($hTitle) ?></h4>
+                                    <p class="home-careers__role-loc"><?= icon('map-pin') ?> <span><?= e($hLoc) ?></span></p>
+                                    <div class="home-careers__role-links">
+                                        <a class="link-arrow" href="<?= e($hMailto) ?>">
+                                            <span>Email CV</span>
+                                            <?= icon('arrow-right') ?>
+                                        </a>
+                                        <a class="home-careers__role-more" href="<?= e(url('/careers?role=' . rawurlencode((string) ($hJob['slug'] ?? '')) . '#job-' . rawurlencode((string) ($hJob['slug'] ?? '')))) ?>">Details</a>
+                                    </div>
+                                </div>
+                            </article>
+<?php endforeach; ?>
+                        </div>
+                    </div>
+
+                    <div class="home-careers__apply">
+                        <div class="home-careers__apply-copy">
+                            <span class="home-careers__apply-label"><?= icon('mail') ?> <span>How to Apply</span></span>
+                            <p class="home-careers__apply-text"><?= e($homeHowToApply) ?></p>
+                            <p class="home-careers__tagline"><?= e($homeClosingTagline) ?></p>
+                        </div>
+                        <div class="home-careers__apply-actions">
+                            <a class="btn btn--gold" href="mailto:<?= e($homeCareersEmail) ?>?subject=<?= e(rawurlencode('Career Application - JA Solar Philippines')) ?>">
+                                <?= icon('mail') ?>
+                                <span><?= e($homeCareersEmail) ?></span>
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+<?php endif; ?>
+
         <section class="section section--ivory" aria-labelledby="faq-heading">
             <div class="container faq-split">
                 <div class="faq-split__intro" data-animate="reveal">

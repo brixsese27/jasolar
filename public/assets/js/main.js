@@ -162,10 +162,11 @@
     });
   }
 
-  const promoBanner = document.querySelector('[data-promo-banner]');
-  if (promoBanner) {
+  document.querySelectorAll('[data-promo-banner]').forEach(function (promoBanner) {
     const promoKey = promoBanner.getAttribute('data-promo-key') || '';
-    const storageKey = 'jasolar_promo_dismissed';
+    const storageKey = promoBanner.hasAttribute('data-hiring-banner')
+      ? 'jasolar_hiring_dismissed'
+      : 'jasolar_promo_dismissed';
     const dismissBtn = promoBanner.querySelector('[data-promo-dismiss]');
 
     let dismissedKey = '';
@@ -193,5 +194,21 @@
         }
       });
     }
+  });
+
+  const roleSelect = document.getElementById('career-role');
+  if (roleSelect) {
+    document.querySelectorAll('[data-career-select-role]').forEach(function (trigger) {
+      trigger.addEventListener('click', function () {
+        const targetRole = trigger.getAttribute('data-career-select-role') || '';
+        if (!targetRole) return;
+        for (let i = 0; i < roleSelect.options.length; i += 1) {
+          if (roleSelect.options[i].value === targetRole) {
+            roleSelect.value = targetRole;
+            break;
+          }
+        }
+      });
+    });
   }
 })();

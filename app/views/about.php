@@ -203,11 +203,12 @@ if (!empty($teamMembers)):
 <?php endforeach; ?>
                 </div>
 <?php if (cms_is_hiring_live()): ?>
+<?php $_abtCareers = load_content('careers'); ?>
                 <div class="team-hiring-banner" data-animate="reveal">
                     <div>
                         <span class="badge badge--popular">We Are Hiring</span>
-                        <h3>Join Our Licensed Engineering &amp; TESDA Installation Team</h3>
-                        <p>Explore current full-time and project-based opportunities in Naga City and Camarines Sur.</p>
+                        <h3><?= e((string) ($_abtCareers['headline'] ?? 'Build Your Career in Renewable Energy')) ?></h3>
+                        <p><?= e((string) ($_abtCareers['intro'] ?? 'Explore open engineering, installation, electrical, and sales roles across Bicol.')) ?></p>
                     </div>
                     <a class="btn btn--gold" href="<?= e(url('/careers')) ?>">
                         <span>View Open Positions</span>
@@ -218,13 +219,14 @@ if (!empty($teamMembers)):
             </div>
         </section>
 <?php elseif (cms_is_hiring_live()): ?>
+<?php $_abtCareers = load_content('careers'); ?>
         <section class="section section--ocean section--compact" aria-labelledby="about-hiring-heading">
             <div class="container">
                 <div class="team-hiring-banner" data-animate="reveal">
                     <div>
                         <span class="badge badge--popular">We Are Hiring</span>
-                        <h2 id="about-hiring-heading">Join the JASOLAR Team in Bicol</h2>
-                        <p>We are currently looking for qualified PRC/PEE engineers, TESDA-certified solar installers, and technical team members.</p>
+                        <h2 id="about-hiring-heading"><?= e((string) ($_abtCareers['headline'] ?? 'Build Your Career in Renewable Energy')) ?></h2>
+                        <p><?= e((string) ($_abtCareers['intro'] ?? 'Explore open engineering, installation, electrical, and sales roles across Bicol.')) ?></p>
                     </div>
                     <a class="btn btn--gold" href="<?= e(url('/careers')) ?>">
                         <span>View Open Positions</span>

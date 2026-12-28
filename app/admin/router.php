@@ -328,6 +328,7 @@ if ($method === 'POST' && !admin_verify_csrf()) {
 
 if ($adminSub === '' || $adminSub === 'dashboard') {
     db_ensure_projects_seeded($pdo);
+    db_ensure_careers_seeded($pdo);
     $stats = [
         'projects' => (int) $pdo->query('SELECT COUNT(*) FROM projects WHERE published = 1')->fetchColumn(),
         'projects_total' => (int) $pdo->query('SELECT COUNT(*) FROM projects')->fetchColumn(),
@@ -686,6 +687,7 @@ if ($adminSub === 'team') {
 }
 
 if ($adminSub === 'careers') {
+    db_ensure_careers_seeded($pdo);
     if ($method === 'POST') {
         $action = admin_post_str('action', 40);
         if ($action === 'save_settings') {
@@ -699,14 +701,30 @@ if ($adminSub === 'careers') {
                 admin_flash('error', 'External Apply Link must start with https://');
                 admin_redirect('/admin/careers');
             }
+            $isEnabled = !empty($_POST['hiring_enabled']);
             cms_save_setting($pdo, 'careers', [
-                'enabled' => !empty($_POST['hiring_enabled']),
+                'enabled' => $isEnabled,
+                'eyebrow' => admin_post_str('eyebrow', 120) ?: 'Careers at JA Solar Philippines',
                 'application_email' => $appEmail,
                 'apply_link' => $applyLink,
-                'headline' => admin_post_str('headline', 180) ?: 'Build Clean Energy Careers in Bicol.',
-                'intro' => admin_post_str('intro', 600),
+                'headline' => admin_post_str('headline', 180) ?: 'Build Your Career in Renewable Energy',
+                'intro' => admin_post_str('intro', 800),
+                'banner_text' => admin_post_str('banner_text', 260),
+                'how_to_apply' => admin_post_str('how_to_apply', 600),
+                'closing_tagline' => admin_post_str('closing_tagline', 200),
             ]);
-            admin_flash('success', 'Hiring & Careers settings updated.');
+            cms_save_setting($pdo, 'careers_starter_seeded', true);
+            admin_flash('success', $isEnabled
+                ? 'Hiring & Careers is now LIVE across the top banner, Homepage, Footer, and /careers.'
+                : 'Hiring & Careers is now OFF and hidden from the public website.');
+        } elseif ($action === 'toggle_job') {
+            $id = (int) ($_POST['id'] ?? 0);
+            $newActive = !empty($_POST['new_active']) ? 1 : 0;
+            if ($id > 0) {
+                $pdo->prepare('UPDATE careers_jobs SET active = :ac, updated_at = :up WHERE id = :id')
+                    ->execute([':ac' => $newActive, ':up' => db_now(), ':id' => $id]);
+                admin_flash('success', $newActive === 1 ? 'Job opening reopened on the live website.' : 'Job opening paused / closed.');
+            }
         } elseif ($action === 'save_job') {
             $id = (int) ($_POST['id'] ?? 0);
             $title = admin_post_str('title', 160);

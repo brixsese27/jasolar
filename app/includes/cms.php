@@ -9,12 +9,13 @@ function cms_slugify(string $text, string $fallback = 'item'): string
     return $clean !== '' ? substr($clean, 0, 90) : $fallback . '-' . bin2hex(random_bytes(3));
 }
 
-function cms_get_settings(): array
+function cms_get_settings(bool $refresh = false): array
 {
     static $cached = null;
-    if ($cached !== null) {
+    if ($cached !== null && !$refresh && empty($GLOBALS['jasolar_cms_cache_bust'])) {
         return $cached;
     }
+    $GLOBALS['jasolar_cms_cache_bust'] = false;
 
     $pdo = db_connect();
     if ($pdo === null) {
@@ -233,10 +234,14 @@ function cms_apply_site_overrides(array $site): array
         $safeApplyLink = ($rawApplyLink !== '' && str_starts_with($rawApplyLink, 'https://') && filter_var($rawApplyLink, FILTER_VALIDATE_URL) !== false) ? $rawApplyLink : '';
         $site['careers'] = [
             'enabled' => !empty($settings['careers']['enabled']),
+            'eyebrow' => trim((string) ($settings['careers']['eyebrow'] ?? 'Careers at JA Solar Philippines')),
             'application_email' => trim((string) ($settings['careers']['application_email'] ?? '')),
             'apply_link' => $safeApplyLink,
-            'headline' => trim((string) ($settings['careers']['headline'] ?? 'Join the JASOLAR Team')),
+            'headline' => trim((string) ($settings['careers']['headline'] ?? 'Build Your Career in Renewable Energy')),
             'intro' => trim((string) ($settings['careers']['intro'] ?? '')),
+            'banner_text' => trim((string) ($settings['careers']['banner_text'] ?? '')),
+            'how_to_apply' => trim((string) ($settings['careers']['how_to_apply'] ?? '')),
+            'closing_tagline' => trim((string) ($settings['careers']['closing_tagline'] ?? '')),
         ];
     }
 
@@ -585,11 +590,22 @@ function cms_load_team(array $defaults): array
 
 function cms_load_careers(array $defaults): array
 {
+    $pdo = db_connect();
+    if ($pdo !== null && function_exists('db_ensure_careers_seeded')) {
+        if (db_ensure_careers_seeded($pdo)) {
+            cms_get_settings(true);
+        }
+    }
+
     $settings = cms_get_settings();
     if (isset($settings['careers']) && is_array($settings['careers'])) {
         $defaults['enabled'] = !empty($settings['careers']['enabled']);
-        if (!empty($settings['careers']['application_email'])) {
-            $defaults['application_email'] = trim((string) $settings['careers']['application_email']);
+        if (!empty($settings['careers']['eyebrow'])) {
+            $defaults['eyebrow'] = trim((string) $settings['careers']['eyebrow']);
+        }
+        if (array_key_exists('application_email', $settings['careers'])) {
+            $appEmail = trim((string) ($settings['careers']['application_email'] ?? ''));
+            $defaults['application_email'] = $appEmail;
         }
         if (isset($settings['careers']['apply_link'])) {
             $defaults['apply_link'] = trim((string) $settings['careers']['apply_link']);
@@ -600,9 +616,17 @@ function cms_load_careers(array $defaults): array
         if (!empty($settings['careers']['intro'])) {
             $defaults['intro'] = trim((string) $settings['careers']['intro']);
         }
+        if (array_key_exists('banner_text', $settings['careers'])) {
+            $defaults['banner_text'] = trim((string) ($settings['careers']['banner_text'] ?? ''));
+        }
+        if (!empty($settings['careers']['how_to_apply'])) {
+            $defaults['how_to_apply'] = trim((string) $settings['careers']['how_to_apply']);
+        }
+        if (!empty($settings['careers']['closing_tagline'])) {
+            $defaults['closing_tagline'] = trim((string) $settings['careers']['closing_tagline']);
+        }
     }
 
-    $pdo = db_connect();
     if ($pdo === null) {
         return $defaults;
     }

@@ -57,7 +57,7 @@ test.describe('V9 Video Hero, Family Showcase, Model Relocation & Selected State
     expect(await familyImg.evaluate((img) => img.complete && img.naturalWidth > 0)).toBe(true);
 
     await page.goto('/about');
-    await expect(page.locator('#company-profile-heading')).toHaveText('Local Expertise. Professional Engineering.');
+    await expect(page.locator('#company-profile-heading')).toHaveText('From Humble Beginnings to Powering Bicol and South Luzon');
     const aboutModelImg = page.locator('.about-model-frame img');
     await expect(aboutModelImg).toBeVisible();
     expect(await aboutModelImg.evaluate((img) => img.getAttribute('src') || '')).toContain('hero-jasolar-model');

@@ -85,8 +85,8 @@ function seo_route_defaults(string $routeKey): array
         ],
         'careers' => [
             'path' => '/careers',
-            'title' => 'Careers & Hiring in Naga City | JASOLAR',
-            'description' => 'Explore solar engineering, TESDA-certified installer, and technical career openings with JASOLAR in Naga City and Camarines Sur.',
+            'title' => 'Careers at JA Solar Philippines | Hiring in Bicol',
+            'description' => 'Build your career in renewable energy with JA Solar Philippines. Hiring PRC-Licensed Electrical Engineers, TESDA NC II Installers, Master Electricians & Sales across Bicol.',
             'crumb' => 'Careers',
             'indexable' => true,
         ],

@@ -215,7 +215,29 @@ test.describe.serial('JASOLAR Admin CMS End-to-End Workflows', () => {
     await expect(page.locator('#about-team')).toBeVisible();
     await expect(page.locator('#about-team')).toContainText('Engr. Mateo Santos, PEE');
 
-    // 7. Enable Hiring & Post Open Role -> verify /careers, JobPosting JSON-LD, Footer link, Sitemap
+    // 7. Verify auto-seeded Hiring roles, post a new role, test ON/OFF toggle -> verify Banner, Home, /careers, JobPosting JSON-LD, Footer, Sitemap
+    await page.goto(`${baseUrl}/admin/careers`);
+    await expect(page.locator('.admin-list')).toContainText('PRC-Licensed Electrical Engineers');
+    await expect(page.locator('.admin-list')).toContainText('TESDA NC II Installers');
+    await expect(page.locator('.admin-list')).toContainText('Master Electricians');
+    await expect(page.locator('.admin-list')).toContainText('Sales Representatives');
+
+    // Toggle Hiring OFF first -> verify hidden across Home, Footer, Sitemap, and /careers returns noindex
+    await page.locator('input[name="hiring_enabled"]').uncheck();
+    await page.click('form:has(input[name="hiring_enabled"]) button[type="submit"]');
+    await expect(page.locator('.admin-alert--success')).toContainText('OFF');
+
+    await page.goto(`${baseUrl}/`);
+    await expect(page.locator('[data-hiring-banner]')).toHaveCount(0);
+    await expect(page.locator('#careers-hiring')).toHaveCount(0);
+    await expect(page.locator('footer.site-footer')).not.toContainText('Careers');
+
+    const offSitemapRes = await page.request.get(`${baseUrl}/sitemap.xml`);
+    expect(await offSitemapRes.text()).not.toContain('/careers</loc>');
+    const offCareersRes = await page.request.get(`${baseUrl}/careers`);
+    expect(offCareersRes.headers()['x-robots-tag']).toContain('noindex');
+
+    // Toggle Hiring back ON & add a custom role -> verify live everywhere
     await page.goto(`${baseUrl}/admin/careers`);
     await page.locator('input[name="hiring_enabled"]').check();
     await page.fill('#car-email', 'hr@jasolarph.com');
@@ -227,6 +249,11 @@ test.describe.serial('JASOLAR Admin CMS End-to-End Workflows', () => {
     await page.fill('#job-quals', 'TESDA PV Systems Installation NC II\nExperience with rooftop safety harness');
     await page.click('form:has(#job-title) button[type="submit"]');
     await expect(page.locator('.admin-alert--success')).toContainText('Job opening posted');
+
+    await page.goto(`${baseUrl}/`);
+    await expect(page.locator('[data-hiring-banner]')).toBeVisible();
+    await expect(page.locator('#careers-hiring')).toBeVisible();
+    await expect(page.locator('#careers-hiring')).toContainText('TESDA-Certified Solar PV Installer');
 
     await page.goto(`${baseUrl}/careers`);
     await expect(page.locator('main')).toContainText('TESDA-Certified Solar PV Installer');

@@ -239,12 +239,18 @@ test.describe('SEO & Security Verification', () => {
     expect(contactHtml).toContain('#localbusiness-naga');
     expect(contactHtml).toContain('#localbusiness-sipocot');
 
-    // Inactive /careers returns noindex and is excluded from sitemap.xml
-    expect(sitemapXml).not.toContain('/careers</loc>');
+    // Active /careers is indexable, included in sitemap.xml, and exposes JobPosting schema
+    expect(sitemapXml).toContain('/careers</loc>');
     const careersProdRes = await request.get('http://127.0.0.1:8125/careers');
     expect(careersProdRes.status()).toBe(200);
-    expect(careersProdRes.headers()['x-robots-tag']).toContain('noindex');
-    expect(await careersProdRes.text()).toContain('<meta name="robots" content="noindex, follow">');
+    const careersProdHtml = await careersProdRes.text();
+    expect(careersProdHtml).toContain('Build Your Career in Renewable Energy');
+    expect(careersProdHtml).toContain('PRC-Licensed Electrical Engineers');
+    expect(careersProdHtml).toContain('TESDA NC II Installers');
+    expect(careersProdHtml).toContain('Master Electricians');
+    expect(careersProdHtml).toContain('Sales Representatives');
+    expect(careersProdHtml).toContain('alontok@jasolarph.com');
+    expect(careersProdHtml).toContain('"@type":"JobPosting"');
 
     // Staging host header must enforce strict noindex and omit Sitemap in robots.txt
     const stagingRes = await request.get('http://127.0.0.1:8125/', {

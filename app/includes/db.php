@@ -415,11 +415,86 @@ function db_ensure_projects_seeded(PDO $pdo): void
     }
 }
 
+function db_seed_careers_from_defaults(PDO $pdo, bool $forceReset = false): int
+{
+    $now = db_now();
+    $jobCount = (int) $pdo->query('SELECT COUNT(*) FROM careers_jobs')->fetchColumn();
+    if (!$forceReset && $jobCount > 0) {
+        return 0;
+    }
+    if ($forceReset) {
+        $pdo->exec('DELETE FROM careers_jobs');
+    }
+
+    $careersDefaults = require APP_PATH . '/content/careers.php';
+    $insJob = $pdo->prepare(
+        'INSERT INTO careers_jobs (slug, title, department, location, employment_type, salary_range, summary, qualifications, responsibilities, active, sort_order, created_at, updated_at)
+         VALUES (:slug, :title, :department, :location, :employment_type, :salary_range, :summary, :qualifications, :responsibilities, 1, :sort_order, :created_at, :updated_at)'
+    );
+
+    $order = 1;
+    $inserted = 0;
+    foreach ($careersDefaults['jobs'] ?? [] as $job) {
+        $insJob->execute([
+            ':slug' => (string) ($job['slug'] ?? ('job-' . $order)),
+            ':title' => (string) ($job['title'] ?? 'Solar Position'),
+            ':department' => (string) ($job['department'] ?? 'Engineering & Installation'),
+            ':location' => (string) ($job['location'] ?? 'Bicol Region'),
+            ':employment_type' => (string) ($job['employment_type'] ?? 'Full-Time'),
+            ':salary_range' => (string) ($job['salary_range'] ?? ''),
+            ':summary' => (string) ($job['summary'] ?? ''),
+            ':qualifications' => (string) ($job['qualifications'] ?? ''),
+            ':responsibilities' => (string) ($job['responsibilities'] ?? ''),
+            ':sort_order' => $order++,
+            ':created_at' => $now,
+            ':updated_at' => $now,
+        ]);
+        $inserted++;
+    }
+
+    if (function_exists('cms_save_setting')) {
+        cms_save_setting($pdo, 'careers', [
+            'enabled' => !empty($careersDefaults['enabled']),
+            'eyebrow' => (string) ($careersDefaults['eyebrow'] ?? 'Careers at JA Solar Philippines'),
+            'headline' => (string) ($careersDefaults['headline'] ?? 'Build Your Career in Renewable Energy'),
+            'intro' => (string) ($careersDefaults['intro'] ?? ''),
+            'banner_text' => (string) ($careersDefaults['banner_text'] ?? ''),
+            'how_to_apply' => (string) ($careersDefaults['how_to_apply'] ?? ''),
+            'closing_tagline' => (string) ($careersDefaults['closing_tagline'] ?? ''),
+            'application_email' => (string) ($careersDefaults['application_email'] ?? 'alontok@jasolarph.com'),
+            'apply_link' => (string) ($careersDefaults['apply_link'] ?? ''),
+        ]);
+        cms_save_setting($pdo, 'careers_starter_seeded', true);
+    }
+
+    return $inserted;
+}
+
+function db_ensure_careers_seeded(PDO $pdo): bool
+{
+    try {
+        $jobCount = (int) $pdo->query('SELECT COUNT(*) FROM careers_jobs')->fetchColumn();
+        if ($jobCount > 0) {
+            return false;
+        }
+        $st = $pdo->prepare('SELECT setting_value FROM cms_settings WHERE setting_key = :k LIMIT 1');
+        $st->execute([':k' => 'careers_starter_seeded']);
+        $flag = $st->fetchColumn();
+        if ($flag !== false && $flag !== '' && $flag !== 'false' && $flag !== '0') {
+            return false;
+        }
+        return db_seed_careers_from_defaults($pdo, false) > 0;
+    } catch (Throwable) {
+        return false;
+    }
+}
+
 function db_seed_defaults(PDO $pdo, bool $forceReset = false): void
 {
     $now = db_now();
 
     db_seed_projects_from_defaults($pdo, $forceReset);
+    db_seed_careers_from_defaults($pdo, $forceReset);
 
     $pkgCount = (int) $pdo->query('SELECT COUNT(*) FROM packages')->fetchColumn();
     if ($forceReset || $pkgCount === 0) {

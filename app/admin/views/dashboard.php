@@ -53,7 +53,7 @@ $welcomeName = (string) ($adminUser['username'] ?? 'Admin');
         <div class="admin-stat-card__body">
             <strong class="admin-stat-card__num tabular-nums"><?= e((string) $stats['jobs']) ?></strong>
             <span class="admin-stat-card__label">Open Hiring Roles</span>
-            <span class="admin-stat-card__sub"><?= $hiringLive ? 'Hiring live on /careers' : 'Careers currently hidden' ?></span>
+            <span class="admin-stat-card__sub"><?= $hiringLive ? 'Live on Banner, Home & /careers' : 'Careers currently hidden' ?></span>
         </div>
         <span class="admin-stat-card__arrow" aria-hidden="true"><?= icon('chevron-right') ?></span>
     </a>
@@ -97,7 +97,7 @@ $welcomeName = (string) ($adminUser['username'] ?? 'Admin');
             <a class="admin-status-row" href="<?= e(url('/admin/careers')) ?>">
                 <div>
                     <strong>We Are Hiring (/careers)</strong>
-                    <span>Open positions page and Footer hiring badge</span>
+                    <span>Top Hiring Banner, Homepage showcase, Footer &amp; /careers</span>
                 </div>
                 <span class="admin-pill <?= $hiringLive ? 'admin-pill--on' : 'admin-pill--off' ?>"><?= $hiringLive ? 'Active & Public' : 'Hidden' ?></span>
             </a>
