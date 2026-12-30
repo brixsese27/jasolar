@@ -1,7 +1,7 @@
 import { test, expect } from '@playwright/test';
 
 const REQUIRED_ROUTES = [
-  { path: '/', titlePart: 'Solar Installation in Naga City | JASOLAR', navText: 'Home' },
+  { path: '/', titlePart: 'JASOLAR | For All Your Renewable Energy Needs, Serving Bicol and Beyond', navText: 'Home' },
   { path: '/about', titlePart: 'About JASOLAR', navText: 'About Us' },
   { path: '/services', titlePart: 'Solar Energy Services', navText: 'Services' },
   { path: '/packages', titlePart: 'Hybrid & Grid-Tie Solar Packages in Naga City | JASOLAR', navText: 'Solar Packages' },

@@ -22,8 +22,8 @@ function seo_route_defaults(string $routeKey): array
     $routes = [
         'home' => [
             'path' => '/',
-            'title' => 'Solar Installation in Naga City | JASOLAR Camarines Sur',
-            'description' => 'DOE-accredited, TESDA-certified solar installer serving Camarines Sur, Camarines Norte, and Albay (Daet, Naga City, Iriga City, Legazpi City). Turnkey EPC.',
+            'title' => 'JASOLAR | For All Your Renewable Energy Needs, Serving Bicol and Beyond',
+            'description' => 'DOE-accredited, TESDA-certified solar EPC for all your renewable energy needs, serving Bicol and beyond—Camarines Sur, Camarines Norte, Albay & South Luzon.',
             'crumb' => 'Home',
             'indexable' => true,
         ],
